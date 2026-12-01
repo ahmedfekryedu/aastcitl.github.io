@@ -1,4 +1,4 @@
-const RELEASE = '20261112-excel145-notifications146-campus';
+const RELEASE = '20261201-labels-fix';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

@@ -654,11 +654,12 @@ function syncScheduleEntryAccess(user) {
     const faculty = hasApprovedTeachingIdentity(user), manager = isManagerUser(user);
     applyAdminVisibility(user);
     document.querySelectorAll('[data-schedule-hub]').forEach(el => {
-        el.classList.toggle('hidden', !faculty && !manager && !window.CITLPermissions.can(user,'can_view_reports'));
-        const label = manager ? 'لوحة التحكم' : faculty ? 'إجراءات المحاضرات' : 'إدارة الجداول الدراسية';
+        const canHub = manager || window.CITLPermissions.can(user, 'can_view_reports');
+        el.classList.toggle('hidden', !faculty && !canHub);
+        const label = canHub ? 'الحضور والتقارير' : 'إجراءات المحاضرات';
         const span = el.querySelector('span');
-        if(span) span.textContent=label;
-        else for(const node of el.childNodes)if(node.nodeType===Node.TEXT_NODE&&node.textContent.trim())node.textContent=' '+label+' ';
+        if (span) span.textContent = label;
+        else for (const node of el.childNodes) if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) node.textContent = ' ' + label + ' ';
     });
     document.querySelectorAll('[data-personal-schedule-entry]').forEach(el => el.classList.toggle('hidden', !faculty));
     document.getElementById('admin-toggle-mob')?.classList.toggle('hidden',!isManagerUser(user));

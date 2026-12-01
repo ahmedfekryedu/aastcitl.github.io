@@ -599,7 +599,7 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
                     <i class="fas fa-cogs text-base text-[#F3A628] ml-2"></i> وضع التعديل 
                 </button>
                 <button data-schedule-hub onclick="openScheduleHub()" class="hidden bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg font-bold backdrop-blur-sm transition-all text-[13px] focus:outline-none focus:ring-2 focus:ring-[#F3A628]/40"> 
-                    <i class="fas fa-chalkboard-user text-base text-[#F3A628] ml-2"></i> التقارير والحضور
+                    <i class="fas fa-chalkboard-user text-base text-[#F3A628] ml-2"></i> الحضور والتقارير
                 </button>
                 
 
@@ -655,8 +655,10 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
 </div>
 
 <div id="mobile-menu" class="citl-mobile-overlay hidden" hidden><div class="citl-drawer-backdrop" data-mobile-close></div><section id="mobile-menu-content" class="citl-drawer" role="dialog" aria-modal="true" aria-label="القائمة الرئيسية" tabindex="-1"><div class="citl-drawer-head"><div class="citl-mobile-brand"><span class="citl-mobile-logo"><img src="/CITL.png" alt="CITL"></span><div><h1>كلية النقل الدولي واللوجستيات</h1><h2>College of International Transport &amp; Logistics</h2><p>CITL Smart System</p></div></div><div class="citl-drawer-heading"><strong>القائمة الرئيسية</strong><button type="button" data-mobile-close aria-label="إغلاق القائمة">×</button></div></div><div class="citl-drawer-body"><div class="citl-drawer-account"><span class="citl-mobile-avatar"><i class="fas fa-user" aria-hidden="true"></i></span><div><strong data-mobile-account></strong><small data-mobile-position></small></div></div><p class="citl-drawer-label">صفحات النظام</p><nav class="citl-drawer-primary"><a href="/dashboard/"><i class="fas fa-home" aria-hidden="true"></i><span>الرئيسية</span></a><a href="/smrm/"><i class="fas fa-building" aria-hidden="true"></i><span>القاعات الدراسية</span></a><a href="/schedules/" aria-current="page"><i class="fas fa-calendar-alt" aria-hidden="true"></i><span>الجداول الدراسية</span></a><a href="/courses/"><i class="fas fa-book-open" aria-hidden="true"></i><span>المقررات الدراسية</span></a></nav><hr><p class="citl-drawer-label">الحساب والإدارة</p><nav class="citl-drawer-actions"><button data-schedule-hub onclick="toggleMobileMenu(); openScheduleHub();" class="hidden w-full flex items-center justify-between p-4 rounded-xl hover:bg-gray-50 text-gray-700 font-bold text-sm transition-colors border border-transparent hover:border-gray-100 text-right">                <div class="flex items-center gap-3">
+<button data-schedule-hub onclick="toggleMobileMenu(); openScheduleHub();" class="hidden w-full flex items-center justify-between p-4 rounded-xl hover:bg-gray-50 text-gray-700 font-bold text-sm transition-colors border border-transparent hover:border-gray-100 text-right">
+                <div class="flex items-center gap-3">
                     <i class="fas fa-chalkboard-user text-lg text-[#2A3475]"></i>
-                    <span>الجداول الدراسية</span>
+                    <span>الحضور والتقارير</span>
                 </div>
             </button><button id="admin-toggle-mob" onclick="toggleMobileMenu(); toggleAdminMode();" class="w-full flex items-center justify-between p-4 rounded-xl hover:bg-gray-50 text-gray-700 font-bold text-sm transition-colors border border-transparent hover:border-gray-100 text-right hidden">
                 <div class="flex items-center gap-3">
@@ -924,7 +926,7 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
         <div class="bg-[#2A3475] px-6 py-4 flex justify-between items-center">
             <h3 class="text-lg font-bold text-white flex items-center gap-2">
                 <i class="fas fa-layer-group text-[#F3A628]"></i>
-                إدارة الجداول الدراسية
+                الحضور والتقارير
             </h3>
             <button onclick="closeScheduleEntryModal()" class="text-white/70 hover:text-white">
                 <i class="fas fa-times text-xl"></i>
@@ -1570,7 +1572,7 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
 </div>
 
 <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/pages/schedules-1.js?v=20261117-toast-banner-v3"></script>
+<script src="/assets/pages/schedules-1.js?v=20261201-labels-fix"></script>
 <script src="/assets/registration-validation.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/admin-member-registration.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/lecture-room-swaps.js?v=20261028-r7.3.3.8-wa-ui"></script>

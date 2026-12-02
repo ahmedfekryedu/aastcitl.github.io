@@ -1,4 +1,4 @@
-const RELEASE = '20261201-gps-indoor-v3';
+const RELEASE = '20261201-gps-indoor-v4';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

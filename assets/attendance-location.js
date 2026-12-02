@@ -89,7 +89,8 @@ root.CITLAttendanceLocation=function({host,el,button,dialog,purpose='attendance'
      const useCoords=(analysis?.count>=2&&analysis.coords)?analysis.coords:{latitude:c.latitude,longitude:c.longitude,accuracy:c.accuracy};
      const candidate={coords:{latitude:useCoords.latitude,longitude:useCoords.longitude,accuracy:useCoords.accuracy},timestamp:p.timestamp};
      if(!best||!valid(best)||candidate.coords.accuracy<best.coords.accuracy||candidate.coords.accuracy===best.coords.accuracy&&p.timestamp>best.timestamp)best=candidate;
-     if(candidate.coords.accuracy<=maxAccuracy){if(accept){verify(candidate);return;}return finish(null,best);}
+     const settled=(analysis?.count>=2)||(performance.now()-started>=3500);
+     if(candidate.coords.accuracy<=maxAccuracy&&settled){if(accept){verify(candidate);return;}return finish(null,best);}
      const hint=analysis?.count>=2?(analysis.state==='variable'?' — الإشارة متذبذبة؛ نثبّت القراءة.':' — القراءات مستقرة؛ ننتظر تحسن الدقة.') : '';
      notify('جارٍ تحديد الموقع — دقة القراءة الحالية '+Math.ceil(candidate.coords.accuracy)+' متر؛ المطلوب '+maxAccuracy+' متر أو أفضل.'+hint,'checking');
     };

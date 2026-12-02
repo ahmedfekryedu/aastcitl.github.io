@@ -30,6 +30,19 @@ async function self(){const turn=clear();status.textContent='جارٍ تحميل
  const toolbar=el('div',null,'ar8-self-toolbar');toolbar.append(el('p','اختر محاضرتك الجارية وسجّل حضورك من داخل المبنى. مسح QR المطبوع متاح بالكاميرا مباشرة.','ar8-muted'));button('تحديث المحاضرات',self,toolbar);host.append(toolbar);
  const nowParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),now=Object.fromEntries(nowParts.map(x=>[x.type,x.value])),today=now.year+'-'+now.month+'-'+now.day,clock=now.hour+':'+now.minute+':'+now.second;
  const phase=s=>data.date!==today?'other':clock<s.start?'upcoming':clock>=s.end?'ended':'current';
+ if(!document.getElementById('ar8-spotlight-style')){
+  const st=document.createElement('style');st.id='ar8-spotlight-style';
+  st.textContent=`
+   .ar8-checkin-spotlight{position:relative;border:2px solid #F3A628!important;box-shadow:0 12px 32px -8px rgba(42,52,117,.22),0 0 0 4px rgba(243,166,40,.16)!important;background:linear-gradient(180deg,#fffdf7 0%,#ffffff 100%)!important;transition:box-shadow .35s ease,border-color .35s ease;}
+   .ar8-checkin-guide-banner{display:inline-flex;align-items:center;gap:8px;margin:8px 0 4px;padding:6px 14px;border-radius:999px;background:rgba(42,52,117,.08);color:#2A3475;font-size:.82rem;font-weight:800;}
+   .ar8-checkin-pulse{position:relative;overflow:hidden;background:linear-gradient(135deg,#2A3475 0%,#1d2559 100%)!important;color:#fff!important;border:2px solid #F3A628!important;font-weight:900!important;animation:ar8PulseRing 1.9s infinite ease-in-out;}
+   .ar8-checkin-pulse::after{content:'';position:absolute;top:0;left:-120%;width:70%;height:100%;background:linear-gradient(90deg,transparent,rgba(243,166,40,.38),transparent);animation:ar8Shimmer 2.4s infinite;}
+   @keyframes ar8PulseRing{0%{box-shadow:0 0 0 0 rgba(243,166,40,.65),0 6px 18px rgba(42,52,117,.28);transform:scale(1);}50%{box-shadow:0 0 0 11px rgba(243,166,40,0),0 10px 24px rgba(42,52,117,.35);transform:scale(1.02);}100%{box-shadow:0 0 0 0 rgba(243,166,40,0),0 6px 18px rgba(42,52,117,.28);transform:scale(1);}}
+   @keyframes ar8Shimmer{0%{left:-120%;}65%,100%{left:140%;}}
+  `;
+  document.head.append(st);
+ }
+ let focusTarget=null;
  const current=el('div',null,'ar8-current-list'),rest=el('div',null,'ar8-today-list');host.append(el('h3','المحاضرة الجارية','ar8-lecture-group'),current,el('h3','باقي محاضرات اليوم','ar8-lecture-group'),rest);
  const sessions=[...data.sessions].sort((a,b)=>(phase(a)==='upcoming'?0:1)-(phase(b)==='upcoming'?0:1)||a.start.localeCompare(b.start));
  if(!sessions.some(s=>phase(s)==='current'))panel('لا توجد محاضرة جارية الآن',current);
@@ -38,6 +51,8 @@ async function self(){const turn=clear();status.textContent='جارٍ تحميل
  const attendanceState=el('span',s.action==='cancel'?'المحاضرة ملغاة':s.scan?.status==='rejected'?'الحضور ملغى إداريًا':s.scan?'تم الحضور':s.action==='move_room'?'نُقلت القاعة':s.action==='replace'||s.action==='replace_and_move'?'إحلال محاضر':'لم يسجل حضور','ar8-chip '+(s.scan?.status==='present'?'ar8-success':'ar8-warning'));p.append(attendanceState);
  if(s.scan){const evidence=el('div',null,'ar8-scan-details');for(const [label,value]of [['وقت الحضور',date(s.scan.scanned_at)],['قاعة الحضور',s.scan.room_name||s.room],['وسيلة التسجيل',proofLabel(s.scan.methods)]]){const item=el('div');item.append(el('small',label),el('strong',value));evidence.append(item);}p.append(evidence,el('p',s.scan.inside_campus===true?'الشبكة: داخل شبكة الكلية':s.scan.inside_campus===false?'الشبكة: خارج شبكة الكلية':'الشبكة: غير معروفة','ar8-muted'));if(s.scan.reason)p.append(el('p',s.scan.reason));}
  if(s.scan?.status==='present'||s.scan?.status==='rejected'||s.action==='cancel'||timing!=='current')continue;
+ p.classList.add('ar8-checkin-spotlight');
+ p.append(el('div','📍 محاضرتك الجارية الآن — اضغط الزر المضيء أدناه لتسجيل حضورك','ar8-checkin-guide-banner'));
  const a=el('div',null,'ar8-actions');p.append(a);if(!s.building)p.append(el('p','الحضور بالموقع غير متاح حتى اعتماد المبنى؛ يمكنك مسح رمز القاعة.','ar8-muted'));
  const feedback=el('p','اضغط لفحص الموقع وتسجيل حضور هذه المحاضرة بعد التحقق.','ar8-location-feedback');feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
  const locationGuide=root.CITLAttendanceLocation({host:p,el,button,dialog,actions:false,inline:true,onStatus:(text,state)=>{if(p.isConnected){feedback.textContent=text;feedback.dataset.state=state;}}});
@@ -52,12 +67,20 @@ async function self(){const turn=clear();status.textContent='جارٍ تحميل
    const result=await rpc('citl_attendance_gps',{p_session:s.id,p_measurement:g});
    if(!p.isConnected)return;
    locationGuide.status(result.already_saved?'حضور هذه المحاضرة مسجل بالفعل.':'تم تسجيل الحضور بنجاح.','saved');
-   check.textContent='تم الحضور';check.disabled=true;check.dataset.locked='true';p.dataset.attended='true';camera.hidden=true;attendanceState.textContent='تم الحضور';attendanceState.className='ar8-chip ar8-success';
+   check.textContent='تم الحضور';check.disabled=true;check.dataset.locked='true';check.classList.remove('ar8-checkin-pulse');p.classList.remove('ar8-checkin-spotlight');p.dataset.attended='true';camera.hidden=true;attendanceState.textContent='تم الحضور';attendanceState.className='ar8-chip ar8-success';
    p.append(el('p',(result.already_saved?'تم التحقق بالموقع؛ الحضور مسجل سابقًا.':'وسيلة التسجيل: الموقع')+(result.scan?.scanned_at?' · وقت التسجيل: '+date(result.scan.scanned_at):''),'ar8-scan-details'));
   }catch(e){if(p.isConnected)locationGuide.status(e.message,'warning');}
- },a);check.disabled=!canAct;check.dataset.locked=String(!canAct);a.append(feedback);
- const camera=button('مسح رمز القاعة بالكاميرا',()=>root.CITLAttendanceScanner.open({dialog,el,button}),a);camera.classList.add('ar8-camera-choice');
+ },a);check.disabled=!canAct;check.dataset.locked=String(!canAct);if(canAct)check.classList.add('ar8-checkin-pulse');a.append(feedback);
+ const camera=button('مسح رمز القاعة بالكاميرا',()=>root.CITLAttendanceScanner.open({dialog,el,button}),a);camera.classList.add('ar8-camera-choice');if(!canAct)camera.classList.add('ar8-checkin-pulse');
+ if(!focusTarget)focusTarget={card:p,btn:canAct?check:camera};
  if(!s.within_window)p.append(el('p','التسجيل متاح فقط خلال نافذة الحضور المعتمدة.','ar8-muted'));
+ }
+ if(focusTarget){
+  setTimeout(()=>{
+   if(!focusTarget.card.isConnected)return;
+   focusTarget.card.scrollIntoView({behavior:'smooth',block:'center'});
+   focusTarget.btn.focus({preventScroll:true});
+  },220);
  }
  const h=panel('سجل حضوري — أحدث 100 واقعة');h.classList.add('ar8-self-history');if(!(data.history||[]).length){h.append(el('p','لا توجد سجلات حضور سابقة.','ar8-muted'));return;}const body=table(h,['المحاضرة','اليوم','القاعة','وقت الحضور','وسيلة الحضور','الحالة']);for(const x of data.history||[]){const tr=el('tr');[x.historical_context?.course_name||'—',x.lecture_date,x.room_name,date(x.scanned_at),proofLabel(x.methods),x.status==='present'?'حاضر':'ملغى إداريًا'].forEach(v=>cell(tr,v));body.append(tr);labelRow(tr);}
 }

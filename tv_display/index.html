@@ -1169,9 +1169,9 @@ body.tv-display-page .schedule-instructor {
 }
 </style>
 <link rel="stylesheet" href="/assets/tv-study.css?v=20261122-tv-pro10">
-<script src="/assets/read-timeout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script>
+<script src="/assets/read-timeout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/study-model.js?v=20261202-tv-modifications-v1"></script>
 <script src="/vendor/qrcode-1.5.4.min.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-audio.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/tv-display-dates.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-room-catalog.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/video-layout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-media-player.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-study.js?v=20261122-tv-pro10"></script>
+<script src="/assets/tv-display-dates.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-room-catalog.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/video-layout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-media-player.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-study.js?v=20261202-tv-modifications-v1"></script>
 <link rel="preload" href="/assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts.css?v=20261028-r7.3.3.8-wa-ui">
 <script src="/assets/news-ticker.js?v=20261028-r7.3.3.8-wa-ui"></script>
@@ -1695,12 +1695,16 @@ async function fetchData() {
     // تحديد كرت ومفتاح الشريط المطلوب جلبه ذكياً قبل الاستعلام
     const targetNewsKey = (tvExamsEnabled && todayStr) ? 'exam_news_config' : 'news_config';
 
-    const [scheduleRes, postersRes, examsRes, newsRes] = await Promise.all([
+    const [scheduleRes, actionsRes, postersRes, examsRes, newsRes] = await Promise.all([
         window.CITLStudy.loadAll(supabase).then(rows => { acceptRoomCatalog(window.CITLTVRooms.names(rows)); return {data:rows.filter(row => window.CITLStudy.day(row) === todayNameEn)}; }).catch(error => ({error})),
+        supabase.rpc('citl_tv_schedule_actions', { p_date: studyDay.date }).then(r => ({ data: Array.isArray(r.data) ? r.data : [] })).catch(() => ({ data: [] })),
         supabase.from('tv_posters').select('*').eq('is_active', true).order('display_order', { ascending: true }),
         examsQuery ? examsQuery : Promise.resolve({ data: [] }),
         supabase.from('site_settings').select('setting_value').eq('setting_key', targetNewsKey).maybeSingle()
     ]);
+    if (Array.isArray(scheduleRes.data) && Array.isArray(actionsRes.data) && actionsRes.data.length) {
+        scheduleRes.data = window.CITLStudy.applyActions(scheduleRes.data, actionsRes.data, studyDay.date);
+    }
 
     if (studyDay.date !== window.CITLStudy.cairo().date) { tvRefreshQueued = true; return; }
     // 🔥 تفعيل وضع الامتحانات (بنظام ترحيل الفترات الكاملة ككتلة واحدة في الآخر)
@@ -2285,10 +2289,13 @@ function getOrderedCompanionRooms() {
                     const livePct = (st === 'live' && slotInfo.start !== null && slotInfo.end !== null && slotInfo.end > slotInfo.start)
                         ? Math.max(4, Math.min(100, Math.round(((now.minutes - slotInfo.start) / (slotInfo.end - slotInfo.start)) * 100)))
                         : 0;
+                    const act = M.actionInfo ? M.actionInfo(item, now.date) : null;
                     return {
                         item,
                         displayTime: slotInfo.label,
                         isCancelled: st === 'cancelled',
+                        isMovedOut: st === 'moved_out',
+                        act,
                         isCurrent: st === 'live',
                         isSoon,
                         livePct
@@ -2350,14 +2357,20 @@ function buildPosterCompanionCardHTML(cycleMs) {
     let bodyHTML = '';
     if (rowsSlice.length > 0) {
         const rowsMarkup = rowsSlice.map((entry, idx) => {
-            const stateClass = entry.isCancelled ? 'is-cancelled' : (entry.isCurrent ? 'is-current' : (entry.isSoon ? 'is-soon' : 'is-upcoming'));
+            const stateClass = entry.isCancelled ? 'is-cancelled' : (entry.isMovedOut ? 'is-cancelled' : (entry.isCurrent ? 'is-current' : (entry.isSoon ? 'is-soon' : 'is-upcoming')));
             const pill = entry.isCancelled
                 ? '<span class="pcd-pill cancelled"><i class="fas fa-ban"></i> ملغاة</span>'
-                : (entry.isCurrent
-                    ? '<span class="pcd-pill now"><i class="fas fa-circle-play"></i> الآن</span>'
-                    : (entry.isSoon
-                        ? '<span class="pcd-pill soon"><i class="fas fa-hourglass-half"></i> قريباً</span>'
-                        : '<span class="pcd-pill upcoming"><i class="fas fa-clock"></i> قادمة</span>'));
+                : (entry.isMovedOut
+                    ? `<span class="pcd-pill soon"><i class="fas fa-arrow-left"></i> نُقلت لقاعة ${escapeHtml(entry.act?.toRoom || '')}</span>`
+                    : (entry.act?.role === 'moved_in'
+                        ? `<span class="pcd-pill soon"><i class="fas fa-sign-in-alt"></i> منقولة من ${escapeHtml(entry.act?.fromRoom || '')}</span>`
+                        : (entry.act?.type === 'replace' || entry.act?.type === 'replace_and_move'
+                            ? '<span class="pcd-pill soon"><i class="fas fa-user-check"></i> إحلال محاضر</span>'
+                            : (entry.isCurrent
+                                ? '<span class="pcd-pill now"><i class="fas fa-circle-play"></i> الآن</span>'
+                                : (entry.isSoon
+                                    ? '<span class="pcd-pill soon"><i class="fas fa-hourglass-half"></i> قريباً</span>'
+                                    : '<span class="pcd-pill upcoming"><i class="fas fa-clock"></i> قادمة</span>')))));
             const rowDelay = 200 + (idx * 105);
             return `
                 <div class="pcd-row ${stateClass}" style="animation-delay:${rowDelay}ms">
@@ -2904,7 +2917,7 @@ supabase
         let studyDisplayedDay = window.CITLStudy.cairo().date;
         setInterval(() => { const today = window.CITLStudy.cairo().date; if (today !== studyDisplayedDay) { studyDisplayedDay = today; if (!isExamMode) { roomsData = {}; displayRooms = []; window.CITLTVStudy.accept({error:true}, today); window.CITLTVStudy.build(tvStudyEnabled ? activeRooms : [], {}, tvPosters); currentMasterIndex = 0; renderMasterSlide(0); startSlideshow(); } fetchData(); } }, 1000);
         addEventListener('online', () => fetchData());
-        setInterval(() => { if (!isExamMode && ['study','study-end'].includes(window.CITLTVStudy.snapshot()[currentMasterIndex]?.kind) && window.CITLTVStudy.currentDate() === window.CITLStudy.cairo().date) { currentMasterIndex = window.CITLTVStudy.build(displayRooms, roomsData, tvPosters); renderMasterSlide(currentMasterIndex); } }, 30000);
+        setInterval(() => { if (!isExamMode && ['study','study-end','study-modifications'].includes(window.CITLTVStudy.snapshot()[currentMasterIndex]?.kind) && window.CITLTVStudy.currentDate() === window.CITLStudy.cairo().date) { currentMasterIndex = window.CITLTVStudy.build(displayRooms, roomsData, tvPosters); renderMasterSlide(currentMasterIndex); } }, 30000);
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

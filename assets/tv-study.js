@@ -50,6 +50,25 @@
       const roomLimit=Math.min(limit,Math.max(1,Math.floor(((box?.clientHeight||1100)-360)/needed)));
       for(let p=0;p<Math.ceil(rows.length/roomLimit);p++)pages.push({kind:'study',key:`room:${room}:${p}`,room,rows:rows.slice(p*roomLimit,(p+1)*roomLimit),all:rows,page:p+1,total:Math.ceil(rows.length/roomLimit)});
     }
+    const modSeen=new Set(),modAll=[];
+    for(const room of rooms){
+      for(const r of (data[room]||[])){
+        if(M.day(r)!==now.day||!M.runsOn(r,now.date))continue;
+        const act=M.actionInfo(r,now.date);
+        if(!act||act.role==='moved_in')continue;
+        const uid=`${r.id??''}:${act.type}:${act.fromRoom}:${act.toRoom}`;
+        if(modSeen.has(uid))continue;
+        modSeen.add(uid);
+        modAll.push({...r,_room:act.fromRoom||room,_act:act});
+      }
+    }
+    modAll.sort((a,b)=>M.compare(a,b)||String(a._room||'').localeCompare(String(b._room||''),'en'));
+    if(modAll.length){
+      const box=document.getElementById('content-container');
+      const modLimit=Math.min(Math.max(limit+1,5),Math.max(2,Math.floor(((box?.clientHeight||1100)-290)/122)));
+      const totalModPages=Math.ceil(modAll.length/modLimit);
+      for(let p=0;p<totalModPages;p++)pages.push({kind:'study-modifications',key:`study-modifications:${p}`,rows:modAll.slice(p*modLimit,(p+1)*modLimit),all:modAll,page:p+1,total:totalModPages});
+    }
     if (!pages.length && rooms.length) {
       const ended = rooms.some(room => (data[room] || []).some(r => M.day(r) === now.day && M.state(r,now) === 'ended'));
       pages.push({kind:'study-end',key:'study-day-status',ended});
@@ -102,11 +121,65 @@
       ${focusBar}
     </div>`;
   }
+  function ensureActionStyles(){
+    if(document.getElementById('tv-study-actions-style'))return;
+    const st=document.createElement('style');st.id='tv-study-actions-style';
+    st.textContent=`
+      .study-act-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:.78rem;font-weight:900;white-space:nowrap;}
+      .study-act-chip.is-cancel{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;}
+      .study-act-chip.is-move{background:#ffedd5;color:#c2410c;border:1px solid #fdba74;}
+      .study-act-chip.is-replace{background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd;}
+      .study-act-chip.is-both{background:#f3e8ff;color:#6d28d9;border:1px solid #d8b4fe;}
+      .study-row.study-moved_out{border-color:#fdba74!important;border-right:5px solid #ea580c!important;background:linear-gradient(180deg,#fffaf5 0%,#fff7ed 100%)!important;}
+      .study-row.study-moved_out .study-time{background:#ffedd5!important;color:#9a3412!important;}
+      .study-row.study-moved_out .study-state{background:#ea580c!important;color:#fff!important;}
+      .study-row.study-has-replace{border-right:5px solid #2563eb!important;}
+      .study-row.study-has-moved_in{border-right:5px solid #d97706!important;}
+      .study-mod-screen .study-heading{background:linear-gradient(135deg,#fffbeb 0%,#ffffff 55%,#eef2ff 100%)!important;border-bottom:2px solid #F3A628!important;}
+      .study-mod-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:#2A3475;color:#F3A628;border:1px solid rgba(243,166,40,.45);font-size:.82rem;font-weight:900;}
+      .study-mod-row{border-right-width:6px!important;}
+      .study-mod-row.mod-cancel{border-color:#fecaca!important;border-right-color:#dc2626!important;background:linear-gradient(180deg,#ffffff 0%,#fff8f8 100%)!important;}
+      .study-mod-row.mod-cancel .study-time{background:#fee2e2!important;color:#991b1b!important;}
+      .study-mod-row.mod-move_room{border-color:#fed7aa!important;border-right-color:#ea580c!important;background:linear-gradient(180deg,#ffffff 0%,#fffaf5 100%)!important;}
+      .study-mod-row.mod-move_room .study-time{background:#ffedd5!important;color:#9a3412!important;}
+      .study-mod-row.mod-replace{border-color:#bfdbfe!important;border-right-color:#2563eb!important;background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%)!important;}
+      .study-mod-row.mod-replace .study-time{background:#dbeafe!important;color:#1e40af!important;}
+      .study-mod-row.mod-replace_and_move{border-color:#e9d5ff!important;border-right-color:#7c3aed!important;background:linear-gradient(180deg,#ffffff 0%,#faf5ff 100%)!important;}
+      .study-mod-row.mod-replace_and_move .study-time{background:#f3e8ff!important;color:#5b21b6!important;}
+      .study-mod-badge{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 13px;border-radius:999px;font-weight:900;font-size:clamp(12px,1.02vw,16px);white-space:nowrap;color:#fff;}
+      .study-mod-badge.mod-cancel{background:#dc2626;}
+      .study-mod-badge.mod-move_room{background:#ea580c;}
+      .study-mod-badge.mod-replace{background:#2563eb;}
+      .study-mod-badge.mod-replace_and_move{background:#7c3aed;}
+      .study-mod-loc{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:10px;background:#2A3475;color:#fff;border:1.5px solid #F3A628;font-weight:900;font-size:.82rem;}
+      .study-mod-loc i{color:#F3A628;}
+    `;
+    document.head.append(st);
+  }
+  function actionMetaBadge(act){
+    if(!act)return '';
+    if(act.type==='cancel')return '<span class="study-act-chip is-cancel"><i class="fas fa-ban" aria-hidden="true"></i> محاضرة ملغاة</span>';
+    if(act.type==='move_room'){
+      return act.role==='moved_out'
+        ? `<span class="study-act-chip is-move"><i class="fas fa-arrow-left" aria-hidden="true"></i> نُقلت إلى قاعة <bdi dir="auto">${M.escape(act.toRoom)}</bdi></span>`
+        : `<span class="study-act-chip is-move"><i class="fas fa-sign-in-alt" aria-hidden="true"></i> منقولة من قاعة <bdi dir="auto">${M.escape(act.fromRoom)}</bdi></span>`;
+    }
+    if(act.type==='replace'){
+      const prev=act.originalInstructor&&act.originalInstructor!==act.replacementInstructor?` (بدلاً من ${M.escape(act.originalInstructor)})`:'';
+      return `<span class="study-act-chip is-replace"><i class="fas fa-user-check" aria-hidden="true"></i> إحلال محاضر${prev}</span>`;
+    }
+    if(act.type==='replace_and_move'){
+      const roomTxt=act.role==='moved_out'?`نُقلت لقاعة ${M.escape(act.toRoom)}`:`منقولة من قاعة ${M.escape(act.fromRoom)}`;
+      return `<span class="study-act-chip is-both"><i class="fas fa-exchange-alt" aria-hidden="true"></i> إحلال · ${roomTxt}</span>`;
+    }
+    return '';
+  }
   function renderRoom(page,container){
+    ensureActionStyles();
     const now=M.cairo(),all=page.all,live=all.find(r=>M.state(r,now)==='live'),next=all.find(r=>M.state(r,now)==='next');
     const formattedDate=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());
-    const labels={live:'جارية الآن',next:'قادمة',soon:'تبدأ قريباً',cancelled:'ملغاة',scheduled:'مجدولة',ended:'انتهت'};
-    const icons={live:'fa-circle-play',next:'fa-clock',soon:'fa-hourglass-half',cancelled:'fa-ban',scheduled:'fa-calendar-check',ended:'fa-check'};
+    const labels={live:'جارية الآن',next:'قادمة',soon:'تبدأ قريباً',cancelled:'ملغاة',moved_out:'نُقلت لقاعة أخرى',scheduled:'مجدولة',ended:'انتهت'};
+    const icons={live:'fa-circle-play',next:'fa-clock',soon:'fa-hourglass-half',cancelled:'fa-ban',moved_out:'fa-arrow-left',scheduled:'fa-calendar-check',ended:'fa-check'};
     const roomBadge=live
       ? `<span class="study-room-pill is-live"><span class="study-dot"></span> مشغولة الآن</span>`
       : `<span class="study-room-pill is-free"><i class="fas fa-check-circle" aria-hidden="true"></i> متاحة الآن</span>`;
@@ -124,10 +197,51 @@
       </header>
       ${status()}<div class="study-focus-grid">${focus(live,'الآن',now)}${focus(next,'التالي',now)}</div>
       <div class="study-table-head"><span><i class="far fa-clock" aria-hidden="true"></i> التوقيت</span><span><i class="fas fa-book-open" aria-hidden="true"></i> المقرر والمحاضر</span><span><i class="fas fa-signal" aria-hidden="true"></i> الحالة</span></div>
-      <div class="study-rows" style="--study-count:${page.rows.length}">${page.rows.map((row,idx)=>{const rawState=M.state(row,now);const soon=isStartingSoon(row,now);const stateKey=soon?'soon':rawState;const pct=rawState==='live'?liveProgressPct(row,now):0;const liveRemMins=rawState==='live'&&M.slot(row.time_slot).end!==null?(M.slot(row.time_slot).end-now.minutes):0;const liveRemTxt=liveRemMins>0?`متبقي ${formatDurationAr(liveRemMins)}`:'تنتهي الآن';const inlineLiveBar=rawState==='live'?`<div class="study-live-meter" aria-label="${liveRemTxt}"><div class="study-live-meter-track"><div class="study-live-meter-fill" style="width:${pct}%"></div></div><span class="study-live-meter-pct"><i class="fas fa-hourglass-half" aria-hidden="true"></i> ${liveRemTxt}</span></div>`:'';const bottomLiveBar=rawState==='live'?`<div class="study-live-progress" aria-hidden="true"><div class="study-live-progress-fill" style="width:${pct}%"></div></div>`:'';const codeHtml=row.course_code?`<small class="study-code-pill" dir="auto"><i class="fas fa-hashtag" aria-hidden="true"></i> ${M.escape(row.course_code)}</small>`:'';return `<article class="study-row study-${rawState}${soon?' study-soon':''}" style="--row-delay:${idx*55}ms"><div class="study-time" dir="ltr">${M.escape(M.slot(row.time_slot).label).replace(' – ','<br><span>إلى</span><br>')}</div><div class="study-subject"><h3>${M.escape(row.course_name||'مقرر غير مسمى')}</h3><div class="study-subject-meta"><p><span class="study-inst-ico"><i class="fas fa-user-tie" aria-hidden="true"></i></span><span>${M.escape(row.instructor||'المحاضر غير محدد')}</span></p>${codeHtml}</div>${inlineLiveBar}</div><span class="study-state"><i class="fas ${icons[stateKey]||'fa-clock'}" aria-hidden="true"></i> ${labels[stateKey]}</span>${bottomLiveBar}</article>`;}).join('')}</div>
+      <div class="study-rows" style="--study-count:${page.rows.length}">${page.rows.map((row,idx)=>{const rawState=M.state(row,now);const act=M.actionInfo(row,now.date);const soon=isStartingSoon(row,now);const stateKey=soon?'soon':rawState;const pct=rawState==='live'?liveProgressPct(row,now):0;const liveRemMins=rawState==='live'&&M.slot(row.time_slot).end!==null?(M.slot(row.time_slot).end-now.minutes):0;const liveRemTxt=liveRemMins>0?`متبقي ${formatDurationAr(liveRemMins)}`:'تنتهي الآن';const inlineLiveBar=rawState==='live'?`<div class="study-live-meter" aria-label="${liveRemTxt}"><div class="study-live-meter-track"><div class="study-live-meter-fill" style="width:${pct}%"></div></div><span class="study-live-meter-pct"><i class="fas fa-hourglass-half" aria-hidden="true"></i> ${liveRemTxt}</span></div>`:'';const bottomLiveBar=rawState==='live'?`<div class="study-live-progress" aria-hidden="true"><div class="study-live-progress-fill" style="width:${pct}%"></div></div>`:'';const codeHtml=row.course_code?`<small class="study-code-pill" dir="auto"><i class="fas fa-hashtag" aria-hidden="true"></i> ${M.escape(row.course_code)}</small>`:'';const actBadge=actionMetaBadge(act);const extraCls=(act?.type==='replace'||act?.type==='replace_and_move'?' study-has-replace':'')+(act?.role==='moved_in'?' study-has-moved_in':'');const stateLabel=rawState==='moved_out'&&act?.toRoom?`نُقلت إلى ${M.escape(act.toRoom)}`:labels[stateKey];return `<article class="study-row study-${rawState}${soon?' study-soon':''}${extraCls}" style="--row-delay:${idx*55}ms"><div class="study-time" dir="ltr">${M.escape(M.slot(row.time_slot).label).replace(' – ','<br><span>إلى</span><br>')}</div><div class="study-subject"><h3>${M.escape(row.course_name||'مقرر غير مسمى')}</h3><div class="study-subject-meta"><p><span class="study-inst-ico"><i class="fas fa-user-tie" aria-hidden="true"></i></span><span>${M.escape(row.instructor||'المحاضر غير محدد')}</span></p>${codeHtml}${actBadge}</div>${inlineLiveBar}</div><span class="study-state"><i class="fas ${icons[stateKey]||'fa-clock'}" aria-hidden="true"></i> ${stateLabel}</span>${bottomLiveBar}</article>`;}).join('')}</div>
       <div class="study-screen-foot"><span><i class="fas fa-university" aria-hidden="true"></i> جدول القاعة · ${all.length} محاضرات متبقية</span></div>
     </section>`;
     if(lastMarkup===markup&&container.querySelector('.study-rows')){const card=container.firstElementChild;card.style.opacity='';card.style.transform='';return;}
+    lastMarkup=markup;container.innerHTML=markup;
+    drawStudyQr();
+  }
+  function renderModificationsSummary(page,container){
+    ensureActionStyles();
+    const formattedDate=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());
+    const typeMeta={
+      cancel:{label:'إلغاء محاضرة',icon:'fa-ban'},
+      move_room:{label:'تغيير قاعة',icon:'fa-exchange-alt'},
+      replace:{label:'إحلال محاضر',icon:'fa-user-check'},
+      replace_and_move:{label:'إحلال وتغيير قاعة',icon:'fa-random'}
+    };
+    const markup=`<section class="room-card study-screen study-pro study-mod-screen">
+      <header class="study-heading">
+        <div class="study-heading-main">
+          <div class="study-qr-box"><canvas id="study-tv-qr" aria-label="امسح لعرض جداول اليوم لكل القاعات على هاتفك"></canvas><span class="study-qr-cap">امسح للجدول</span></div>
+          <div class="study-heading-title">
+            <div class="study-kicker-row"><span class="study-mod-pill"><i class="fas fa-bell" aria-hidden="true"></i> تحديثات الجدول اليومي</span><span class="study-count-chip"><i class="fas fa-list-ul" aria-hidden="true"></i> ${page.all.length} تعديلات اليوم</span></div>
+            <h2><i class="fas fa-clipboard-list" style="color:#2A3475" aria-hidden="true"></i> تنبيهات وتعديلات المحاضرات اليوم</h2>
+            <div class="study-date"><i class="fas fa-calendar-day" aria-hidden="true"></i><span>يوم ${M.escape(formattedDate)}</span></div>
+          </div>
+        </div>
+        ${page.total>1?`<div class="study-page"><i class="fas fa-layer-group" aria-hidden="true"></i><span>صفحة ${page.page} من ${page.total}</span></div>`:''}
+      </header>
+      ${status()}
+      <div class="study-table-head"><span><i class="far fa-clock" aria-hidden="true"></i> التوقيت</span><span><i class="fas fa-book-open" aria-hidden="true"></i> المقرر والتفاصيل</span><span><i class="fas fa-info-circle" aria-hidden="true"></i> نوع التعديل</span></div>
+      <div class="study-rows" style="--study-count:${page.rows.length}">${page.rows.map((row,idx)=>{
+        const act=row._act||M.actionInfo(row)|| {type:'cancel',fromRoom:row._room||row.room_name||''};
+        const meta=typeMeta[act.type]||typeMeta.cancel;
+        const codeHtml=row.course_code?`<small class="study-code-pill" dir="auto"><i class="fas fa-hashtag" aria-hidden="true"></i> ${M.escape(row.course_code)}</small>`:'';
+        const locHtml=(act.type==='move_room'||act.type==='replace_and_move')&&act.toRoom
+          ? `<span class="study-mod-loc"><i class="fas fa-door-open" aria-hidden="true"></i> من قاعة <bdi dir="auto">${M.escape(act.fromRoom)}</bdi> ← إلى قاعة <bdi dir="auto">${M.escape(act.toRoom)}</bdi></span>`
+          : `<span class="study-mod-loc"><i class="fas fa-door-open" aria-hidden="true"></i> قاعة <bdi dir="auto">${M.escape(act.fromRoom||row._room||'')}</bdi></span>`;
+        const instText=(act.type==='replace'||act.type==='replace_and_move')&&act.originalInstructor&&act.originalInstructor!==row.instructor
+          ? `${row.instructor} (بدلاً من ${act.originalInstructor})`
+          : (row.instructor||'المحاضر غير محدد');
+        return `<article class="study-row study-mod-row mod-${M.escape(act.type)}" style="--row-delay:${idx*55}ms"><div class="study-time" dir="ltr">${M.escape(M.slot(row.time_slot).label).replace(' – ','<br><span>إلى</span><br>')}</div><div class="study-subject"><h3>${M.escape(row.course_name||'مقرر غير مسمى')}</h3><div class="study-subject-meta"><p><span class="study-inst-ico"><i class="fas fa-user-tie" aria-hidden="true"></i></span><span>${M.escape(instText)}</span></p>${codeHtml}${locHtml}</div></div><span class="study-mod-badge mod-${M.escape(act.type)}"><i class="fas ${meta.icon}" aria-hidden="true"></i> ${meta.label}</span></article>`;
+      }).join('')}</div>
+      <div class="study-screen-foot"><span><i class="fas fa-university" aria-hidden="true"></i> ملخص الإلغاءات ونقل القاعات والإحلال · نهاية دورة القاعات</span></div>
+    </section>`;
+    if(lastMarkup===markup&&container.querySelector('.study-mod-screen')){const card=container.firstElementChild;card.style.opacity='';card.style.transform='';return;}
     lastMarkup=markup;container.innerHTML=markup;
     drawStudyQr();
   }
@@ -143,6 +257,10 @@
     if(!page){const markup='<section class="room-card study-screen study-empty"><h2>لا توجد محاضرات الآن</h2></section>';if(!container.querySelector('.study-empty'))container.innerHTML=markup;return roomMs;}
     currentKey=page.key;
     if(page.kind==='poster'){showPoster(page.poster,page.index+1,posterTotal);return page.poster.duration?clamp(page.poster.duration,2,600,20)*1000:posterMs;}
+    if(page.kind==='study-modifications'){
+      renderModificationsSummary(page,container);
+      return config.enabled&&config.adaptive?Math.min(120000,Math.max(roomMs,8000+page.rows.length*2200)):roomMs;
+    }
     if(page.kind==='study-end'){
       const title=stale&&!lastGood?'جدول اليوم غير متاح حاليًا':page.ended?'انتهى اليوم الدراسي':'لا توجد محاضرات اليوم في القاعات المختارة';
       const markup=`<section class="room-card study-screen study-pro study-end-screen"><header class="study-heading"><div class="study-heading-main"><div class="study-qr-box"><canvas id="study-tv-qr" aria-label="جداول الدراسة على الهاتف"></canvas><span class="study-qr-cap">امسح للجدول</span></div><div class="study-heading-title"><h2>الجداول الدراسية</h2></div></div></header>${status()}<div class="study-end-message"><h2>${title}</h2><p>يمكنك مراجعة الجداول الدراسية على هاتفك عبر رمز QR</p></div></section>`;

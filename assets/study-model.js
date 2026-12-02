@@ -20,16 +20,81 @@
   }
   const day=row=>days.find((d,i)=>normalize(d)===normalize(row.day_of_week)||normalize(labels[i])===normalize(row.day_of_week))||String(row.day_of_week||'');
   function runsOn(row,date){return !(row.study_pauses||[]).some(p=>date>=p.starts_on&&date<=p.ends_on)&&(!row.term_id||(row.term_active===true&&!!date&&date>=row.term_starts_on&&date>=(row.effective_from||row.term_starts_on)&&(!row.term_ends_on||date<=row.term_ends_on)));}
+  function actionInfo(row,date=cairo().date){
+    if(row?._action&&(!row._action.date||row._action.date===date))return row._action;
+    if(row?.status==='cancelled'||(Array.isArray(row?.cancelled_dates)&&row.cancelled_dates.includes(date))){
+      return {type:'cancel',role:'default',fromRoom:row.room_name||'',toRoom:'',originalInstructor:row.instructor||'',replacementInstructor:'',reason:''};
+    }
+    return null;
+  }
+  function applyActions(rows,actions,date=cairo().date){
+    const list=Array.isArray(rows)?rows:[];
+    const acts=Array.isArray(actions)?actions:[];
+    if(!acts.length)return list;
+    const bySchedule=new Map();
+    for(const a of acts){
+      if(!a||a.schedule_id==null)continue;
+      if(a.action_date&&String(a.action_date)!==date)continue;
+      bySchedule.set(String(a.schedule_id),a);
+    }
+    if(!bySchedule.size)return list;
+    const result=[];
+    for(const row of list){
+      const a=bySchedule.get(String(row.id));
+      if(!a){result.push(row);continue;}
+      const type=String(a.action_type||'').trim();
+      const fromRoom=String(row.room_name||'').trim();
+      const toRoom=String(a.replacement_room||'').trim();
+      const origInst=String(row.instructor||'').trim();
+      const replInst=String(a.replacement_instructor||'').trim();
+      const reason=String(a.reason||'').trim();
+      if(type==='cancel'){
+        result.push({...row,_action:{date,type:'cancel',role:'default',fromRoom,toRoom:'',originalInstructor:origInst,replacementInstructor:'',reason}});
+      }else if(type==='replace'){
+        result.push({...row,instructor:replInst||origInst,_action:{date,type:'replace',role:'default',fromRoom,toRoom:'',originalInstructor:origInst,replacementInstructor:replInst||origInst,reason}});
+      }else if(type==='move_room'){
+        const moved=toRoom&&normalize(toRoom)!==normalize(fromRoom);
+        result.push({...row,_action:{date,type:'move_room',role:moved?'moved_out':'default',fromRoom,toRoom:toRoom||fromRoom,originalInstructor:origInst,replacementInstructor:'',reason}});
+        if(moved){
+          result.push({...row,room_name:toRoom,_action:{date,type:'move_room',role:'moved_in',fromRoom,toRoom,originalInstructor:origInst,replacementInstructor:'',reason}});
+        }
+      }else if(type==='replace_and_move'){
+        const moved=toRoom&&normalize(toRoom)!==normalize(fromRoom);
+        const finalInst=replInst||origInst;
+        result.push({...row,instructor:finalInst,_action:{date,type:'replace_and_move',role:moved?'moved_out':'default',fromRoom,toRoom:toRoom||fromRoom,originalInstructor:origInst,replacementInstructor:finalInst,reason}});
+        if(moved){
+          result.push({...row,room_name:toRoom,instructor:finalInst,_action:{date,type:'replace_and_move',role:'moved_in',fromRoom,toRoom,originalInstructor:origInst,replacementInstructor:finalInst,reason}});
+        }
+      }else{
+        const moved=toRoom&&normalize(toRoom)!==normalize(fromRoom);
+        const swappedInst=replInst&&normalize(replInst)!==normalize(origInst);
+        if(moved||swappedInst){
+          const inferredType=moved&&swappedInst?'replace_and_move':moved?'move_room':'replace';
+          const finalInst=replInst||origInst;
+          result.push({...row,instructor:finalInst,_action:{date,type:inferredType,role:moved?'moved_out':'default',fromRoom,toRoom:moved?toRoom:'',originalInstructor:origInst,replacementInstructor:swappedInst?finalInst:'',reason}});
+          if(moved){
+            result.push({...row,room_name:toRoom,instructor:finalInst,_action:{date,type:inferredType,role:'moved_in',fromRoom,toRoom,originalInstructor:origInst,replacementInstructor:swappedInst?finalInst:'',reason}});
+          }
+        }else{
+          result.push(row);
+        }
+      }
+    }
+    return result;
+  }
   function state(row,now=cairo(),date=now.date){
     if((row.study_pauses||[]).some(p=>date>=p.starts_on&&date<=p.ends_on))return 'paused';
     if(!runsOn(row,date))return 'out_of_term';
-    if(row.status==='cancelled'||(Array.isArray(row.cancelled_dates)&&row.cancelled_dates.includes(date)))return 'cancelled';
+    const act=actionInfo(row,date);
+    if(act?.type==='cancel')return 'cancelled';
     const t=slot(row.time_slot);
-    if(day(row)!==now.day||date!==now.date||t.start===null)return 'scheduled';
-    return now.minutes>=t.end?'ended':now.minutes>=t.start?'live':'next';
+    if(day(row)!==now.day||date!==now.date||t.start===null)return act?.role==='moved_out'?'moved_out':'scheduled';
+    if(now.minutes>=t.end)return 'ended';
+    if(act?.role==='moved_out')return 'moved_out';
+    return now.minutes>=t.start?'live':'next';
   }
   function weekDate(weekday,now=cairo()){const d=new Date(now.date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days.indexOf(weekday)-days.indexOf(now.day));return d.toISOString().slice(0,10);}
-  const compare=(a,b)=> (slot(a.time_slot).start??9999)-(slot(b.time_slot).start??9999)||String(a.course_name||'').localeCompare(String(b.course_name||''),'ar');
+  const compare=(a,b)=> (slot(a.time_slot).start??9999)-(slot(b.time_slot).start??9999)||((a._action?.role==='moved_out'?1:0)-(b._action?.role==='moved_out'?1:0))||String(a.course_name||'').localeCompare(String(b.course_name||''),'ar');
   function filter(rows,{query='',room='',weekday=''}={}){
     const words=normalize(query).split(' ').filter(Boolean);
     return rows.filter(r=>(!room||r.room_name===room)&&(!weekday||day(r)===weekday)&&words.every(w=>normalize([r.course_name,r.course_code,r.instructor,r.room_name].join(' ')).includes(w)));
@@ -44,5 +109,5 @@
       if(offset>=100000)throw new Error('حجم الجدول أكبر من حد العرض؛ راجع الإدارة');
     }
   }
-  root.CITLStudy=Object.freeze({days,labels,normalize,escape,cairo,slot,day,state,runsOn,weekDate,compare,filter,loadAll});
+  root.CITLStudy=Object.freeze({days,labels,normalize,escape,cairo,slot,day,state,runsOn,weekDate,compare,filter,loadAll,actionInfo,applyActions});
 })(window);

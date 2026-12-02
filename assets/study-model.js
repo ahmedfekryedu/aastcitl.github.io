@@ -21,11 +21,51 @@
   const day=row=>days.find((d,i)=>normalize(d)===normalize(row.day_of_week)||normalize(labels[i])===normalize(row.day_of_week))||String(row.day_of_week||'');
   function runsOn(row,date){return !(row.study_pauses||[]).some(p=>date>=p.starts_on&&date<=p.ends_on)&&(!row.term_id||(row.term_active===true&&!!date&&date>=row.term_starts_on&&date>=(row.effective_from||row.term_starts_on)&&(!row.term_ends_on||date<=row.term_ends_on)));}
   function actionInfo(row,date=cairo().date){
+    if(row?._booking&&(!row._booking.date||row._booking.date===date)){
+      const bType=row._booking.type||'meeting';
+      return {date,type:'booking_'+bType,role:'booking',bookingType:bType,fromRoom:row.room_name||'',toRoom:'',originalInstructor:'',replacementInstructor:'',reason:row._booking.reason||'',department:row._booking.department||'',organizer:row._booking.organizer||''};
+    }
     if(row?._action&&(!row._action.date||row._action.date===date))return row._action;
     if(row?.status==='cancelled'||(Array.isArray(row?.cancelled_dates)&&row.cancelled_dates.includes(date))){
       return {type:'cancel',role:'default',fromRoom:row.room_name||'',toRoom:'',originalInstructor:row.instructor||'',replacementInstructor:'',reason:''};
     }
     return null;
+  }
+  function applyBookings(rows,bookings,date=cairo().date){
+    const list=Array.isArray(rows)?rows:[];
+    const items=Array.isArray(bookings)?bookings:[];
+    if(!items.length)return list;
+    const weekdayNames=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const dayName=weekdayNames[new Date(date+'T12:00:00Z').getUTCDay()]||cairo().day;
+    const out=[...list];
+    for(const b of items){
+      if(!b)continue;
+      const roomName=String(b.room_name||b.room_label||'').trim();
+      const start=String(b.start_time||'').trim().slice(0,5);
+      const end=String(b.end_time||'').trim().slice(0,5);
+      if(!roomName||!start||!end)continue;
+      if(b.academic_schedule_id!=null&&out.some(r=>String(r.id)===String(b.academic_schedule_id)&&normalize(r.room_name)===normalize(roomName)&&r._action?.role==='moved_in'))continue;
+      const bType=String(b.booking_type||'meeting').trim()||'meeting';
+      const title=bType==='lecture'
+        ? (String(b.course_name||b.title||'محاضرة إضافية').trim())
+        : (String(b.title||b.course_name||(bType==='meeting'?'اجتماع':'حجز قاعة')).trim());
+      const organizer=String(b.organizer||'').trim();
+      const department=String(b.department||'').trim();
+      const instructor=bType==='lecture'
+        ? (organizer||department||'غير محدد')
+        : ([department,organizer].filter(Boolean).join(' · ')||'إدارة الكلية');
+      out.push({
+        id:'booking:'+String(b.id??Math.random()),
+        room_name:roomName,
+        day_of_week:dayName,
+        time_slot:`${start} - ${end}`,
+        course_name:title,
+        course_code:'',
+        instructor,
+        _booking:{date,id:b.id,type:bType,title,department,organizer,reason:String(b.booking_reason||'').trim()}
+      });
+    }
+    return out;
   }
   function applyActions(rows,actions,date=cairo().date){
     const list=Array.isArray(rows)?rows:[];
@@ -109,5 +149,5 @@
       if(offset>=100000)throw new Error('حجم الجدول أكبر من حد العرض؛ راجع الإدارة');
     }
   }
-  root.CITLStudy=Object.freeze({days,labels,normalize,escape,cairo,slot,day,state,runsOn,weekDate,compare,filter,loadAll,actionInfo,applyActions});
+  root.CITLStudy=Object.freeze({days,labels,normalize,escape,cairo,slot,day,state,runsOn,weekDate,compare,filter,loadAll,actionInfo,applyActions,applyBookings});
 })(window);

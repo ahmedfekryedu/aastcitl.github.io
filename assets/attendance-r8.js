@@ -29,7 +29,7 @@ async function self(){const turn=clear();status.textContent='جارٍ تحميل
  if(!data.eligible){status.textContent='هذه الخدمة للمنتدبين المكلفين رسميًا في الترم الحالي فقط.';return;}status.textContent='محاضرات اليوم · '+data.date;
  const toolbar=el('div',null,'ar8-self-toolbar');toolbar.append(el('p','اختر محاضرتك الجارية وسجّل حضورك من داخل المبنى. مسح QR المطبوع متاح بالكاميرا مباشرة.','ar8-muted'));button('تحديث المحاضرات',self,toolbar);host.append(toolbar);
  const nowParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),now=Object.fromEntries(nowParts.map(x=>[x.type,x.value])),today=now.year+'-'+now.month+'-'+now.day,clock=now.hour+':'+now.minute+':'+now.second;
- const phase=s=>data.date!==today?'other':clock<s.start?'upcoming':clock>=s.end?'ended':'current';
+ const phase=s=>data.date!==today?'other':(s.within_window&&s.action!=='cancel'&&s.scan?.status!=='present'&&s.scan?.status!=='rejected')?'current':clock<s.start?'upcoming':clock>=s.end?'ended':'current';
  if(!document.getElementById('ar8-spotlight-style')){
   const st=document.createElement('style');st.id='ar8-spotlight-style';
   st.textContent=`

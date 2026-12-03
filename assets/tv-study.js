@@ -50,12 +50,14 @@
       const roomLimit=Math.min(limit,Math.max(1,Math.floor(((box?.clientHeight||1100)-360)/needed)));
       for(let p=0;p<Math.ceil(rows.length/roomLimit);p++)pages.push({kind:'study',key:`room:${room}:${p}`,room,rows:rows.slice(p*roomLimit,(p+1)*roomLimit),all:rows,page:p+1,total:Math.ceil(rows.length/roomLimit)});
     }
+    const roomSet=new Set(rooms.map(rm=>M.normalize(rm)));
     const modSeen=new Set(),modAll=[];
     for(const room of rooms){
       for(const r of (data[room]||[])){
         if(M.day(r)!==now.day||!M.runsOn(r,now.date))continue;
         const act=M.actionInfo(r,now.date);
-        if(!act||act.role==='moved_in')continue;
+        if(!act)continue;
+        if(act.role==='moved_in'&&roomSet.has(M.normalize(act.fromRoom)))continue;
         const uid=`${r.id??''}:${act.type}:${act.fromRoom}:${act.toRoom}`;
         if(modSeen.has(uid))continue;
         modSeen.add(uid);
@@ -63,24 +65,26 @@
       }
     }
     modAll.sort((a,b)=>M.compare(a,b)||String(a._room||'').localeCompare(String(b._room||''),'en'));
+    const modPages=[];
     if(modAll.length){
       const box=document.getElementById('content-container');
       const modLimit=Math.min(Math.max(limit+1,5),Math.max(2,Math.floor(((box?.clientHeight||1100)-290)/122)));
       const totalModPages=Math.ceil(modAll.length/modLimit);
-      for(let p=0;p<totalModPages;p++)pages.push({kind:'study-modifications',key:`study-modifications:${p}`,rows:modAll.slice(p*modLimit,(p+1)*modLimit),all:modAll,page:p+1,total:totalModPages});
+      for(let p=0;p<totalModPages;p++)modPages.push({kind:'study-modifications',key:`study-modifications:${p}`,rows:modAll.slice(p*modLimit,(p+1)*modLimit),all:modAll,page:p+1,total:totalModPages});
     }
-    if (!pages.length && rooms.length) {
+    if (!pages.length && !modPages.length && rooms.length) {
       const ended = rooms.some(room => (data[room] || []).some(r => M.day(r) === now.day && M.state(r,now) === 'ended'));
       pages.push({kind:'study-end',key:'study-day-status',ended});
     }
     posterTotal=posters.length;
     const ads=posters.map((poster,i)=>({kind:'poster',key:`poster:${poster.id??i}`,poster,index:i,total:posters.length}));
-    if(!pages.length){playlist=ads;}
-    else if(!config.enabled||config.mode==='grouped'||!ads.length){playlist=[...pages,...ads];}
+    if(!pages.length){playlist=[...ads,...modPages];}
+    else if(!config.enabled||config.mode==='grouped'||!ads.length){playlist=[...pages,...ads,...modPages];}
     else{
       // Keep all academic pages once per cycle, while rotating every poster fairly across cycles.
       playlist=[];let ad=posterOffset;
       pages.forEach((page,i)=>{playlist.push(page);if((i+1)%config.every===0||i===pages.length-1)playlist.push({...ads[ad++%ads.length],key:ads[(ad-1)%ads.length].key+':slot:'+i});});
+      playlist.push(...modPages);
     }
     adsPerCycle=playlist.filter(p=>p.kind==='poster').length;
     let index=playlist.findIndex(p=>p.key===currentKey);

@@ -110,4 +110,122 @@ root.CITLAttendanceLocation=function({host,el,button,dialog,purpose='attendance'
  else navigator.permissions?.query({name:'geolocation'}).then(p=>{if(p.state==='denied')notify(messages[1],'warning');}).catch(()=>{});
  return {measure,prewarm:startWarmup,status:notify};
 };
+
+(function initSelfAttendanceUX(){
+ let activeLectureKey=null,scrolledKey='',retryTimer=null,lastIdleSince=0,observer=null;
+ const isSelfPage=()=>document.body?.dataset?.attendanceMode==='self';
+ const lectureKey=card=>{
+  if(!card)return '';
+  return card.dataset.sessionId||card.dataset.lectureId||card.dataset.scheduleId||card.querySelector('h2')?.textContent?.trim()||'current-lecture';
+ };
+ const isAttended=card=>{
+  if(!card)return false;
+  if(card.dataset.attended==='true'||card.dataset.phase==='ended')return true;
+  if(card.querySelector('.ar8-location-feedback[data-state="saved"]'))return true;
+  const btn=card.querySelector('.ar8-actions button:first-child');
+  const txt=(btn?.textContent||'').trim();
+  return /تم\s*(تسجيل\s*)?الحضور|مسجل\s*بالفعل/.test(txt);
+ };
+ const isBusy=card=>{
+  if(!card)return false;
+  const btn=card.querySelector('.ar8-actions button:first-child');
+  if(btn?.disabled)return true;
+  return Boolean(card.querySelector('.ar8-location-feedback[data-state="checking"]'));
+ };
+ function clearAutoRetry(){
+  activeLectureKey=null;
+  lastIdleSince=0;
+  clearInterval(retryTimer);
+  retryTimer=null;
+  document.querySelectorAll('.ar8-auto-retry-pill').forEach(n=>n.remove());
+ }
+ function renderAutoRetryPill(card,secondsLeft){
+  const actions=card?.querySelector('.ar8-actions');
+  if(!actions)return;
+  let pill=actions.querySelector('.ar8-auto-retry-pill');
+  if(!pill){
+   pill=document.createElement('div');
+   pill.className='ar8-auto-retry-pill';
+   pill.setAttribute('role','status');
+   pill.setAttribute('aria-live','polite');
+   actions.append(pill);
+  }
+  const waitTxt=secondsLeft>0?`خلال ${secondsLeft} ثوانٍ`:'الآن';
+  pill.innerHTML=`<span><i class="fas fa-sync-alt fa-spin" aria-hidden="true"></i> المحاولة التلقائية نشطة — إعادة التحقق ${waitTxt}</span><button type="button" class="ar8-auto-stop">إيقاف</button>`;
+  const stopBtn=pill.querySelector('.ar8-auto-stop');
+  if(stopBtn)stopBtn.onclick=e=>{e.preventDefault();e.stopPropagation();clearAutoRetry();};
+ }
+ function focusCurrentLecture(){
+  if(!isSelfPage())return;
+  const card=document.querySelector('body[data-attendance-mode="self"] .ar8-lecture.ar8-current');
+  if(!card)return;
+  const key=lectureKey(card);
+  if(key&&scrolledKey!==key){
+   scrolledKey=key;
+   setTimeout(()=>{
+    if(!card.isConnected)return;
+    card.scrollIntoView({behavior:'smooth',block:'center'});
+    const btn=card.querySelector('.ar8-actions button:first-child');
+    if(btn&&!btn.disabled){
+     try{btn.focus({preventScroll:true});}catch(_){}
+    }
+   },180);
+  }
+ }
+ function startRetryLoop(){
+  if(retryTimer)return;
+  retryTimer=setInterval(()=>{
+   if(!activeLectureKey||!isSelfPage()){clearAutoRetry();return;}
+   if(document.hidden)return;
+   const cards=Array.from(document.querySelectorAll('body[data-attendance-mode="self"] .ar8-lecture.ar8-current'));
+   const card=cards.find(c=>lectureKey(c)===activeLectureKey)||cards[0];
+   if(!card||isAttended(card)){clearAutoRetry();return;}
+   if(isBusy(card)){
+    lastIdleSince=0;
+    renderAutoRetryPill(card,0);
+    return;
+   }
+   if(!lastIdleSince)lastIdleSince=Date.now();
+   const elapsed=Date.now()-lastIdleSince;
+   const remaining=Math.max(0,Math.ceil((4000-elapsed)/1000));
+   renderAutoRetryPill(card,remaining);
+   if(elapsed>=4000){
+    lastIdleSince=0;
+    const btn=card.querySelector('.ar8-actions button:first-child');
+    if(btn&&!btn.disabled&&!btn.classList.contains('ar8-camera-choice')){
+     btn.click();
+    }
+   }
+  },1000);
+ }
+ document.addEventListener('click',e=>{
+  if(!e.isTrusted||!isSelfPage())return;
+  const btn=e.target?.closest?.('body[data-attendance-mode="self"] .ar8-current .ar8-actions button:first-child');
+  if(!btn||btn.classList.contains('ar8-camera-choice'))return;
+  const card=btn.closest('.ar8-lecture.ar8-current');
+  if(!card||isAttended(card))return;
+  activeLectureKey=lectureKey(card);
+  lastIdleSince=0;
+  renderAutoRetryPill(card,0);
+  startRetryLoop();
+ },true);
+ const boot=()=>{
+  focusCurrentLecture();
+  if(!observer&&document.body){
+   observer=new MutationObserver(()=>{
+    focusCurrentLecture();
+    if(activeLectureKey){
+     const cards=Array.from(document.querySelectorAll('body[data-attendance-mode="self"] .ar8-lecture.ar8-current'));
+     const card=cards.find(c=>lectureKey(c)===activeLectureKey)||cards[0];
+     if(!card||isAttended(card))clearAutoRetry();
+    }
+   });
+   observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-attended','data-phase','data-state','disabled']});
+  }
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});
+ else boot();
+ root.addEventListener('pagehide',clearAutoRetry);
+ root.addEventListener('beforeunload',clearAutoRetry);
+})();
 })(window);

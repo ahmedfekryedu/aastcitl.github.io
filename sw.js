@@ -1,4 +1,4 @@
-const RELEASE = '20261202-tv-bookings-v2';
+const RELEASE = '20261203-tv-and-attendance-v4';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

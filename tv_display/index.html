@@ -2196,7 +2196,8 @@ function startSlideshow() {
                     const prevSlide = snapshot[currentMasterIndex];
                     const cycleMs = Math.max(3000, Number(roomDurationMs) || 7000);
                     const elapsed = activeCompanionShownAt ? (Date.now() - activeCompanionShownAt) : cycleMs;
-                    if (prevSlide?.kind === 'poster' && activeCompanionRoomName && elapsed < cycleMs * 0.85) {
+                    const nextSlide = snapshot[(currentMasterIndex + 1) % totalSlides];
+                    if (prevSlide?.kind === 'poster' && nextSlide?.kind !== 'study-modifications' && activeCompanionRoomName && elapsed < cycleMs * 0.85) {
                         const targetIdx = snapshot.findIndex(p => p.kind === 'study' && p.room === activeCompanionRoomName);
                         if (targetIdx >= 0) {
                             currentMasterIndex = targetIdx;

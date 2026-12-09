@@ -44,7 +44,14 @@
     return pending.get(k);
   }
   function rowsFor(room,start,day,from,to) {
-    return (weeks.get(key(room,start))?.rows||[]).filter(r=>r.lecture_date===dateKey(day)&&minutes(r.start_time)<to&&minutes(r.end_time)>from);
+    const matched=(weeks.get(key(room,start))?.rows||[]).filter(r=>r.lecture_date===dateKey(day)&&minutes(r.start_time)<to&&minutes(r.end_time)>from);
+    const seen=new Set();
+    return matched.filter(r=>{
+      const sig=`${r.lecture_date}|${String(r.start_time||'').slice(0,5)}|${String(r.end_time||'').slice(0,5)}|${String(r.course_name||'').trim()}`;
+      if(seen.has(sig))return false;
+      seen.add(sig);
+      return true;
+    });
   }
   function timeline(room,start,hours,meetings=[],academicRoom=false) {
     const clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
@@ -81,6 +88,7 @@
     }
     const rows = rowsFor(room,start,day,minutes(time),endMinutes);
     if (!rows.length) { cell.addEventListener('click',open); return; }
+    if (cell.querySelector('.meeting-block')) return;
     const block = document.createElement('div');
     block.style.cssText='background:#eef0fa;color:#2A3475;border-right:3px solid #F3A628;margin:4px;padding:7px;border-radius:6px;font-size:10px;line-height:1.6;height:calc(100% - 8px)';
     const title=document.createElement('strong');title.textContent='محجوز لمحاضرة';block.append(title);

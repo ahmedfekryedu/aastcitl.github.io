@@ -1,4 +1,4 @@
-const RELEASE = '20261203-tv-and-attendance-v4';
+const RELEASE = '20261209-lecture-dedup-v1';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

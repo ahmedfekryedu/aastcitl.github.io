@@ -21,7 +21,13 @@
     root.CITLRequests.rpc(root.sb,'citl_booking_conflicts',{p_room:String(candidate.room_id),p_date:candidate.date,p_start:candidate.start_time||candidate.startTime,p_end:candidate.end_time||candidate.endTime}),
     readCatalog({from:candidate.date,to:candidate.date,roomId:candidate.room_id})]);
    if(room.error)throw room.error;if(!Array.isArray(lectures))throw Error('تعذر قراءة الجدول');
-   const booked=others.filter(x=>String(x.id)!==String(m.id)&&String(x.room_id)===String(candidate.room_id)&&['confirmed','modification_requested','cancellation_requested'].includes(x.status)&&mins(x.start_time)<mins(candidate.end_time||candidate.endTime)&&mins(x.end_time)>mins(candidate.start_time||candidate.startTime));
+   const booked=others.filter(x=>{
+    if(String(x.id)===String(m.id)||String(x.room_id)!==String(candidate.room_id))return false;
+    if(!['confirmed','modification_requested','cancellation_requested'].includes(x.status))return false;
+    if(!(mins(x.start_time)<mins(candidate.end_time||candidate.endTime)&&mins(x.end_time)>mins(candidate.start_time||candidate.startTime)))return false;
+    if(x.booking_type==='lecture'&&lectures.some(l=>(x.academic_schedule_id&&String(l.id)===String(x.academic_schedule_id))||(clock(l.start_time)===clock(x.start_time)&&clock(l.end_time)===clock(x.end_time))))return false;
+    return true;
+   });
    if(!box.isConnected)return;
    const title=document.createElement('strong');title.textContent=lectures.length||booked.length?'الحجز في قاعة مشغولة':room.data?.academic_room_name?'الحجز في قاعة فارغة':'لا يوجد حجز متعارض؛ القاعة غير مرتبطة بجدول دراسي';box.replaceChildren(title);
    const when=document.createElement('div');when.textContent=candidate.date+' · '+clock(candidate.start_time||candidate.startTime)+' – '+clock(candidate.end_time||candidate.endTime)+(m.pending_changes?' — الموعد المطلوب بعد التعديل':'');box.append(when);

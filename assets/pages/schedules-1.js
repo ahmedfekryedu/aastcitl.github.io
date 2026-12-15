@@ -41,6 +41,76 @@
     let cachedData = []; 
     let searchTimeout;
     let loaderStartTime = 0;
+    let currentScheduleView = 'cards';
+    let lastRenderedResults = [];
+    let allRoomsCache = [];
+    let todayActionsMap = new Map();
+    let todayActionsDate = '';
+
+    const CITL_PERIODS = [
+        { code: 'P1', order: 1, label: 'الفترة الأولى', short: 'الفترة 1', range: '08:30 – 10:20', start: 510, end: 620 },
+        { code: 'P2', order: 2, label: 'الفترة الثانية', short: 'الفترة 2', range: '10:30 – 12:20', start: 630, end: 740 },
+        { code: 'P3', order: 3, label: 'الفترة الثالثة', short: 'الفترة 3', range: '12:30 – 02:20', start: 750, end: 860 },
+        { code: 'P4', order: 4, label: 'الفترة الرابعة', short: 'الفترة 4', range: '02:30 – 04:20', start: 870, end: 980 },
+        { code: 'P5', order: 5, label: 'الفترة الخامسة', short: 'الفترة 5', range: '04:30 – 06:20', start: 990, end: 1100 }
+    ];
+
+    function getCairoNowInfo() {
+        if (window.CITLStudy && typeof window.CITLStudy.cairo === 'function') {
+            return window.CITLStudy.cairo();
+        }
+        const now = new Date();
+        const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'long'
+        }).formatToParts(now).map(p => [p.type, p.value]));
+        return { date: `${parts.year}-${parts.month}-${parts.day}`, day: parts.weekday, minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+    }
+
+    function getPeriodForSlot(timeSlot, periodOrder) {
+        const slotInfo = (window.CITLStudy && typeof window.CITLStudy.slot === 'function')
+            ? window.CITLStudy.slot(timeSlot)
+            : { start: null, end: null };
+        if (slotInfo && slotInfo.start !== null) {
+            const matched = CITL_PERIODS.find(p => slotInfo.start >= (p.start - 15) && slotInfo.start <= p.end);
+            if (matched) return matched;
+        }
+        const ord = Number(periodOrder);
+        if (Number.isFinite(ord) && ord >= 1 && ord <= 5) {
+            return CITL_PERIODS[ord - 1];
+        }
+        return null;
+    }
+
+    function getCurrentCairoPeriod(nowInfo = getCairoNowInfo()) {
+        return CITL_PERIODS.find(p => nowInfo.minutes >= p.start && nowInfo.minutes <= p.end) || null;
+    }
+
+    function getNextCairoPeriod(nowInfo = getCairoNowInfo()) {
+        return CITL_PERIODS.find(p => p.start > nowInfo.minutes) || CITL_PERIODS[0];
+    }
+
+    async function ensureTodayActions(force = false) {
+        const cairo = getCairoNowInfo();
+        if (!force && todayActionsDate === cairo.date && todayActionsMap.size > 0) return todayActionsMap;
+        try {
+            const { data, error } = await supabase
+                .from('schedule_actions')
+                .select('schedule_id, action_type, replacement_room, replacement_instructor, reason, action_date')
+                .eq('action_date', cairo.date);
+            if (!error && Array.isArray(data)) {
+                const map = new Map();
+                data.forEach(a => {
+                    if (a && a.schedule_id != null) map.set(String(a.schedule_id), a);
+                });
+                todayActionsMap = map;
+                todayActionsDate = cairo.date;
+            }
+        } catch (e) {
+            console.warn('Could not load today schedule_actions:', e);
+        }
+        return todayActionsMap;
+    }
 
 // --- دوال التحكم في شاشة التحميل (نسخة index المتطورة) ---
 window.showLoader = function(text) { window.CITLPageBoot.show(text); };
@@ -177,7 +247,12 @@ async function handleLogout() {
         async function refreshCache() {
             const { data, error } = await supabase.from('academic_schedule').select('*');
             if (error) throw error;
-            if(data) cachedData = data;
+            if (data) {
+                cachedData = data;
+                allRoomsCache = [...new Set(data.map(i => String(i.room_name || '').trim()).filter(Boolean))].sort();
+            }
+            await ensureTodayActions(true);
+            if (typeof refreshLiveRoomsRadar === 'function') refreshLiveRoomsRadar();
         }
        
         // --- 3. البحث الذكي المتطور ---
@@ -195,11 +270,9 @@ async function handleLogout() {
         document.getElementById('smart-search').addEventListener('input', (e) => {
             clearTimeout(searchTimeout);
             const query = e.target.value;
-            const aiArea = document.getElementById('ai-response-area');
             
             if (query.length < 2) {
-                aiArea.classList.add('hidden');
-                if(query.length === 0) resetView();
+                if (query.length === 0) resetView();
                 return;
             }
 
@@ -215,8 +288,6 @@ async function handleLogout() {
 // دالة processAIQuery المُعدَّلة (التأسيس الاحترافي لدقة البحث)
 // ============================================================
 async function processAIQuery(query) {
-    const aiArea = document.getElementById('ai-response-area');
-    const aiText = document.getElementById('ai-response-text');
     
     // 1. التجهيز والترجمة المبدئية
     let mappedQuery = normalizeArabic(query);
@@ -277,10 +348,6 @@ async function processAIQuery(query) {
         );
     }
 
-    // 🔥🔥 5. التغيير الجوهري: إخفاء صندوق الرد اللفظي والتحول للبحث الفوري 🔥🔥
-    // هذا يحل مشكلة أن المساعد كان "مش عملي"
-    aiArea.classList.add('hidden'); 
-
     if (query.length > 0) {
         // إذا كان هناك شيء مكتوب، اعرض النتائج المفلترة
         renderResults(filteredData);
@@ -339,32 +406,18 @@ function populateSelect(id, items) {
 // (تمت إضافة فلتر timeFilter الذي يعمل بعد جلب البيانات)
 // ============================================================
 async function applyFilters() {
-    
-    // دالة مساعدة لتحويل الوقت إلى دقائق للمقارنة
-    const timeToMinutes = (time) => {
-        if (!time || typeof time !== 'string' || !time.includes(':')) return 0;
-        try {
-            const [hours, minutes] = time.split(':').map(Number);
-            return hours * 60 + minutes;
-        } catch (e) {
-            return 0;
-        }
-    };
-    
-    // 1. جلب القيم الحالية
     const day = document.getElementById('filter-day').value;
     const instructor = document.getElementById('filter-instructor').value;
     const course = document.getElementById('filter-course').value;
     const room = document.getElementById('filter-room').value;
-    
-    // 🔥 جديد: قراءة قيمة فلتر التوقيت
-    const timeFilter = document.getElementById('filter-time') ? document.getElementById('filter-time').value : '';
+    const rawTimeFilter = document.getElementById('filter-time') ? document.getElementById('filter-time').value : '';
     const container = document.getElementById('results-grid');
 
-    // 2. التحقق من الاختيار
-    if (!day && !instructor && !course && !room && !timeFilter) { 
-        // ... (رسالة التحذير - كما هي) ...
+    if (!day && !instructor && !course && !room && !rawTimeFilter) {
         document.getElementById('results-count').innerText = '0 نتيجة';
+        const pills = document.getElementById('schedule-summary-pills');
+        if (pills) pills.classList.add('hidden');
+        container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6';
         container.innerHTML = `
             <div class="col-span-full bg-amber-50 border-r-4 border-[#F3A628] p-6 rounded-lg shadow-sm flex items-start gap-4 animate-pulse">
                 <div class="bg-white p-2 rounded-full shadow-sm text-[#F3A628]">
@@ -372,46 +425,71 @@ async function applyFilters() {
                 </div>
                 <div>
                     <h4 class="text-lg font-bold text-[#2A3475] mb-1">عفواً، يجب تحديد معيار للبحث!</h4>
-                    <p class="text-gray-600 text-sm">يرجى اختيار (يوم، محاضر، مادة، أو قاعة) من القوائم أعلاه لعرض النتائج.</p>
+                    <p class="text-gray-600 text-sm">يرجى اختيار (يوم، محاضر، مادة، قاعة، أو فترة دراسية) من القوائم أعلاه لعرض النتائج.</p>
                 </div>
             </div>
         `;
-        return; 
+        refreshLiveRoomsRadar();
+        return;
     }
 
     showLoading(true);
 
-    // 3. بناء الاستعلام على السيرفر (بدون التوقيت)
-    let query = supabase.from('academic_schedule').select('*');
-    if(day) query = query.eq('day_of_week', day);
-    if(instructor) query = query.eq('instructor', instructor);
-    if(course) query = query.eq('course_name', course);
-    if(room) query = query.eq('room_name', room);
+    let resolvedPeriodCode = rawTimeFilter;
+    if (rawTimeFilter === 'CURRENT') {
+        const activeP = getCurrentCairoPeriod();
+        if (!activeP) {
+            showLoading(false);
+            lastRenderedResults = [];
+            document.getElementById('results-count').innerText = '0 نتيجة';
+            const pills = document.getElementById('schedule-summary-pills');
+            if (pills) pills.classList.add('hidden');
+            container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6';
+            container.innerHTML = `
+                <div class="col-span-full text-center py-16 flex flex-col items-center justify-center text-gray-500 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200">
+                    <i class="far fa-clock text-5xl mb-3 text-[#2A3475]/30"></i>
+                    <p class="font-black text-base md:text-lg text-[#2A3475]">لا توجد فترة دراسية جارية حالياً بتوقيت القاهرة</p>
+                    <p class="text-xs md:text-sm text-gray-500 mt-1">الفترات الرسمية تبدأ من 08:30 صباحاً حتى 06:20 مساءً (الفترة الأولى إلى الخامسة).</p>
+                </div>
+            `;
+            refreshLiveRoomsRadar();
+            return;
+        }
+        resolvedPeriodCode = activeP.code;
+    }
 
+    let query = supabase.from('academic_schedule').select('*');
+    if (day) query = query.eq('day_of_week', day);
+    if (instructor) query = query.eq('instructor', instructor);
+    if (course) query = query.eq('course_name', course);
+    if (room) query = query.eq('room_name', room);
     query = query.order('period_order', { ascending: true });
 
     try {
-    const { data, error } = await query;
-    if (error) throw error;
-    
-    let filteredData = data || [];
+        const [{ data, error }] = await Promise.all([query, ensureTodayActions()]);
+        if (error) throw error;
 
-    // 4. 🔥 جديد: فلترة النتائج بعد الجلب بناءً على التوقيت (برمجياً)
-    if (timeFilter) {
-        const filterMinutes = timeToMinutes(timeFilter);
-        
-        filteredData = filteredData.filter(item => {
-            // نأخذ وقت بداية المحاضرة للمقارنة (مهم جداً استخدام split(' - ')[0])
-            const lectureStartTime = (item.time_slot || "").split(' - ')[0]; 
-            const lectureMinutes = timeToMinutes(lectureStartTime);
-            
-            // شرط الفلترة: وقت المحاضرة (بداية) أكبر من أو يساوي وقت الفلتر
-            return lectureMinutes >= filterMinutes;
-        });
-    }
-    // -----------------------------------------------------------------
+        let filteredData = data || [];
+        if (resolvedPeriodCode) {
+            if (/^P[1-5]$/.test(resolvedPeriodCode)) {
+                filteredData = filteredData.filter(item => {
+                    const p = getPeriodForSlot(item.time_slot, item.period_order);
+                    return p && p.code === resolvedPeriodCode;
+                });
+            } else {
+                const legacyMap = { '08:30': 'P1', '12:30': 'P3', '16:30': 'P5' };
+                const mappedCode = legacyMap[resolvedPeriodCode];
+                if (mappedCode) {
+                    filteredData = filteredData.filter(item => {
+                        const p = getPeriodForSlot(item.time_slot, item.period_order);
+                        return p && p.code === mappedCode;
+                    });
+                }
+            }
+        }
 
-    renderResults(filteredData);
+        renderResults(filteredData);
+        refreshLiveRoomsRadar();
     } catch (error) {
         console.error("Schedule search failed:", error);
         showNotification("تعذر تحديث الجداول؛ النتائج الظاهرة لم تُحدّث. حاول مرة أخرى.", "error");
@@ -419,15 +497,80 @@ async function applyFilters() {
         showLoading(false);
     }
 }
-// ============================================================
 
-// ============================================================
-// دالة عرض الكروت (مع إجبار التوقيتات الرسمية المزدوجة 🕒) - نسخة محسنة للموبايل
-// ============================================================
+function setScheduleViewMode(mode) {
+    currentScheduleView = (mode === 'table') ? 'table' : 'cards';
+    const cardsBtn = document.getElementById('view-mode-cards');
+    const tableBtn = document.getElementById('view-mode-table');
+    if (cardsBtn && tableBtn) {
+        if (currentScheduleView === 'cards') {
+            cardsBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-[#2A3475] text-white shadow-sm transition-all flex items-center gap-1.5';
+            tableBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-[#2A3475] transition-all flex items-center gap-1.5';
+        } else {
+            tableBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-[#2A3475] text-white shadow-sm transition-all flex items-center gap-1.5';
+            cardsBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-gray-600 hover:text-[#2A3475] transition-all flex items-center gap-1.5';
+        }
+    }
+    if (lastRenderedResults.length > 0) {
+        renderResults(lastRenderedResults);
+    }
+}
+
+function getLectureBadgeInfo(item, cairoInfo) {
+    const act = todayActionsMap.get(String(item.id));
+    if (item.day_of_week === cairoInfo.day && act) {
+        if (act.action_type === 'cancel') {
+            return { text: 'ملغاة اليوم', cls: 'bg-rose-50 text-rose-700 border-rose-200', dot: 'bg-rose-500' };
+        }
+        if (act.action_type === 'move_room' && act.replacement_room) {
+            return { text: `منقولة إلى ${act.replacement_room}`, cls: 'bg-amber-50 text-amber-800 border-amber-200', dot: 'bg-amber-500' };
+        }
+        if (act.action_type === 'replace' && act.replacement_instructor) {
+            return { text: `بديل: ${act.replacement_instructor}`, cls: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500' };
+        }
+        if (act.action_type === 'replace_and_move') {
+            return { text: `معدلة اليوم (${act.replacement_room || item.room_name})`, cls: 'bg-indigo-50 text-indigo-700 border-indigo-200', dot: 'bg-indigo-500' };
+        }
+    }
+    if (item.day_of_week === cairoInfo.day && window.CITLStudy && typeof window.CITLStudy.slot === 'function') {
+        const slot = window.CITLStudy.slot(item.time_slot);
+        if (slot.start !== null && slot.end !== null) {
+            if (cairoInfo.minutes >= slot.start && cairoInfo.minutes <= slot.end) {
+                return { text: 'جارية الآن', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', dot: 'bg-emerald-500 animate-pulse' };
+            }
+            const diff = slot.start - cairoInfo.minutes;
+            if (diff > 0 && diff <= 30) {
+                return { text: `تبدأ بعد ${diff} د`, cls: 'bg-sky-50 text-sky-700 border-sky-200', dot: 'bg-sky-500' };
+            }
+        }
+    }
+    return null;
+}
+
 function renderResults(data) {
+    lastRenderedResults = Array.isArray(data) ? data : [];
     const container = document.getElementById('results-grid');
-    document.getElementById('results-count').innerText = `${data.length} نتيجة`;
+    document.getElementById('results-count').innerText = `${lastRenderedResults.length} نتيجة`;
     container.innerHTML = '';
+
+    const cairoInfo = getCairoNowInfo();
+    const activePeriod = getCurrentCairoPeriod(cairoInfo);
+    const pillsEl = document.getElementById('schedule-summary-pills');
+    if (pillsEl) {
+        if (lastRenderedResults.length > 0) {
+            const uniqueRooms = new Set(lastRenderedResults.map(i => i.room_name).filter(Boolean)).size;
+            const uniqueInstructors = new Set(lastRenderedResults.map(i => i.instructor).filter(Boolean)).size;
+            pillsEl.innerHTML = `
+                <span class="px-2.5 py-1 rounded-lg bg-[#2A3475]/5 text-[#2A3475] border border-[#2A3475]/10"><i class="fas fa-book-open ml-1 text-[#F3A628]"></i>${lastRenderedResults.length} محاضرة</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200"><i class="fas fa-door-closed ml-1 text-[#2A3475]"></i>${uniqueRooms} قاعة</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200"><i class="fas fa-user-tie ml-1 text-[#2A3475]"></i>${uniqueInstructors} محاضر</span>
+                ${activePeriod ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fas fa-broadcast-tower ml-1"></i>الآن: ${activePeriod.label} (${activePeriod.range})</span>` : ''}
+            `;
+            pillsEl.classList.remove('hidden');
+        } else {
+            pillsEl.classList.add('hidden');
+        }
+    }
 
     const getNextDate = (dayNameEn) => {
         const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -442,30 +585,66 @@ function renderResults(data) {
         return targetDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'numeric' });
     };
 
-    // 🔥 المترجم الذكي للتوقيتات (يحول القديم للجديد المزدوج) 🔥
-    // Display the uploaded interval exactly; do not turn a 50-minute period into 110 minutes.
     const formatTimeDisplay = time => window.CITLStudy.slot(time).label;
 
-    if (data.length === 0) {
+    if (lastRenderedResults.length === 0) {
+        container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6';
         container.innerHTML = `<div class="col-span-full text-center py-20 flex flex-col items-center justify-center text-gray-400 bg-white rounded-3xl border-2 border-dashed border-gray-200"><i class="fas fa-search text-6xl mb-4 opacity-20"></i><p class="font-bold text-lg">لا توجد نتائج مطابقة للبحث</p></div>`;
         return;
     }
 
-    data.forEach(item => {
+    if (currentScheduleView === 'table') {
+        container.className = 'block';
+        const rowsHtml = lastRenderedResults.map(item => {
+            const dateStr = getNextDate(item.day_of_week);
+            const displayTime = formatTimeDisplay(item.time_slot);
+            const periodInfo = getPeriodForSlot(item.time_slot, item.period_order);
+            const badge = getLectureBadgeInfo(item, cairoInfo);
+            return `
+                <tr onclick="handleCardClick('${item.id}')" class="border-b border-gray-100 hover:bg-blue-50/50 cursor-pointer transition-colors">
+                    <td class="px-3 py-3 whitespace-nowrap font-bold text-[#2A3475]">${daysMapAr[item.day_of_week] || item.day_of_week} <span class="text-[10px] text-[#F3A628] mr-1">${dateStr}</span></td>
+                    <td class="px-3 py-3 whitespace-nowrap">
+                        ${periodInfo ? `<span class="inline-block text-[10px] font-black bg-[#2A3475]/10 text-[#2A3475] px-2 py-0.5 rounded ml-1">${periodInfo.short}</span>` : ''}
+                        <span class="font-bold text-gray-700" dir="ltr">${displayTime}</span>
+                    </td>
+                    <td class="px-3 py-3 font-black text-gray-800">${item.course_name}${item.course_code && item.course_code !== 'EMPTY' ? ` <span class="text-[10px] font-bold text-gray-400">(${item.course_code})</span>` : ''}</td>
+                    <td class="px-3 py-3 font-bold text-gray-700">${item.instructor || '—'}</td>
+                    <td class="px-3 py-3 whitespace-nowrap"><span class="px-2.5 py-1 rounded-lg bg-[#2A3475]/5 text-[#2A3475] font-black text-xs border border-[#2A3475]/10">${item.room_name || '—'}</span></td>
+                    <td class="px-3 py-3 whitespace-nowrap">${badge ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold ${badge.cls}"><span class="w-1.5 h-1.5 rounded-full ${badge.dot}"></span>${badge.text}</span>` : '<span class="text-[11px] text-gray-400 font-bold">مجدولة</span>'}</td>
+                </tr>`;
+        }).join('');
+        container.innerHTML = `
+            <div class="overflow-x-auto rounded-2xl border border-gray-200 shadow-sm bg-white">
+                <table class="w-full text-right text-xs md:text-sm">
+                    <thead class="bg-[#2A3475] text-white font-bold">
+                        <tr>
+                            <th class="px-3 py-3">اليوم</th>
+                            <th class="px-3 py-3">الفترة والتوقيت</th>
+                            <th class="px-3 py-3">المادة</th>
+                            <th class="px-3 py-3">المحاضر</th>
+                            <th class="px-3 py-3">القاعة</th>
+                            <th class="px-3 py-3">الحالة</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            </div>`;
+        return;
+    }
+
+    container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6';
+    const cardsHtml = lastRenderedResults.map(item => {
         const dateStr = getNextDate(item.day_of_week);
         const displayTime = formatTimeDisplay(item.time_slot);
+        const periodInfo = getPeriodForSlot(item.time_slot, item.period_order);
+        const badge = getLectureBadgeInfo(item, cairoInfo);
 
-        // ==========================================================
-        // 🔥 هنا التعديل: HTML الكارت متجاوب للموبايل والكمبيوتر 🔥
-        // ==========================================================
-        const cardHTML = `
+        return `
         <div onclick="handleCardClick('${item.id}')" class="schedule-card relative bg-white rounded-xl md:rounded-2xl shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden group border border-gray-100 cursor-pointer hover:-translate-y-1 h-full flex flex-col">
-            
             <div class="absolute top-0 right-0 w-16 h-16 md:w-24 md:h-24 bg-[#F3A628]/10 rounded-bl-[60px] md:rounded-bl-[100px] -mr-4 -mt-4 transition-transform group-hover:scale-150 duration-500 pointer-events-none"></div>
             
             <div class="p-4 md:p-6 relative z-10 pointer-events-none flex flex-col h-full">
-                
-                <div class="flex justify-between items-start mb-3 md:mb-4 pb-3 border-b border-gray-50">
+                <div class="flex justify-between items-start gap-2 mb-3 md:mb-4 pb-3 border-b border-gray-50">
                     <div class="flex flex-col">
                         <span class="text-[9px] md:text-[11px] text-gray-400 font-bold uppercase tracking-wider mb-0.5 md:mb-1">اليوم والتاريخ</span>
                         <div class="flex items-center gap-1.5 md:gap-2">
@@ -478,28 +657,35 @@ function renderResults(data) {
                         </div>
                     </div>
                     
-                    <div class="bg-gray-50 border border-gray-100 px-2 py-1 md:px-3 md:py-1.5 rounded-lg flex flex-col items-end gap-0.5 shadow-sm group-hover:bg-[#2A3475] group-hover:text-white transition-colors duration-300 min-w-[90px] md:min-w-[100px] text-left">
-                        <div class="flex items-center gap-1.5 md:gap-2">
+                    <div class="bg-gray-50 border border-gray-100 px-2.5 py-1 md:px-3 md:py-1.5 rounded-lg flex flex-col items-end gap-0.5 shadow-sm group-hover:bg-[#2A3475] group-hover:text-white transition-colors duration-300 min-w-[96px] text-left">
+                        ${periodInfo ? `<span class="text-[9px] md:text-[10px] font-black text-[#2A3475] group-hover:text-[#F3A628]">${periodInfo.short}</span>` : ''}
+                        <div class="flex items-center gap-1.5">
                             <i class="far fa-clock text-[10px] md:text-xs text-[#F3A628]"></i>
-                            <span class="text-xs md:text-sm font-bold" dir="ltr">${displayTime}</span>
+                            <span class="text-[11px] md:text-xs font-bold" dir="ltr">${displayTime}</span>
                         </div>
                     </div>
                 </div>
+
+                ${badge ? `
+                <div class="mb-2.5">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10px] md:text-[11px] font-bold ${badge.cls}">
+                        <span class="w-1.5 h-1.5 rounded-full ${badge.dot}"></span>
+                        ${badge.text}
+                    </span>
+                </div>` : ''}
                 
                 <h3 class="text-sm md:text-lg font-black text-gray-800 leading-snug mb-2 min-h-[2.5rem] md:min-h-[3rem] line-clamp-2 group-hover:text-[#2A3475] transition-colors flex-grow">
-    ${item.course_name}
-</h3>
+                    ${item.course_name}
+                </h3>
 
-${(item.course_code && item.course_code !== 'EMPTY') ? `
-    <div class="text-[11px] md:text-xs font-bold text-gray-600 mb-3 break-all">
-        <span class="inline-flex items-center px-2 py-1 rounded-lg bg-[#2A3475]/5 text-[#2A3475] border border-[#2A3475]/10">
-            كود المادة
-        </span>
-        <span class="mr-2 font-black text-gray-700">${item.course_code}</span>
-    </div>
-` : ''}
+                ${(item.course_code && item.course_code !== 'EMPTY') ? `
+                <div class="text-[11px] md:text-xs font-bold text-gray-600 mb-3 break-all">
+                    <span class="inline-flex items-center px-2 py-1 rounded-lg bg-[#2A3475]/5 text-[#2A3475] border border-[#2A3475]/10">
+                        كود المادة
+                    </span>
+                    <span class="mr-2 font-black text-gray-700">${item.course_code}</span>
+                </div>` : ''}
 
-                
                 <div class="h-px w-full bg-gradient-to-r from-transparent via-gray-200 to-transparent mb-3 md:mb-4"></div>
 
                 <div class="space-y-3 md:space-y-4 mt-auto">
@@ -526,46 +712,149 @@ ${(item.course_code && item.course_code !== 'EMPTY') ? `
                     </div>
                 </div>
             </div>
-        </div>
-        `;
-        container.innerHTML += cardHTML;
-    });
+        </div>`;
+    }).join('');
+    container.innerHTML = cardsHtml;
 }
 
-        function showLoading(show) {
-            const spinner = document.getElementById('loading-spinner');
-            const grid = document.getElementById('results-grid');
-            if(show) {
-                spinner.classList.remove('hidden');
-                grid.classList.add('opacity-50');
-            } else {
-                spinner.classList.add('hidden');
-                grid.classList.remove('opacity-50');
-            }
+function showLoading(show) {
+    const spinner = document.getElementById('loading-spinner');
+    const grid = document.getElementById('results-grid');
+    if (show) {
+        spinner.classList.remove('hidden');
+        grid.classList.add('opacity-50');
+    } else {
+        spinner.classList.add('hidden');
+        grid.classList.remove('opacity-50');
+    }
+}
+
+function selectDropdownValue(selectId, value) {
+    const select = document.getElementById(selectId);
+    if (!select) return;
+    select.value = value;
+    const dropdown = select.closest('.custom-dropdown');
+    if (dropdown) {
+        const displaySpan = dropdown.querySelector('.custom-dropdown-display span');
+        const matchedOpt = Array.from(select.options).find(o => o.value === value);
+        if (displaySpan && matchedOpt) displaySpan.textContent = matchedOpt.textContent.trim();
+    }
+}
+
+function quickFilterToday() {
+    const cairo = getCairoNowInfo();
+    selectDropdownValue('filter-day', cairo.day === 'Friday' ? 'Saturday' : cairo.day);
+    selectDropdownValue('filter-time', '');
+    applyFilters();
+}
+
+function quickFilterLiveNow() {
+    const cairo = getCairoNowInfo();
+    selectDropdownValue('filter-day', cairo.day === 'Friday' ? 'Saturday' : cairo.day);
+    selectDropdownValue('filter-time', 'CURRENT');
+    applyFilters();
+}
+
+function quickFilterNextPeriod() {
+    const cairo = getCairoNowInfo();
+    const nextP = getNextCairoPeriod(cairo);
+    selectDropdownValue('filter-day', cairo.day === 'Friday' ? 'Saturday' : cairo.day);
+    selectDropdownValue('filter-time', nextP ? nextP.code : 'P1');
+    applyFilters();
+}
+
+function selectRadarRoom(roomName) {
+    selectDropdownValue('filter-room', roomName);
+    applyFilters();
+    document.getElementById('results-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function refreshLiveRoomsRadar() {
+    const freeEl = document.getElementById('radar-free-rooms');
+    const countEl = document.getElementById('radar-free-count');
+    const subtitleEl = document.getElementById('radar-subtitle');
+    const badgeEl = document.getElementById('radar-period-badge');
+    const busyEl = document.getElementById('radar-busy-summary');
+    if (!freeEl || !busyEl) return;
+
+    const cairo = getCairoNowInfo();
+    const selectedDay = document.getElementById('filter-day')?.value || (cairo.day === 'Friday' ? 'Saturday' : cairo.day);
+    const selectedTime = document.getElementById('filter-time')?.value || '';
+
+    let targetPeriod = null;
+    if (/^P[1-5]$/.test(selectedTime)) {
+        targetPeriod = CITL_PERIODS.find(p => p.code === selectedTime) || null;
+    } else {
+        targetPeriod = getCurrentCairoPeriod(cairo) || getNextCairoPeriod(cairo);
+    }
+
+    const dayLabel = daysMapAr[selectedDay] || selectedDay;
+    if (subtitleEl) subtitleEl.textContent = `حالة القاعات ليوم ${dayLabel} — ${targetPeriod ? `${targetPeriod.label} (${targetPeriod.range})` : 'اليوم بالكامل'}`;
+    if (badgeEl) badgeEl.textContent = targetPeriod ? `${targetPeriod.short} • ${targetPeriod.range}` : 'اليوم';
+
+    const roomsList = allRoomsCache.length
+        ? allRoomsCache
+        : [...new Set((cachedData || []).map(i => String(i.room_name || '').trim()).filter(Boolean))].sort();
+
+    if (!roomsList.length) {
+        freeEl.innerHTML = '<span class="text-xs text-gray-500 font-bold">جاري تحميل قائمة القاعات...</span>';
+        if (countEl) countEl.textContent = '0';
+        busyEl.innerHTML = '<p>لا توجد بيانات قاعات بعد.</p>';
+        return;
+    }
+
+    const busyRooms = new Set();
+    let cancelledCount = 0;
+    (cachedData || []).forEach(item => {
+        if (item.day_of_week !== selectedDay) return;
+        const p = getPeriodForSlot(item.time_slot, item.period_order);
+        if (targetPeriod && (!p || p.code !== targetPeriod.code)) return;
+        const act = (selectedDay === cairo.day) ? todayActionsMap.get(String(item.id)) : null;
+        if (act && act.action_type === 'cancel') {
+            cancelledCount++;
+            return;
         }
+        const effectiveRoom = (act && (act.action_type === 'move_room' || act.action_type === 'replace_and_move') && act.replacement_room)
+            ? act.replacement_room
+            : item.room_name;
+        if (effectiveRoom) busyRooms.add(String(effectiveRoom).trim());
+    });
+
+    const freeRooms = roomsList.filter(r => !busyRooms.has(r));
+    if (countEl) countEl.textContent = String(freeRooms.length);
+    freeEl.innerHTML = freeRooms.length
+        ? freeRooms.map(r => `<button type="button" onclick="selectRadarRoom('${r.replace(/'/g, "\'")}')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-200 text-xs font-black shadow-sm transition-all">${r}</button>`).join('')
+        : '<span class="text-xs text-emerald-800 font-bold">جميع القاعات مشغولة في هذه الفترة.</span>';
+
+    busyEl.innerHTML = `
+        <p>إجمالي القاعات المسجلة: <span class="text-[#2A3475] font-black">${roomsList.length}</span></p>
+        <p>قاعات بها محاضرات الآن: <span class="text-amber-700 font-black">${busyRooms.size}</span></p>
+        <p>قاعات متاحة حالياً: <span class="text-emerald-700 font-black">${freeRooms.length}</span></p>
+        ${cancelledCount > 0 ? `<p>محاضرات ملغاة حررت قاعات اليوم: <span class="text-rose-700 font-black">${cancelledCount}</span></p>` : ''}
+    `;
+}
 
 function resetFilters() {
-            // 1. تصفير القوائم
-            document.querySelectorAll('select').forEach(s => s.value = '');
-            
-            // 2. إرجاع الشكل الافتراضي (نفس الشكل عند فتح الصفحة)
-            document.getElementById('results-grid').innerHTML = `
-                <div class="col-span-full text-center py-24 flex flex-col items-center justify-center text-gray-400">
-                    <div class="bg-gray-50 p-6 rounded-full mb-4 shadow-inner">
-                        <i class="fas fa-layer-group text-5xl opacity-30 text-[#2A3475]"></i>
-                    </div>
-                    <p class="font-bold text-lg text-gray-500">لم يتم تحديد معايير العرض</p>
-                    <p class="text-sm text-gray-400 mt-2">استخدم أدوات التصفية بالأعلى للبدء</p>
-                </div>
-            `;
-
-            // 3. تنظيف البحث الذكي
-            document.getElementById('ai-response-area').classList.add('hidden');
-            document.getElementById('smart-search').value = '';
-            
-            // 4. تصفير العداد
-            document.getElementById('results-count').innerText = '0 نتيجة';
-        }
+    lastRenderedResults = [];
+    ['filter-day', 'filter-instructor', 'filter-course', 'filter-room', 'filter-time'].forEach(id => selectDropdownValue(id, ''));
+    const pills = document.getElementById('schedule-summary-pills');
+    if (pills) pills.classList.add('hidden');
+    const grid = document.getElementById('results-grid');
+    grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6';
+    grid.innerHTML = `
+        <div class="col-span-full text-center py-24 flex flex-col items-center justify-center text-gray-400">
+            <div class="bg-gray-50 p-6 rounded-full mb-4 shadow-inner">
+                <i class="fas fa-layer-group text-5xl opacity-30 text-[#2A3475]"></i>
+            </div>
+            <p class="font-bold text-lg text-gray-500">لم يتم تحديد معايير العرض</p>
+            <p class="text-sm text-gray-400 mt-2">استخدم أدوات التصفية بالأعلى للبدء</p>
+        </div>
+    `;
+    const searchEl = document.getElementById('smart-search');
+    if (searchEl) searchEl.value = '';
+    document.getElementById('results-count').innerText = '0 نتيجة';
+    refreshLiveRoomsRadar();
+}
 
 // دالة تشغيل القوائم المنسدلة (النسخة الذكية)
 function setupCustomDropdowns() {

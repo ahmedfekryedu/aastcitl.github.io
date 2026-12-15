@@ -799,11 +799,78 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
             <button onclick="applyFilters()" class="flex-1 bg-[#2A3475] text-white py-3.5 md:py-3 rounded-xl font-bold text-sm md:text-base hover:bg-[#1e255a] transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-3 group active:scale-95">
                 <i class="fas fa-search group-hover:scale-110 transition-transform"></i> عرض النتائج
             </button>
+
+            <button type="button" onclick="toggleAdvancedQueryPanel()" class="w-full md:w-auto px-6 py-3.5 md:py-3 text-[#2A3475] hover:bg-[#F3A628]/15 bg-[#F3A628]/10 border-2 border-[#F3A628]/40 rounded-xl transition-colors font-bold flex items-center justify-center gap-2 active:scale-95">
+                <i class="fas fa-sliders-h text-[#d48a1b]"></i>
+                <span>استعلام متعدد (أيام / فترات / قاعات / تاريخ)</span>
+            </button>
             
             <button onclick="resetFilters()" class="w-full md:w-auto px-8 py-3.5 md:py-3 text-gray-600 hover:text-[#2A3475] hover:bg-gray-50 bg-white border-2 border-gray-200 rounded-xl transition-colors font-bold flex items-center justify-center gap-2 active:scale-95" title="إعادة تعيين">
                 <i class="fas fa-undo"></i> 
                 <span>إعادة تعيين</span>
             </button>
+        </div>
+
+        <div id="advanced-query-panel" class="hidden mt-5 pt-5 border-t border-dashed border-gray-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h4 class="text-sm md:text-base font-black text-[#2A3475] flex items-center gap-2">
+                        <i class="fas fa-layer-group text-[#F3A628]"></i>
+                        الاستعلام المتقدم متعدد الاختيارات
+                    </h4>
+                    <p class="text-[11px] text-gray-500 font-bold">اختر تاريخاً محدداً أو عدة أيام وعدة فترات وعدة قاعات دفعة واحدة (مثالي لتقارير رؤساء الأقسام).</p>
+                </div>
+                <button type="button" onclick="printAdvancedReport()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-[#2A3475] text-[#2A3475] hover:text-white text-xs font-bold transition-colors flex items-center gap-1.5">
+                    <i class="fas fa-print"></i><span>طباعة / PDF للنتائج</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1.5">تاريخ محدد (اختياري — يجلب إجراءات وحجوزات اليوم)</label>
+                    <input type="date" id="adv-date" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs md:text-sm font-bold text-gray-700 outline-none focus:border-[#2A3475]">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1.5">أيام محددة (اختر يوماً أو أكثر)</label>
+                    <div id="adv-days-chips" class="flex flex-wrap gap-1.5">
+                        <button type="button" data-adv-day="Saturday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">السبت</button>
+                        <button type="button" data-adv-day="Sunday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الأحد</button>
+                        <button type="button" data-adv-day="Monday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الاثنين</button>
+                        <button type="button" data-adv-day="Tuesday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الثلاثاء</button>
+                        <button type="button" data-adv-day="Wednesday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الأربعاء</button>
+                        <button type="button" data-adv-day="Thursday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الخميس</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1.5">فترات محددة (اختر فترة أو أكثر)</label>
+                    <div id="adv-periods-chips" class="flex flex-wrap gap-1.5">
+                        <button type="button" data-adv-period="P1" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الفترة 1 (08:30)</button>
+                        <button type="button" data-adv-period="P2" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الفترة 2 (10:30)</button>
+                        <button type="button" data-adv-period="P3" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الفترة 3 (12:30)</button>
+                        <button type="button" data-adv-period="P4" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الفترة 4 (02:30)</button>
+                        <button type="button" data-adv-period="P5" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الفترة 5 (04:30)</button>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label class="block text-xs font-bold text-gray-700">قاعات محددة (اختياري — اتركها فارغة لعرض كل القاعات)</label>
+                    <button type="button" onclick="clearAdvRooms()" class="text-[11px] font-bold text-[#2A3475] hover:underline">إلغاء تحديد القاعات</button>
+                </div>
+                <div id="adv-rooms-chips" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 bg-gray-50 rounded-xl border border-gray-200"></div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="button" onclick="applyAdvancedQuery()" class="px-6 py-2.5 rounded-xl bg-[#2A3475] hover:bg-[#1e255a] text-white text-xs md:text-sm font-bold shadow-sm transition-all flex items-center gap-2">
+                    <i class="fas fa-filter"></i><span>تنفيذ الاستعلام المتعدد</span>
+                </button>
+                <button type="button" onclick="resetAdvancedQuery()" class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-600 text-xs font-bold transition-all">
+                    مسح اختيارات الاستعلام
+                </button>
+            </div>
         </div>
 
     </div>
@@ -1620,7 +1687,7 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
 </div>
 
 <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/pages/schedules-1.js?v=20261201-labels-fix"></script>
+<script src="/assets/pages/schedules-1.js?v=20261215-schedules-v3"></script>
 <script src="/assets/registration-validation.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/admin-member-registration.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/lecture-room-swaps.js?v=20261028-r7.3.3.8-wa-ui"></script>

@@ -253,6 +253,7 @@ async function handleLogout() {
             }
             await ensureTodayActions(true);
             if (typeof refreshLiveRoomsRadar === 'function') refreshLiveRoomsRadar();
+            if (typeof populateAdvRoomsChips === 'function') populateAdvRoomsChips();
         }
        
         // --- 3. البحث الذكي المتطور ---
@@ -5526,3 +5527,174 @@ window.selectReportAction = function(liEl, val) {
 }
 
     
+
+
+// ============================================================
+// الاستعلام المتقدم متعدد الاختيارات + طباعة التقرير لرؤساء الأقسام
+// ============================================================
+function populateAdvRoomsChips() {
+    const host = document.getElementById('adv-rooms-chips');
+    if (!host) return;
+    const rooms = allRoomsCache.length
+        ? allRoomsCache
+        : [...new Set((cachedData || []).map(i => String(i.room_name || '').trim()).filter(Boolean))].sort();
+    if (!rooms.length) {
+        host.innerHTML = '<span class="text-xs text-gray-400 font-bold">جاري تحميل القاعات...</span>';
+        return;
+    }
+    const activeSet = new Set(Array.from(host.querySelectorAll('.adv-chip.is-active')).map(b => b.dataset.advRoom));
+    host.innerHTML = rooms.map(r => {
+        const isActive = activeSet.has(r);
+        return `<button type="button" data-adv-room="${r.replace(/"/g, '&quot;')}" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1 rounded-lg text-xs font-bold border transition-all ${isActive ? 'is-active bg-[#2A3475] text-white border-[#2A3475]' : 'bg-white text-gray-700 border-gray-200 hover:border-[#2A3475]/50'}">${r}</button>`;
+    }).join('');
+}
+
+function toggleAdvancedQueryPanel() {
+    const panel = document.getElementById('advanced-query-panel');
+    if (!panel) return;
+    panel.classList.toggle('hidden');
+    if (!panel.classList.contains('hidden')) {
+        populateAdvRoomsChips();
+    }
+}
+
+function toggleAdvChip(btn) {
+    if (!btn) return;
+    const active = btn.classList.toggle('is-active');
+    if (active) {
+        btn.classList.remove('bg-gray-50', 'bg-white', 'text-gray-700', 'border-gray-200');
+        btn.classList.add('bg-[#2A3475]', 'text-white', 'border-[#2A3475]');
+    } else {
+        btn.classList.remove('bg-[#2A3475]', 'text-white', 'border-[#2A3475]');
+        btn.classList.add('bg-gray-50', 'text-gray-700', 'border-gray-200');
+    }
+}
+
+function clearAdvRooms() {
+    document.querySelectorAll('#adv-rooms-chips .adv-chip.is-active').forEach(btn => toggleAdvChip(btn));
+}
+
+function resetAdvancedQuery() {
+    const dateInput = document.getElementById('adv-date');
+    if (dateInput) dateInput.value = '';
+    document.querySelectorAll('#advanced-query-panel .adv-chip.is-active').forEach(btn => toggleAdvChip(btn));
+}
+
+async function applyAdvancedQuery() {
+    const dateVal = document.getElementById('adv-date')?.value || '';
+    const selectedDays = Array.from(document.querySelectorAll('#adv-days-chips .adv-chip.is-active')).map(b => b.dataset.advDay).filter(Boolean);
+    const selectedPeriods = Array.from(document.querySelectorAll('#adv-periods-chips .adv-chip.is-active')).map(b => b.dataset.advPeriod).filter(Boolean);
+    const selectedRooms = Array.from(document.querySelectorAll('#adv-rooms-chips .adv-chip.is-active')).map(b => b.dataset.advRoom).filter(Boolean);
+    const instructor = document.getElementById('filter-instructor')?.value || '';
+    const course = document.getElementById('filter-course')?.value || '';
+
+    let targetDays = [...selectedDays];
+    if (dateVal) {
+        const dObj = new Date(dateVal + 'T12:00:00Z');
+        const weekdayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const dayFromDate = weekdayNames[dObj.getUTCDay()];
+        if (dayFromDate && !targetDays.includes(dayFromDate)) targetDays.push(dayFromDate);
+    }
+
+    if (!targetDays.length && !selectedPeriods.length && !selectedRooms.length && !instructor && !course) {
+        showNotification('اختر تاريخاً أو يوماً أو فترة أو قاعة واحدة على الأقل لتنفيذ الاستعلام المتعدد.', 'warning');
+        return;
+    }
+
+    showLoading(true);
+    try {
+        let query = supabase.from('academic_schedule').select('*');
+        if (targetDays.length === 1) query = query.eq('day_of_week', targetDays[0]);
+        else if (targetDays.length > 1) query = query.in('day_of_week', targetDays);
+        if (selectedRooms.length === 1) query = query.eq('room_name', selectedRooms[0]);
+        else if (selectedRooms.length > 1) query = query.in('room_name', selectedRooms);
+        if (instructor) query = query.eq('instructor', instructor);
+        if (course) query = query.eq('course_name', course);
+        query = query.order('period_order', { ascending: true });
+
+        const requests = [query];
+        if (dateVal) {
+            requests.push(
+                supabase.from('schedule_actions')
+                    .select('schedule_id, action_type, replacement_room, replacement_instructor, reason, action_date')
+                    .eq('action_date', dateVal)
+            );
+        } else {
+            requests.push(ensureTodayActions());
+        }
+
+        const [schedRes, actionsRes] = await Promise.all(requests);
+        if (schedRes.error) throw schedRes.error;
+
+        if (dateVal && actionsRes && !actionsRes.error && Array.isArray(actionsRes.data)) {
+            const map = new Map();
+            actionsRes.data.forEach(a => { if (a && a.schedule_id != null) map.set(String(a.schedule_id), a); });
+            todayActionsMap = map;
+            todayActionsDate = dateVal;
+        }
+
+        let filtered = schedRes.data || [];
+        if (selectedPeriods.length > 0) {
+            const pSet = new Set(selectedPeriods);
+            filtered = filtered.filter(item => {
+                const p = getPeriodForSlot(item.time_slot, item.period_order);
+                return p && pSet.has(p.code);
+            });
+        }
+
+        renderResults(filtered);
+        document.getElementById('results-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (err) {
+        console.error('Advanced query failed:', err);
+        showNotification('تعذر تنفيذ الاستعلام المتعدد. حاول مرة أخرى.', 'error');
+    } finally {
+        showLoading(false);
+    }
+}
+
+function printAdvancedReport() {
+    if (!lastRenderedResults || !lastRenderedResults.length) {
+        showNotification('اعرض النتائج أولاً قبل طباعة التقرير.', 'warning');
+        return;
+    }
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const formatTimeDisplay = time => window.CITLStudy ? window.CITLStudy.slot(time).label : (time || '—');
+    const rows = lastRenderedResults.map((item, idx) => {
+        const p = getPeriodForSlot(item.time_slot, item.period_order);
+        return `<tr>
+            <td>${idx + 1}</td>
+            <td>${esc(daysMapAr[item.day_of_week] || item.day_of_week)}</td>
+            <td>${p ? esc(p.short) + ' • ' : ''}<span dir="ltr">${esc(formatTimeDisplay(item.time_slot))}</span></td>
+            <td>${esc(item.course_name)}</td>
+            <td>${esc(item.instructor || '—')}</td>
+            <td>${esc(item.room_name || '—')}</td>
+        </tr>`;
+    }).join('');
+    const w = window.open('', '_blank', 'width=1050,height=750');
+    if (!w) return;
+    w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الجداول الدراسية — CITL</title>
+        <style>@page{size:A4 landscape;margin:10mm}body{font-family:Cairo,Arial,sans-serif;color:#1e293b;margin:0}
+        .head{background:#2A3475;color:#fff;padding:16px 20px;border-bottom:4px solid #F3A628;border-radius:12px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+        .head h1{margin:0;font-size:20px}.head p{margin:4px 0 0;font-size:12px;color:#F3A628}
+        table{width:100%;border-collapse:collapse;font-size:12px}th{background:#2A3475;color:#fff;padding:9px;text-align:right}
+        td{border:1px solid #cbd5e1;padding:8px}tbody tr:nth-child(even){background:#f8fafc}</style>
+        <link rel="stylesheet" href="/assets/fonts.css"></head><body>
+        <div class="head"><div><h1>تقرير الجداول الدراسية</h1><p>كلية النقل الدولي واللوجستيات — CITL Smart System</p></div><span>${lastRenderedResults.length} محاضرة</span></div>
+        <table><thead><tr><th>#</th><th>اليوم</th><th>الفترة والتوقيت</th><th>المادة</th><th>المحاضر</th><th>القاعة</th></tr></thead><tbody>${rows}</tbody></table>
+        <script>onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
+    w.document.close();
+}
+
+// ربط الدوال بـ window لضمان عمل جميع الأزرار
+window.setScheduleViewMode = setScheduleViewMode;
+window.quickFilterToday = quickFilterToday;
+window.quickFilterLiveNow = quickFilterLiveNow;
+window.quickFilterNextPeriod = quickFilterNextPeriod;
+window.selectRadarRoom = selectRadarRoom;
+window.refreshLiveRoomsRadar = refreshLiveRoomsRadar;
+window.toggleAdvancedQueryPanel = toggleAdvancedQueryPanel;
+window.toggleAdvChip = toggleAdvChip;
+window.clearAdvRooms = clearAdvRooms;
+window.resetAdvancedQuery = resetAdvancedQuery;
+window.applyAdvancedQuery = applyAdvancedQuery;
+window.printAdvancedReport = printAdvancedReport;

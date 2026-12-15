@@ -1,4 +1,4 @@
-const RELEASE = '20261215-booking-ui-v1';
+const RELEASE = '20261215-schedules-v5';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

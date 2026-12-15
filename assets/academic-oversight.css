@@ -290,3 +290,134 @@
 .citl-department-assignment input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#25316a}
 .citl-department-save{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.citl-department-save>label{flex:1 1 260px}.citl-department-save>button{min-height:42px}
 @media(max-width:600px){.citl-department-assignment .citl-department-filters{grid-template-columns:1fr}.citl-department-save>button{flex:1 1 150px}.citl-department-selection{gap:8px}}
+
+
+/* === CITL Professional Booking Cards & Toggle Upgrade (Zero-Breakage) === */
+.citl-booking-toggle{
+  background:linear-gradient(180deg,#ffffff 0%,#f7f9fe 100%)!important;
+  border:1px solid #dce3f2!important;
+  border-bottom:3px solid #f3a628!important;
+  border-radius:18px!important;
+  padding:12px!important;
+  box-shadow:0 12px 30px rgba(23,32,74,0.08)!important;
+}
+.citl-booking-toggle .citl-ac-button{
+  border-radius:13px!important;
+  border:1.5px solid transparent!important;
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease,border-color .16s ease!important;
+}
+.citl-booking-toggle .citl-ac-button i{
+  border-radius:10px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.4);
+}
+.citl-booking-toggle [data-mode=bookings]:not([aria-pressed=true]){
+  background:linear-gradient(180deg,#fff9ed 0%,#fff2d6 100%)!important;
+  color:#7a4800!important;
+  border-color:#f3cf8a!important;
+}
+.citl-booking-toggle [data-mode=free]:not([aria-pressed=true]){
+  background:linear-gradient(180deg,#f5f7ff 0%,#eaefff 100%)!important;
+  color:#2a3475!important;
+  border-color:#c6d0ee!important;
+}
+.citl-booking-toggle [data-mode=bookings][aria-pressed=true]{
+  background:linear-gradient(135deg,#f8ba48 0%,#f3a628 55%,#de9114 100%)!important;
+  color:#17204a!important;
+  border-color:#d88b10!important;
+  box-shadow:0 8px 20px rgba(243,166,40,0.28)!important;
+}
+.citl-booking-toggle [data-mode=free][aria-pressed=true]{
+  background:linear-gradient(135deg,#192154 0%,#2a3475 60%,#1e2760 100%)!important;
+  color:#ffffff!important;
+  border-color:#1a2252!important;
+  box-shadow:inset 0 -3px 0 #f3a628,0 8px 20px rgba(42,52,117,0.26)!important;
+}
+.citl-booking-toggle .citl-ac-button:hover{
+  transform:translateY(-2px);
+}
+
+/* Free Room Cards (حجز قاعة لمحاضرة) */
+.citl-free-cards{
+  gap:16px!important;
+}
+.citl-free-cards .citl-free-room{
+  border:1px solid #d9e1f0!important;
+  border-radius:18px!important;
+  background:#ffffff!important;
+  box-shadow:0 10px 26px rgba(21,27,69,0.07)!important;
+  overflow:hidden!important;
+  transition:box-shadow .18s ease,transform .18s ease!important;
+}
+.citl-free-cards .citl-free-room:hover{
+  box-shadow:0 14px 32px rgba(21,27,69,0.11)!important;
+}
+.citl-free-cards .citl-free-room h4{
+  background:linear-gradient(135deg,#172052 0%,#2a3475 65%,#1e275f 100%)!important;
+  color:#ffffff!important;
+  border-bottom:3px solid #f3a628!important;
+  padding:13px 16px!important;
+  font-size:15px!important;
+  font-weight:800!important;
+  letter-spacing:0.01em;
+}
+.citl-free-date h5{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 10px;
+  border-radius:8px;
+  background:#f1f4fb;
+  color:#2a3475!important;
+  border-right:3px solid #f3a628;
+  font-weight:800!important;
+}
+#citl-free-rooms .citl-free-times>.citl-free-book{
+  background:linear-gradient(180deg,#f2fbf5 0%,#e7f7ed 100%)!important;
+  color:#14532d!important;
+  border:1.5px solid #8fd1ab!important;
+  border-right:4px solid #16a34a!important;
+  border-radius:12px!important;
+  box-shadow:0 3px 10px rgba(22,101,52,0.07)!important;
+  transition:transform .14s ease,box-shadow .14s ease,background .14s ease!important;
+}
+#citl-free-rooms .citl-free-times>.citl-free-book:hover{
+  background:linear-gradient(180deg,#e4f8ec 0%,#d3f2e0 100%)!important;
+  transform:translateY(-2px);
+  box-shadow:0 8px 18px rgba(22,101,52,0.14)!important;
+}
+#citl-free-rooms .citl-free-book>small{
+  background:#16a34a!important;
+  color:#ffffff!important;
+  padding:2px 7px!important;
+  border-radius:999px!important;
+}
+#citl-free-rooms .citl-free-times>.citl-free-reserved{
+  background:linear-gradient(180deg,#ffffff 0%,#f5f7fb 100%)!important;
+  border:1.5px solid #d6dfed!important;
+  border-right:4px solid #2a3475!important;
+  border-radius:12px!important;
+  box-shadow:0 2px 8px rgba(23,32,74,0.04);
+}
+.citl-free-legend span{
+  border-radius:999px!important;
+  padding:5px 12px!important;
+  font-weight:800!important;
+  border:1px solid rgba(0,0,0,0.06);
+}
+.citl-free-analysis{
+  background:linear-gradient(135deg,#f6f8fe 0%,#fffdf7 100%)!important;
+  border:1px solid #dfe5f2!important;
+  border-right:4px solid #f3a628!important;
+  border-radius:14px!important;
+  padding:14px 16px!important;
+  box-shadow:0 4px 14px rgba(42,52,117,0.05);
+}
+@media(max-width:640px){
+  .citl-booking-toggle{
+    padding:9px!important;
+    border-radius:15px!important;
+  }
+  .citl-booking-toggle .citl-ac-button{
+    border-radius:11px!important;
+  }
+}

@@ -5,7 +5,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- CITL first-paint loader: source: tools/page-loader.html; sync with tools/sync-page-loader.py -->
-<link rel="preload" href="/CITL-Camp1.png" as="image">
 <style id="citl-boot-style">
 @font-face{font-family:CITLBootCairo;src:url('/assets/fonts/cairo-arabic.woff2') format('woff2');font-style:normal;font-weight:200 1000;font-display:block}
 html.citl-page-booting{background:radial-gradient(ellipse at 15% 15%,#52618a 0,transparent 60%),radial-gradient(ellipse at 90% 85%,#54516e 0,transparent 55%),#303c60!important;min-height:100%;overflow:hidden!important}
@@ -947,54 +946,6 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
 	</div>
 </section>
 
-<section id="live-rooms-radar" class="mt-auto">
-    <div class="bg-white rounded-2xl shadow-lg border border-gray-100 border-t-4 border-t-[#F3A628] relative overflow-hidden">
-
-        <div class="p-4 md:p-6">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-gray-100 pb-3">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="bg-[#2A3475]/10 p-2 md:p-2.5 rounded-lg text-[#2A3475] shrink-0">
-                        <i class="fas fa-door-open text-lg md:text-xl"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <h3 class="text-sm md:text-lg font-bold text-[#2A3475] truncate">كاشف القاعات المتاحة والحالة المباشرة</h3>
-                        <p id="radar-subtitle" class="text-[11px] md:text-xs text-gray-500 font-bold truncate">جاري تحليل القاعات والفترات...</p>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2 shrink-0">
-                    <span id="radar-period-badge" class="px-3 py-1 bg-[#2A3475] text-white text-[11px] font-bold rounded-full"></span>
-                    <button type="button" onclick="refreshLiveRoomsRadar()" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold transition-colors flex items-center gap-1.5">
-                        <i class="fas fa-sync-alt"></i><span>تحديث</span>
-                    </button>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <div class="lg:col-span-2 bg-emerald-50/50 border border-emerald-200/80 rounded-xl p-3.5 md:p-4">
-                    <div class="flex items-center justify-between mb-2.5">
-                        <span class="text-xs md:text-sm font-black text-emerald-800 flex items-center gap-2">
-                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                            قاعات متاحة في هذه الفترة (<span id="radar-free-count">0</span>)
-                        </span>
-                        <span class="text-[10px] md:text-[11px] font-bold text-emerald-700">اضغط على أي قاعة لعرض جدولها</span>
-                    </div>
-                    <div id="radar-free-rooms" class="flex flex-wrap gap-2"></div>
-                </div>
-
-                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 md:p-4 flex flex-col justify-between">
-                    <div>
-                        <span class="text-xs md:text-sm font-black text-[#2A3475] flex items-center gap-2 mb-2">
-                            <i class="fas fa-chalkboard text-[#F3A628]"></i>
-                            ملخص الإشغال الآن
-                        </span>
-                        <div id="radar-busy-summary" class="text-xs text-gray-600 font-bold space-y-1.5"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
 
     </main>
 
@@ -1687,7 +1638,7 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
 </div>
 
 <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/pages/schedules-1.js?v=20261215-schedules-v4"></script>
+<script src="/assets/pages/schedules-1.js?v=20261215-schedules-v5"></script>
 <script src="/assets/registration-validation.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/admin-member-registration.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/lecture-room-swaps.js?v=20261028-r7.3.3.8-wa-ui"></script>

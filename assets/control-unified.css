@@ -1,0 +1,484 @@
+/* ==========================================================================
+   CITL Control Panel — Unified Visual Identity (Desktop & Mobile)
+   Purely presentational layer; preserves all IDs, JS hooks, and workflows.
+   ========================================================================== */
+
+:root {
+  --citl-navy: #2A3475;
+  --citl-navy-dark: #1f2658;
+  --citl-gold: #F3A628;
+  --citl-gold-soft: #fff8ea;
+  --citl-bg: #f8fafc;
+  --citl-surface: #ffffff;
+  --citl-surface-alt: #fafbfe;
+  --citl-border: #e2e8f0;
+  --citl-border-soft: #edf1f7;
+  --citl-text: #1e293b;
+  --citl-muted: #64748b;
+  --citl-radius-lg: 14px;
+  --citl-radius-md: 10px;
+  --citl-radius-sm: 8px;
+  --citl-shadow-card: 0 2px 10px rgba(30, 41, 59, 0.04);
+}
+
+/* --------------------------------------------------------------------------
+   1. Unified Shell, Sidebar & Mobile Navigation
+   -------------------------------------------------------------------------- */
+#citl-control-host .citl-control-layout > div > div:first-child {
+  background: var(--citl-surface) !important;
+  border: 1px solid var(--citl-border) !important;
+  border-radius: var(--citl-radius-lg) !important;
+  box-shadow: var(--citl-shadow-card) !important;
+  overflow: hidden !important;
+}
+
+#citl-control-host nav .admin-tab,
+#citl-control-host nav [data-r8-link="admin-control"],
+#admin-panel-modal nav .admin-tab,
+#admin-panel-modal nav [data-r8-link="admin-control"] {
+  border-radius: var(--citl-radius-md) !important;
+  border: 1px solid transparent !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease !important;
+  font-family: 'Cairo', sans-serif !important;
+}
+
+#citl-control-host nav .admin-tab.active,
+#admin-panel-modal nav .admin-tab.active {
+  background: #eef1f9 !important;
+  border-color: #d6deef !important;
+  border-inline-start: 3px solid var(--citl-gold) !important;
+  color: var(--citl-navy) !important;
+}
+
+#citl-control-host nav .admin-tab.active > div:first-child,
+#admin-panel-modal nav .admin-tab.active > div:first-child {
+  background: var(--citl-navy) !important;
+  color: #ffffff !important;
+}
+
+#citl-control-host nav .admin-tab.active > span,
+#admin-panel-modal nav .admin-tab.active > span {
+  color: var(--citl-navy) !important;
+  font-weight: 800 !important;
+}
+
+#citl-control-host nav :is(.admin-tab, [data-r8-link="admin-control"]):hover:not(.active),
+#admin-panel-modal nav :is(.admin-tab, [data-r8-link="admin-control"]):hover:not(.active) {
+  background: #f5f7fc !important;
+}
+
+@media (max-width: 767px) {
+  #citl-control-host #admin-panel-modal nav {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    padding: 10px !important;
+    white-space: normal !important;
+  }
+
+  #citl-control-host #admin-panel-modal nav .admin-tab,
+  #citl-control-host #admin-panel-modal nav [data-r8-link="admin-control"] {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: none !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    padding: 9px 10px !important;
+    border: 1px solid var(--citl-border) !important;
+    background: var(--citl-surface) !important;
+    text-align: right !important;
+    white-space: normal !important;
+    line-height: 1.4 !important;
+    font-size: 11px !important;
+  }
+
+  #citl-control-host #admin-panel-modal nav :is(.admin-tab, [data-r8-link="admin-control"]) > div:first-child {
+    width: 28px !important;
+    height: 28px !important;
+    flex: 0 0 28px !important;
+    font-size: 12px !important;
+  }
+
+  #citl-control-host #admin-panel-modal nav :is(.admin-tab, [data-r8-link="admin-control"]) > span {
+    flex: 1 !important;
+    min-width: 0 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. Unified Page Header Card (All 17 Sections + Standalone Attendance)
+   -------------------------------------------------------------------------- */
+.citl-tab-header,
+#admin-room-monitor-tab .monitor-heading,
+#admin-whatsapp-tab .wa-heading,
+body[data-attendance-mode="admin"] .ar8-page-heading {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 14px !important;
+  padding: 16px 20px !important;
+  margin: 0 0 18px 0 !important;
+  background: var(--citl-surface) !important;
+  border: 1px solid var(--citl-border) !important;
+  border-bottom: 1px solid var(--citl-border) !important;
+  border-inline-start: 4px solid var(--citl-gold) !important;
+  border-radius: var(--citl-radius-lg) !important;
+  box-shadow: var(--citl-shadow-card) !important;
+  font-family: 'Cairo', sans-serif !important;
+}
+
+.citl-tab-header-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.citl-tab-header-icon,
+#admin-room-monitor-tab .monitor-heading-icon,
+#admin-whatsapp-tab .wa-heading-icon,
+body[data-attendance-mode="admin"] .ar8-page-heading-icon {
+  display: grid !important;
+  place-items: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  flex: 0 0 44px !important;
+  border-radius: 12px !important;
+  background: #eef1f9 !important;
+  color: var(--citl-navy) !important;
+  font-size: 18px !important;
+}
+
+.citl-tab-header-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.citl-tab-header h2,
+#admin-room-monitor-tab .monitor-heading h2,
+#admin-whatsapp-tab .wa-heading h2,
+body[data-attendance-mode="admin"] .ar8-page-heading h2 {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 900 !important;
+  color: var(--citl-navy) !important;
+  line-height: 1.5 !important;
+  white-space: normal !important;
+}
+
+.citl-tab-header p,
+#admin-room-monitor-tab .monitor-heading p,
+#admin-whatsapp-tab .wa-heading p,
+body[data-attendance-mode="admin"] .ar8-page-heading p {
+  margin: 2px 0 0 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--citl-muted) !important;
+  line-height: 1.7 !important;
+}
+
+.citl-tab-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Single-section tabs (.citl-admin-section at root of tab) share the exact same top accent */
+:is(#admin-announcements-tab, #admin-academic-review-tab, #admin-academic-actions-tab, #admin-activity-history-tab, #admin-service-availability-tab) > .citl-admin-section {
+  border-radius: var(--citl-radius-lg) !important;
+  border: 1px solid var(--citl-border) !important;
+  box-shadow: var(--citl-shadow-card) !important;
+}
+
+:is(#admin-announcements-tab, #admin-academic-review-tab, #admin-academic-actions-tab, #admin-activity-history-tab, #admin-service-availability-tab) > .citl-admin-section:first-child > .citl-admin-section-head {
+  border-inline-start: 4px solid var(--citl-gold) !important;
+  padding: 16px 20px !important;
+  background: var(--citl-surface) !important;
+}
+
+:is(#admin-announcements-tab, #admin-academic-review-tab, #admin-academic-actions-tab, #admin-activity-history-tab, #admin-service-availability-tab) > .citl-admin-section:first-child > .citl-admin-section-head h3 {
+  font-size: 18px !important;
+  font-weight: 900 !important;
+  color: var(--citl-navy) !important;
+  line-height: 1.5 !important;
+}
+
+:is(#admin-announcements-tab, #admin-academic-review-tab, #admin-academic-actions-tab, #admin-activity-history-tab, #admin-service-availability-tab) > .citl-admin-section:first-child > .citl-admin-section-head p {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--citl-muted) !important;
+  margin-top: 2px !important;
+}
+
+/* WhatsApp shell: keep outer card border clean and let .wa-heading use unified left/right gold bar */
+#admin-whatsapp-tab .wa-shell {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+#admin-whatsapp-tab .wa-work {
+  background: var(--citl-surface) !important;
+  border: 1px solid var(--citl-border) !important;
+  border-radius: var(--citl-radius-lg) !important;
+  box-shadow: var(--citl-shadow-card) !important;
+  padding: 18px 20px !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. Unified Cards, Section Headers & Spacing
+   -------------------------------------------------------------------------- */
+:is(#citl-control-host, #admin-panel-modal) .citl-admin-section,
+:is(#citl-control-host, #admin-panel-modal) .citl-unified-card,
+:is(#citl-control-host, #admin-panel-modal) #citl-notice-settings,
+:is(#citl-control-host, #admin-panel-modal) #citl-study-admin {
+  background: var(--citl-surface) !important;
+  border: 1px solid var(--citl-border) !important;
+  border-radius: var(--citl-radius-lg) !important;
+  box-shadow: var(--citl-shadow-card) !important;
+  overflow: hidden !important;
+  margin-bottom: 18px !important;
+}
+
+:is(#citl-control-host, #admin-panel-modal) .citl-admin-section-head,
+:is(#citl-control-host, #admin-panel-modal) .citl-unified-card-head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: wrap !important;
+  gap: 12px !important;
+  padding: 14px 18px !important;
+  background: var(--citl-surface-alt) !important;
+  border-bottom: 1px solid var(--citl-border-soft) !important;
+}
+
+:is(#citl-control-host, #admin-panel-modal) .citl-admin-section-head h3,
+:is(#citl-control-host, #admin-panel-modal) .citl-unified-card-head h3,
+:is(#citl-control-host, #admin-panel-modal) .citl-unified-card-head h5 {
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  color: var(--citl-navy) !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:is(#citl-control-host, #admin-panel-modal) .citl-admin-section-head p,
+:is(#citl-control-host, #admin-panel-modal) .citl-unified-card-head p {
+  margin: 2px 0 0 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--citl-muted) !important;
+}
+
+:is(#citl-control-host, #admin-panel-modal) .citl-unified-card-body {
+  padding: 18px;
+}
+
+/* Pending requests card in إدارة الحجوزات */
+#pending-requests-section.citl-unified-card {
+  border-inline-start: 4px solid var(--citl-gold) !important;
+  background: #fffdf7 !important;
+}
+
+#pending-requests-section .citl-unified-card-head {
+  background: #fff8e6 !important;
+  border-bottom-color: #fde68a !important;
+}
+
+#pending-requests-section .citl-unified-card-head h3 {
+  color: #92400e !important;
+}
+
+/* Agenda date badge */
+.citl-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eef1f9;
+  color: var(--citl-navy);
+  border: 1px solid #d8e0f0;
+  border-radius: 9px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* Booking kind filter bar in إدارة الحجوزات */
+#admin-meetings-tab .citl-booking-kind-bar {
+  background: var(--citl-surface);
+  border: 1px solid var(--citl-border);
+  border-radius: var(--citl-radius-lg);
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  box-shadow: var(--citl-shadow-card);
+}
+
+#admin-meetings-tab .citl-booking-kind-bar label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 340px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--citl-navy);
+}
+
+#admin-meetings-tab .citl-booking-kind-bar select {
+  margin-top: 0;
+  min-height: 40px;
+  border: 1px solid #d6deeb;
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--citl-navy);
+  background: #fff;
+}
+
+/* News tab cards alignment */
+#admin-news-tab .premium-card {
+  border-radius: var(--citl-radius-lg) !important;
+  border: 1px solid var(--citl-border) !important;
+  border-inline-start: 4px solid var(--citl-gold) !important;
+  box-shadow: var(--citl-shadow-card) !important;
+  margin-top: 0 !important;
+  margin-bottom: 18px !important;
+}
+
+#admin-news-tab .premium-card.border-red-600 {
+  border-inline-start-color: #dc2626 !important;
+}
+
+/* System settings notice card alignment */
+#citl-notice-settings {
+  padding: 0 !important;
+}
+
+#citl-notice-settings .citl-ac-work-body {
+  padding: 18px !important;
+}
+
+/* Uniform spacing for stacked children inside tabs */
+#admin-users-tab > *,
+#admin-directory-tab > *,
+#admin-meetings-tab > *,
+#admin-settings-tab > *,
+#admin-rooms-tab > *,
+#admin-news-tab > *,
+#admin-reports-tab > *,
+#admin-profile-tab > *,
+#admin-academic-actions-tab > * {
+  margin-bottom: 18px;
+}
+
+#admin-users-tab > *:last-child,
+#admin-directory-tab > *:last-child,
+#admin-meetings-tab > *:last-child,
+#admin-settings-tab > *:last-child,
+#admin-rooms-tab > *:last-child,
+#admin-news-tab > *:last-child,
+#admin-reports-tab > *:last-child,
+#admin-profile-tab > *:last-child,
+#admin-academic-actions-tab > *:last-child {
+  margin-bottom: 0;
+}
+
+/* --------------------------------------------------------------------------
+   4. Unified Tables, Buttons & Inputs
+   -------------------------------------------------------------------------- */
+:is(#citl-control-host, #admin-panel-modal) table thead th {
+  background: #f5f7fb !important;
+  color: var(--citl-navy) !important;
+  font-weight: 800 !important;
+  font-size: 11px !important;
+  border-bottom: 1px solid var(--citl-border) !important;
+}
+
+:is(#citl-control-host, #admin-panel-modal) #pending-requests-section table thead th {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  border-bottom-color: #fde68a !important;
+}
+
+:is(#citl-control-host, #admin-panel-modal) .citl-tab-content-empty,
+:is(#citl-control-host, #admin-panel-modal) .citl-admin-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--citl-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   5. Responsive Mobile Polish
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  .citl-tab-header,
+  #admin-room-monitor-tab .monitor-heading,
+  #admin-whatsapp-tab .wa-heading,
+  body[data-attendance-mode="admin"] .ar8-page-heading,
+  :is(#admin-announcements-tab, #admin-academic-review-tab, #admin-academic-actions-tab, #admin-activity-history-tab, #admin-service-availability-tab) > .citl-admin-section:first-child > .citl-admin-section-head {
+    padding: 13px 14px !important;
+    gap: 10px !important;
+    margin-bottom: 14px !important;
+  }
+
+  .citl-tab-header-icon,
+  #admin-room-monitor-tab .monitor-heading-icon,
+  #admin-whatsapp-tab .wa-heading-icon,
+  body[data-attendance-mode="admin"] .ar8-page-heading-icon {
+    width: 38px !important;
+    height: 38px !important;
+    flex: 0 0 38px !important;
+    font-size: 16px !important;
+  }
+
+  .citl-tab-header h2,
+  #admin-room-monitor-tab .monitor-heading h2,
+  #admin-whatsapp-tab .wa-heading h2,
+  body[data-attendance-mode="admin"] .ar8-page-heading h2,
+  :is(#admin-announcements-tab, #admin-academic-review-tab, #admin-academic-actions-tab, #admin-activity-history-tab, #admin-service-availability-tab) > .citl-admin-section:first-child > .citl-admin-section-head h3 {
+    font-size: 16px !important;
+  }
+
+  .citl-tab-header-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .citl-tab-header-actions > button,
+  .citl-tab-header-actions > .users-department-filter {
+    width: 100%;
+  }
+
+  :is(#citl-control-host, #admin-panel-modal) .citl-admin-section-head,
+  :is(#citl-control-host, #admin-panel-modal) .citl-unified-card-head {
+    padding: 12px 14px !important;
+  }
+
+  :is(#citl-control-host, #admin-panel-modal) .citl-unified-card-body,
+  #citl-notice-settings .citl-ac-work-body,
+  #admin-whatsapp-tab .wa-work {
+    padding: 14px !important;
+  }
+
+  #admin-meetings-tab .citl-booking-kind-bar {
+    padding: 12px 14px;
+  }
+
+  #admin-meetings-tab .citl-booking-kind-bar label {
+    max-width: none;
+  }
+}

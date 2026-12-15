@@ -34,3 +34,23 @@
 
 /* Embedded schedule administration uses its parent control page navigation. */
 html.embedded body>[data-citl-page-return]{display:none!important}
+
+/* Unified CITL Control Panel Header inside embedded schedule management */
+.schedule-embedded #tab-schedules > h1 {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-inline-start: 4px solid #F3A628 !important;
+  border-radius: 14px !important;
+  padding: 16px 20px !important;
+  margin: 0 0 16px 0 !important;
+  font-size: 18px !important;
+  font-weight: 900 !important;
+  color: #2A3475 !important;
+  box-shadow: 0 2px 10px rgba(30, 41, 59, 0.04) !important;
+}
+.schedule-embedded .grid,
+.schedule-embedded .table-wrap {
+  border-radius: 14px !important;
+  border-color: #e2e8f0 !important;
+  box-shadow: 0 2px 10px rgba(30, 41, 59, 0.04) !important;
+}

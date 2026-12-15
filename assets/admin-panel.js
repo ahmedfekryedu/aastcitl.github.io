@@ -169,7 +169,7 @@ let citlBookingPeriod='all';
 function filterAdminMeetings(type) {
             if(typeof type==='string')citlBookingPeriod=type;else type=citlBookingPeriod;
             let kind=document.getElementById('citl-admin-booking-kind');
-            if(!kind){const body=document.getElementById('admin-meetings-list'),section=body?.closest('.admin-tab-content');if(section){const bar=document.createElement('div');bar.className='citl-ac-toolbar';bar.innerHTML='<label>عرض الحجوزات حسب المسار<select id="citl-admin-booking-kind"><option value="all">كل الحجوزات</option><option value="meeting">حجز قاعة اجتماع</option><option value="lecture">حجز قاعة لمحاضرة</option></select></label>';section.prepend(bar);kind=bar.querySelector('select');kind.onchange=()=>filterAdminMeetings(citlBookingPeriod);}}
+            if(!kind){const body=document.getElementById('admin-meetings-list'),section=body?.closest('.admin-tab-content');if(section){const bar=document.createElement('div');bar.className='citl-ac-toolbar citl-booking-kind-bar';bar.innerHTML='<label>عرض الحجوزات حسب المسار<select id="citl-admin-booking-kind"><option value="all">كل الحجوزات</option><option value="meeting">حجز قاعة اجتماع</option><option value="lecture">حجز قاعة لمحاضرة</option></select></label>';const hdr=section.querySelector('.citl-tab-header');if(hdr)hdr.after(bar);else section.prepend(bar);kind=bar.querySelector('select');kind.onchange=()=>filterAdminMeetings(citlBookingPeriod);}}
 
             const meetings = window.CITLAdminMeetings || [];
             // 1. تحديث شكل الأزرار

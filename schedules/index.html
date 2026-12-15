@@ -795,80 +795,81 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
             </div>
         </div>
 
-        <div class="flex flex-col md:flex-row gap-3 md:gap-4 border-t border-gray-100 pt-5 md:pt-6">
-            <button onclick="applyFilters()" class="flex-1 bg-[#2A3475] text-white py-3.5 md:py-3 rounded-xl font-bold text-sm md:text-base hover:bg-[#1e255a] transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-3 group active:scale-95">
-                <i class="fas fa-search group-hover:scale-110 transition-transform"></i> عرض النتائج
+        <div class="grid grid-cols-2 md:grid-cols-12 gap-2.5 md:gap-3 border-t border-gray-100 pt-4 md:pt-6">
+            <button onclick="applyFilters()" class="col-span-2 md:col-span-5 bg-gradient-to-l from-[#1a2252] to-[#2A3475] text-white py-3 md:py-3.5 px-4 rounded-xl font-black text-xs md:text-sm hover:shadow-lg transition-all shadow-md flex items-center justify-center gap-2 group active:scale-[0.98] border-b-2 border-[#F3A628]">
+                <i class="fas fa-search text-[#F3A628] group-hover:scale-110 transition-transform"></i>
+                <span>عرض النتائج</span>
             </button>
 
-            <button type="button" onclick="toggleAdvancedQueryPanel()" class="w-full md:w-auto px-6 py-3.5 md:py-3 text-[#2A3475] hover:bg-[#F3A628]/15 bg-[#F3A628]/10 border-2 border-[#F3A628]/40 rounded-xl transition-colors font-bold flex items-center justify-center gap-2 active:scale-95">
+            <button type="button" onclick="toggleAdvancedQueryPanel()" class="col-span-1 md:col-span-4 py-3 md:py-3.5 px-3 text-[#2A3475] hover:bg-[#F3A628]/20 bg-[#F3A628]/10 border border-[#F3A628]/50 rounded-xl transition-all font-black text-xs md:text-sm flex items-center justify-center gap-1.5 active:scale-[0.98]">
                 <i class="fas fa-sliders-h text-[#d48a1b]"></i>
-                <span>استعلام متعدد (أيام / فترات / قاعات / تاريخ)</span>
+                <span class="truncate">استعلام متعدد</span>
             </button>
             
-            <button onclick="resetFilters()" class="w-full md:w-auto px-8 py-3.5 md:py-3 text-gray-600 hover:text-[#2A3475] hover:bg-gray-50 bg-white border-2 border-gray-200 rounded-xl transition-colors font-bold flex items-center justify-center gap-2 active:scale-95" title="إعادة تعيين">
-                <i class="fas fa-undo"></i> 
+            <button onclick="resetFilters()" class="col-span-1 md:col-span-3 py-3 md:py-3.5 px-3 text-gray-600 hover:text-[#2A3475] hover:bg-gray-50 bg-white border border-gray-200 rounded-xl transition-all font-bold text-xs md:text-sm flex items-center justify-center gap-1.5 active:scale-[0.98]" title="إعادة تعيين">
+                <i class="fas fa-undo text-[11px]"></i> 
                 <span>إعادة تعيين</span>
             </button>
         </div>
 
-        <div id="advanced-query-panel" class="hidden mt-5 pt-5 border-t border-dashed border-gray-200 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                    <h4 class="text-sm md:text-base font-black text-[#2A3475] flex items-center gap-2">
-                        <i class="fas fa-layer-group text-[#F3A628]"></i>
-                        الاستعلام المتقدم متعدد الاختيارات
+        <div id="advanced-query-panel" class="hidden mt-4 md:mt-5 bg-gradient-to-br from-[#f8faff] via-white to-[#fffcf4] border border-[#2A3475]/15 rounded-2xl p-3.5 md:p-5 space-y-4 shadow-inner">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-[#2A3475]/10 pb-3">
+                <div class="min-w-0">
+                    <h4 class="text-xs md:text-sm font-black text-[#2A3475] flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-[#2A3475] text-[#F3A628] flex items-center justify-center text-[11px] shrink-0"><i class="fas fa-layer-group"></i></span>
+                        <span>الاستعلام المتقدم (أيام • فترات • قاعات • تاريخ)</span>
                     </h4>
-                    <p class="text-[11px] text-gray-500 font-bold">اختر تاريخاً محدداً أو عدة أيام وعدة فترات وعدة قاعات دفعة واحدة (مثالي لتقارير رؤساء الأقسام).</p>
+                    <p class="text-[11px] text-gray-500 font-bold mt-1">مخصص لاستخراج تقارير سريعة لعدة أيام أو فترات أو قاعات معاً.</p>
                 </div>
-                <button type="button" onclick="printAdvancedReport()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-[#2A3475] text-[#2A3475] hover:text-white text-xs font-bold transition-colors flex items-center gap-1.5">
+                <button type="button" onclick="printAdvancedReport()" class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-[#2A3475]/5 hover:bg-[#2A3475] text-[#2A3475] hover:text-white border border-[#2A3475]/15 text-xs font-bold transition-all flex items-center justify-center gap-1.5 shrink-0">
                     <i class="fas fa-print"></i><span>طباعة / PDF للنتائج</span>
                 </button>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1.5">تاريخ محدد (اختياري — يجلب إجراءات وحجوزات اليوم)</label>
-                    <input type="date" id="adv-date" class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs md:text-sm font-bold text-gray-700 outline-none focus:border-[#2A3475]">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 md:gap-4">
+                <div class="lg:col-span-3">
+                    <label class="block text-[11px] md:text-xs font-black text-[#2A3475] mb-1.5">تاريخ محدد (اختياري)</label>
+                    <input type="date" id="adv-date" class="w-full px-3 py-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold text-gray-700 outline-none focus:border-[#2A3475] focus:ring-2 focus:ring-[#2A3475]/10">
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1.5">أيام محددة (اختر يوماً أو أكثر)</label>
-                    <div id="adv-days-chips" class="flex flex-wrap gap-1.5">
-                        <button type="button" data-adv-day="Saturday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">السبت</button>
-                        <button type="button" data-adv-day="Sunday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الأحد</button>
-                        <button type="button" data-adv-day="Monday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الاثنين</button>
-                        <button type="button" data-adv-day="Tuesday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الثلاثاء</button>
-                        <button type="button" data-adv-day="Wednesday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الأربعاء</button>
-                        <button type="button" data-adv-day="Thursday" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الخميس</button>
+                <div class="lg:col-span-4">
+                    <label class="block text-[11px] md:text-xs font-black text-[#2A3475] mb-1.5">الأيام المطلوبة</label>
+                    <div id="adv-days-chips" class="grid grid-cols-3 gap-1.5">
+                        <button type="button" data-adv-day="Saturday" onclick="toggleAdvChip(this)" class="adv-chip py-2 px-2 rounded-lg text-[11px] font-bold border border-gray-200 bg-white text-gray-700 text-center transition-all">السبت</button>
+                        <button type="button" data-adv-day="Sunday" onclick="toggleAdvChip(this)" class="adv-chip py-2 px-2 rounded-lg text-[11px] font-bold border border-gray-200 bg-white text-gray-700 text-center transition-all">الأحد</button>
+                        <button type="button" data-adv-day="Monday" onclick="toggleAdvChip(this)" class="adv-chip py-2 px-2 rounded-lg text-[11px] font-bold border border-gray-200 bg-white text-gray-700 text-center transition-all">الاثنين</button>
+                        <button type="button" data-adv-day="Tuesday" onclick="toggleAdvChip(this)" class="adv-chip py-2 px-2 rounded-lg text-[11px] font-bold border border-gray-200 bg-white text-gray-700 text-center transition-all">الثلاثاء</button>
+                        <button type="button" data-adv-day="Wednesday" onclick="toggleAdvChip(this)" class="adv-chip py-2 px-2 rounded-lg text-[11px] font-bold border border-gray-200 bg-white text-gray-700 text-center transition-all">الأربعاء</button>
+                        <button type="button" data-adv-day="Thursday" onclick="toggleAdvChip(this)" class="adv-chip py-2 px-2 rounded-lg text-[11px] font-bold border border-gray-200 bg-white text-gray-700 text-center transition-all">الخميس</button>
                     </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1.5">فترات محددة (اختر فترة أو أكثر)</label>
-                    <div id="adv-periods-chips" class="flex flex-wrap gap-1.5">
-                        <button type="button" data-adv-period="P1" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الفترة 1 (08:30)</button>
-                        <button type="button" data-adv-period="P2" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الفترة 2 (10:30)</button>
-                        <button type="button" data-adv-period="P3" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الفترة 3 (12:30)</button>
-                        <button type="button" data-adv-period="P4" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الفترة 4 (02:30)</button>
-                        <button type="button" data-adv-period="P5" onclick="toggleAdvChip(this)" class="adv-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border border-gray-200 bg-gray-50 text-gray-700">الفترة 5 (04:30)</button>
+                <div class="lg:col-span-5">
+                    <label class="block text-[11px] md:text-xs font-black text-[#2A3475] mb-1.5">الفترات الدراسية</label>
+                    <div id="adv-periods-chips" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                        <button type="button" data-adv-period="P1" onclick="toggleAdvChip(this)" class="adv-chip py-2 px-2 rounded-lg text-[11px] font-bold border border-gray-200 bg-white text-gray-700 text-center transition-all">فترة 1 • 08:30</button>
+                        <button type="button" data-adv-period="P2" onclick="toggleAdvChip(this)" class="adv-chip py-2 px-2 rounded-lg text-[11px] font-bold border border-gray-200 bg-white text-gray-700 text-center transition-all">فترة 2 • 10:30</button>
+                        <button type="button" data-adv-period="P3" onclick="toggleAdvChip(this)" class="adv-chip py-2 px-2 rounded-lg text-[11px] font-bold border border-gray-200 bg-white text-gray-700 text-center transition-all">فترة 3 • 12:30</button>
+                        <button type="button" data-adv-period="P4" onclick="toggleAdvChip(this)" class="adv-chip py-2 px-2 rounded-lg text-[11px] font-bold border border-gray-200 bg-white text-gray-700 text-center transition-all">فترة 4 • 02:30</button>
+                        <button type="button" data-adv-period="P5" onclick="toggleAdvChip(this)" class="adv-chip py-2 px-2 rounded-lg text-[11px] font-bold border border-gray-200 bg-white text-gray-700 text-center transition-all col-span-2 sm:col-span-1">فترة 5 • 04:30</button>
                     </div>
                 </div>
             </div>
 
             <div>
                 <div class="flex items-center justify-between mb-1.5">
-                    <label class="block text-xs font-bold text-gray-700">قاعات محددة (اختياري — اتركها فارغة لعرض كل القاعات)</label>
-                    <button type="button" onclick="clearAdvRooms()" class="text-[11px] font-bold text-[#2A3475] hover:underline">إلغاء تحديد القاعات</button>
+                    <label class="block text-[11px] md:text-xs font-black text-[#2A3475]">القاعات (اختياري — اتركها فارغة للكل)</label>
+                    <button type="button" onclick="clearAdvRooms()" class="text-[11px] font-bold text-[#2A3475] hover:underline">مسح القاعات</button>
                 </div>
-                <div id="adv-rooms-chips" class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 bg-gray-50 rounded-xl border border-gray-200"></div>
+                <div id="adv-rooms-chips" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 bg-white rounded-xl border border-gray-200"></div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-3">
-                <button type="button" onclick="applyAdvancedQuery()" class="px-6 py-2.5 rounded-xl bg-[#2A3475] hover:bg-[#1e255a] text-white text-xs md:text-sm font-bold shadow-sm transition-all flex items-center gap-2">
-                    <i class="fas fa-filter"></i><span>تنفيذ الاستعلام المتعدد</span>
+            <div class="grid grid-cols-2 md:flex md:items-center gap-2.5">
+                <button type="button" onclick="applyAdvancedQuery()" class="px-5 py-2.5 rounded-xl bg-[#2A3475] hover:bg-[#1e255a] text-white text-xs md:text-sm font-black shadow-sm transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-filter text-[#F3A628]"></i><span>تنفيذ الاستعلام</span>
                 </button>
-                <button type="button" onclick="resetAdvancedQuery()" class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-600 text-xs font-bold transition-all">
-                    مسح اختيارات الاستعلام
+                <button type="button" onclick="resetAdvancedQuery()" class="px-4 py-2.5 rounded-xl bg-white border border-gray-200 hover:bg-gray-50 text-gray-600 text-xs font-bold transition-all text-center">
+                    مسح الاختيارات
                 </button>
             </div>
         </div>
@@ -877,7 +878,7 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
 </section>
 
 <section class="mb-6 md:mb-10">
-    <div class="bg-white rounded-xl shadow-lg border border-gray-100 p-4 md:p-8 min-h-[400px] relative">
+    <div class="bg-white rounded-2xl shadow-lg border border-gray-100 border-t-4 border-t-[#2A3475] p-3.5 md:p-8 min-h-[380px] relative">
         
         <div class="flex flex-col gap-4 mb-6 md:mb-8 border-b border-gray-100 pb-5">
             <div class="flex flex-wrap justify-between items-center gap-3">
@@ -914,15 +915,15 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
                     </div>
                 </div>
 
-                <div class="flex items-center gap-2 flex-wrap">
-                    <button type="button" onclick="quickFilterToday()" class="px-3 py-2 rounded-xl text-xs font-bold bg-[#2A3475]/5 text-[#2A3475] hover:bg-[#2A3475] hover:text-white border border-[#2A3475]/15 transition-all flex items-center gap-1.5">
-                        <i class="fas fa-calendar-day text-[#F3A628]"></i><span>محاضرات اليوم</span>
+                <div class="grid grid-cols-3 md:flex items-center gap-1.5 md:gap-2">
+                    <button type="button" onclick="quickFilterToday()" class="px-2 md:px-3 py-2 rounded-xl text-[11px] md:text-xs font-bold bg-[#2A3475]/5 text-[#2A3475] hover:bg-[#2A3475] hover:text-white border border-[#2A3475]/15 transition-all flex items-center justify-center gap-1">
+                        <i class="fas fa-calendar-day text-[#F3A628]"></i><span class="truncate">اليوم</span>
                     </button>
-                    <button type="button" onclick="quickFilterLiveNow()" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 transition-all flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>جارية الآن</span>
+                    <button type="button" onclick="quickFilterLiveNow()" class="px-2 md:px-3 py-2 rounded-xl text-[11px] md:text-xs font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white border border-emerald-200 transition-all flex items-center justify-center gap-1">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span><span class="truncate">جارية الآن</span>
                     </button>
-                    <button type="button" onclick="quickFilterNextPeriod()" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 hover:bg-[#F3A628] hover:text-[#2A3475] border border-amber-200 transition-all flex items-center gap-1.5">
-                        <i class="fas fa-forward"></i><span>الفترة القادمة</span>
+                    <button type="button" onclick="quickFilterNextPeriod()" class="px-2 md:px-3 py-2 rounded-xl text-[11px] md:text-xs font-bold bg-amber-50 text-amber-800 hover:bg-[#F3A628] hover:text-[#2A3475] border border-amber-200 transition-all flex items-center justify-center gap-1">
+                        <i class="fas fa-forward text-[10px]"></i><span class="truncate">القادمة</span>
                     </button>
                 </div>
             </div>
@@ -947,8 +948,7 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
 </section>
 
 <section id="live-rooms-radar" class="mt-auto">
-    <div class="bg-white rounded-xl shadow-lg border border-gray-100 relative overflow-hidden">
-        <div class="absolute top-0 right-0 w-1.5 h-full bg-[#F3A628]"></div>
+    <div class="bg-white rounded-2xl shadow-lg border border-gray-100 border-t-4 border-t-[#F3A628] relative overflow-hidden">
 
         <div class="p-4 md:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-gray-100 pb-3">
@@ -1687,7 +1687,7 @@ h1, h2, h3, h4, h5, h6, input, select, button, textarea {
 </div>
 
 <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/pages/schedules-1.js?v=20261215-schedules-v3"></script>
+<script src="/assets/pages/schedules-1.js?v=20261215-schedules-v4"></script>
 <script src="/assets/registration-validation.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/admin-member-registration.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/lecture-room-swaps.js?v=20261028-r7.3.3.8-wa-ui"></script>

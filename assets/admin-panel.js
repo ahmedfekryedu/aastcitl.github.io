@@ -1,3 +1,31 @@
+
+window.citlAskCancellationReason = window.citlAskCancellationReason || function(title, placeholder, confirmLabel) {
+  return new Promise(resolve => {
+    const d = document.createElement('dialog');
+    d.className = 'wa-dialog';
+    d.style.cssText = 'border:1px solid #e2e8f0;border-radius:16px;padding:20px;max-width:440px;width:92%;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;box-shadow:0 20px 50px rgba(15,23,42,.22);';
+    d.innerHTML = '<form method="dialog" style="display:grid;gap:12px"><h3 style="margin:0;font-size:16px;font-weight:800;color:#2a3475"></h3><textarea rows="3" required minlength="3" maxlength="500" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;resize:vertical"></textarea><p data-err style="margin:0;font-size:12px;color:#b91c1c;display:none"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-cancel style="padding:8px 16px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font:inherit;font-weight:700;cursor:pointer">تراجع</button><button type="submit" style="padding:8px 16px;border-radius:9px;border:1px solid #b91c1c;background:#b91c1c;color:#fff;font:inherit;font-weight:700;cursor:pointer"></button></div></form>';
+    d.querySelector('h3').textContent = title || 'سبب الإلغاء أو الحذف';
+    const ta = d.querySelector('textarea');
+    ta.placeholder = placeholder || 'اكتب سبب الإلغاء أو الحذف (سيصل في إشعار واتساب)...';
+    d.querySelector('[type="submit"]').textContent = confirmLabel || 'تأكيد';
+    const err = d.querySelector('[data-err]');
+    let settled = false;
+    const finish = val => { if (settled) return; settled = true; d.close(); d.remove(); resolve(val); };
+    d.querySelector('[data-cancel]').onclick = () => finish(null);
+    d.oncancel = () => finish(null);
+    d.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      const v = ta.value.trim();
+      if (v.length < 3) { err.textContent = 'يرجى كتابة سبب واضح لا يقل عن 3 أحرف.'; err.style.display = 'block'; return; }
+      finish(v);
+    };
+    document.body.appendChild(d);
+    d.showModal();
+    ta.focus();
+  });
+};
+
 // Display-only time status; approval and pending-request state remain unchanged.
 window.CITLMeetingEnded=function(meeting,now=new Date()){
  if(meeting?.status!=='confirmed')return false;
@@ -1778,13 +1806,13 @@ window.deleteMeetingFromAdmin = async function(id) {
             if(!id) return;
 
             // ✅ استخدام النافذة الاحترافية بدلاً من confirm العادية
-            const isConfirmed = await showConfirmDialog('هل أنت متأكد تماماً من حذف هذا الحجز نهائياً من السجلات؟');
-            
-            if(!isConfirmed) return;
+            const cancelReason = await window.citlAskCancellationReason('حذف الحجز نهائياً', 'اكتب سبب حذف الحجز (سيظهر في إشعار واتساب)...', 'تأكيد الحذف');
+            if(!cancelReason) return;
 
             document.body.style.cursor = 'wait';
 
             try {
+                await supabase.from('meetings').update({ cancellation_reason: cancelReason }).eq('id', id);
                 const { error } = await supabase.from('meetings').delete().eq('id', id);
                 
                 if(error) throw error;
@@ -1957,11 +1985,12 @@ window.approveMeeting = async function(id) {
 window.confirmDeleteRequest = async function(id) {
  let meetings = window.CITLAdminMeetings || [];
 
-    if(!await showConfirmDialog('اعتماد إلغاء الحجز مع الاحتفاظ به في السجل؟')) return;
+    const cancelReason = await window.citlAskCancellationReason('اعتماد إلغاء الحجز', 'اكتب سبب إلغاء الحجز (سيظهر في إشعار واتساب)...', 'تأكيد الإلغاء');
+    if(!cancelReason) return;
     
     document.body.style.cursor = 'wait';
     try {
-        const { error } = await supabase.from('meetings').update({status:'cancelled',pending_changes:null}).eq('id', id);
+        const { error } = await supabase.from('meetings').update({status:'cancelled',pending_changes:null,cancellation_reason:cancelReason}).eq('id', id);
         if(error) throw error;
 
         await loadMeetings();

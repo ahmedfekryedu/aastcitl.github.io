@@ -1,4 +1,32 @@
 
+window.citlAskCancellationReason = window.citlAskCancellationReason || function(title, placeholder, confirmLabel) {
+  return new Promise(resolve => {
+    const d = document.createElement('dialog');
+    d.className = 'wa-dialog';
+    d.style.cssText = 'border:1px solid #e2e8f0;border-radius:16px;padding:20px;max-width:440px;width:92%;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;box-shadow:0 20px 50px rgba(15,23,42,.22);';
+    d.innerHTML = '<form method="dialog" style="display:grid;gap:12px"><h3 style="margin:0;font-size:16px;font-weight:800;color:#2a3475"></h3><textarea rows="3" required minlength="3" maxlength="500" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;resize:vertical"></textarea><p data-err style="margin:0;font-size:12px;color:#b91c1c;display:none"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-cancel style="padding:8px 16px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font:inherit;font-weight:700;cursor:pointer">تراجع</button><button type="submit" style="padding:8px 16px;border-radius:9px;border:1px solid #b91c1c;background:#b91c1c;color:#fff;font:inherit;font-weight:700;cursor:pointer"></button></div></form>';
+    d.querySelector('h3').textContent = title || 'سبب الإلغاء أو الحذف';
+    const ta = d.querySelector('textarea');
+    ta.placeholder = placeholder || 'اكتب سبب الإلغاء أو الحذف (سيصل في إشعار واتساب)...';
+    d.querySelector('[type="submit"]').textContent = confirmLabel || 'تأكيد';
+    const err = d.querySelector('[data-err]');
+    let settled = false;
+    const finish = val => { if (settled) return; settled = true; d.close(); d.remove(); resolve(val); };
+    d.querySelector('[data-cancel]').onclick = () => finish(null);
+    d.oncancel = () => finish(null);
+    d.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      const v = ta.value.trim();
+      if (v.length < 3) { err.textContent = 'يرجى كتابة سبب واضح لا يقل عن 3 أحرف.'; err.style.display = 'block'; return; }
+      finish(v);
+    };
+    document.body.appendChild(d);
+    d.showModal();
+    ta.focus();
+  });
+};
+
+
 
 // 1. أولاً: بنعرف الوظيفة نفسها (إيه اللي هيحصل لما ندوس خروج)
 window.logout = async function() {
@@ -1440,13 +1468,14 @@ async function deleteMeeting() {
 
     // --- الحالة الأولى: المدير (حذف نهائي) ---
     if (isManager) {
-        const isConfirmed = await showConfirmDialog('بصفتك مديراً، سيتم الحذف نهائياً. هل أنت متأكد؟');
-        if (!isConfirmed) return;
+        const cancelReason = await window.citlAskCancellationReason('حذف الحجز نهائياً', 'اكتب سبب حذف الحجز (سيظهر في إشعار واتساب)...', 'تأكيد الحذف');
+        if (!cancelReason) return;
 
         // 🔥 تشغيل اللودر
         showLoader('جاري حذف الحجز نهائياً...');
 
         try {
+            await supabase.from('meetings').update({ cancellation_reason: cancelReason }).eq('id', selectedMeeting.id);
             const { error } = await supabase.from('meetings').delete().eq('id', selectedMeeting.id);
             if (error) throw error;
             
@@ -1463,8 +1492,8 @@ async function deleteMeeting() {
     
     } else {
         // --- الحالة الثانية: مستخدم عادي (إرسال طلب إلغاء) ---
-        const isConfirmed = await showConfirmDialog('هل تريد إرسال "طلب إلغاء" لهذا الحجز للمدير؟\nلن يتم الحذف حتى يوافق المدير.');
-        if (!isConfirmed) return;
+        const cancelReason = await window.citlAskCancellationReason('طلب إلغاء الحجز', 'اكتب سبب طلب الإلغاء (سيظهر في إشعار واتساب)...', 'إرسال طلب الإلغاء');
+        if (!cancelReason) return;
 
         // 🔥 تشغيل اللودر
         showLoader('جاري إرسال طلب الإلغاء...');
@@ -1473,7 +1502,7 @@ async function deleteMeeting() {
             // تحديث الحالة إلى "طلب إلغاء"
             const { error } = await supabase
                 .from('meetings')
-                .update({ status: 'cancellation_requested' })
+                .update({ status: 'cancellation_requested', cancellation_reason: cancelReason })
                 .eq('id', selectedMeeting.id);
 
             if (error) throw error;

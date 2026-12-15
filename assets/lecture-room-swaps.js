@@ -1,3 +1,31 @@
+
+window.citlAskCancellationReason = window.citlAskCancellationReason || function(title, placeholder, confirmLabel) {
+  return new Promise(resolve => {
+    const d = document.createElement('dialog');
+    d.className = 'wa-dialog';
+    d.style.cssText = 'border:1px solid #e2e8f0;border-radius:16px;padding:20px;max-width:440px;width:92%;font-family:Cairo,Tahoma,Arial,sans-serif;direction:rtl;box-shadow:0 20px 50px rgba(15,23,42,.22);';
+    d.innerHTML = '<form method="dialog" style="display:grid;gap:12px"><h3 style="margin:0;font-size:16px;font-weight:800;color:#2a3475"></h3><textarea rows="3" required minlength="3" maxlength="500" style="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;resize:vertical"></textarea><p data-err style="margin:0;font-size:12px;color:#b91c1c;display:none"></p><div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" data-cancel style="padding:8px 16px;border-radius:9px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font:inherit;font-weight:700;cursor:pointer">تراجع</button><button type="submit" style="padding:8px 16px;border-radius:9px;border:1px solid #b91c1c;background:#b91c1c;color:#fff;font:inherit;font-weight:700;cursor:pointer"></button></div></form>';
+    d.querySelector('h3').textContent = title || 'سبب الإلغاء أو الحذف';
+    const ta = d.querySelector('textarea');
+    ta.placeholder = placeholder || 'اكتب سبب الإلغاء أو الحذف (سيصل في إشعار واتساب)...';
+    d.querySelector('[type="submit"]').textContent = confirmLabel || 'تأكيد';
+    const err = d.querySelector('[data-err]');
+    let settled = false;
+    const finish = val => { if (settled) return; settled = true; d.close(); d.remove(); resolve(val); };
+    d.querySelector('[data-cancel]').onclick = () => finish(null);
+    d.oncancel = () => finish(null);
+    d.querySelector('form').onsubmit = e => {
+      e.preventDefault();
+      const v = ta.value.trim();
+      if (v.length < 3) { err.textContent = 'يرجى كتابة سبب واضح لا يقل عن 3 أحرف.'; err.style.display = 'block'; return; }
+      finish(v);
+    };
+    document.body.appendChild(d);
+    d.showModal();
+    ta.focus();
+  });
+};
+
 (function(root){
  'use strict';
  const E=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,7 +39,7 @@
  async function open(id){
   const d=dialog('طلب تبادل القاعات'),body=d.querySelector('[data-body]');body.textContent='جاري تحميل الطلب…';let busy=false;
   async function load(){const r=await rpc('get',{id});if(!d.isConnected)return;body.innerHTML=summary(r)+'<p class="citl-ac-muted">القبول يطبق تغيير القاعتين معًا بعد إعادة فحص التعارض. مراجعة رئيس القسم تظل مستقلة.</p><div class="citl-ac-buttons">'+(r.can_respond?'<button type="button" class="citl-ac-button" data-command="accept">قبول وتنفيذ التبادل</button><button type="button" class="citl-ac-button danger" data-command="reject">رفض الطلب</button>':'')+(r.can_cancel?'<button type="button" class="citl-ac-button secondary" data-command="cancel">سحب الطلب</button>':'')+(r.can_reverse?'<button type="button" class="citl-ac-button danger" data-command="reverse">التراجع عن التبادل للطرفين</button>':'')+'</div><p role="status"></p>';
-   body.querySelectorAll('[data-command]').forEach(b=>b.onclick=async()=>{if(busy)return;const command=b.dataset.command;if(b.dataset.confirmed!=='yes'){body.querySelectorAll('[data-command]').forEach(x=>{if(x.dataset.original)x.textContent=x.dataset.original;delete x.dataset.confirmed;});b.dataset.original=b.textContent;b.dataset.confirmed='yes';b.textContent='تأكيد: '+b.dataset.original;body.querySelector('[role=status]').textContent='راجع تفاصيل الطرفين ثم اضغط تأكيد لتنفيذ القرار.';return;}busy=true;body.querySelectorAll('button').forEach(x=>x.disabled=true);body.querySelector('[role=status]').textContent='جاري التحقق وحفظ القرار…';root.showLoader?.('جاري تنفيذ طلب التبادل');try{await rpc(command,{id});changed();await load();}catch(e){body.querySelector('[role=status]').textContent=e.message+' — حدّث الطلب قبل إعادة المحاولة.';const retry=document.createElement('button');retry.type='button';retry.className='citl-ac-button secondary';retry.textContent='تحديث الطلب';retry.onclick=()=>load().catch(e=>{body.querySelector('[role=status]').textContent=e.message;});body.append(retry);}finally{busy=false;root.hideLoader?.();body.querySelectorAll('button').forEach(x=>x.disabled=false);}});
+   body.querySelectorAll('[data-command]').forEach(b=>b.onclick=async()=>{if(busy)return;const command=b.dataset.command;if(b.dataset.confirmed!=='yes'){body.querySelectorAll('[data-command]').forEach(x=>{if(x.dataset.original)x.textContent=x.dataset.original;delete x.dataset.confirmed;});b.dataset.original=b.textContent;b.dataset.confirmed='yes';b.textContent='تأكيد: '+b.dataset.original;body.querySelector('[role=status]').textContent='راجع تفاصيل الطرفين ثم اضغط تأكيد لتنفيذ القرار.';return;}busy=true;body.querySelectorAll('button').forEach(x=>x.disabled=true);body.querySelector('[role=status]').textContent='جاري التحقق وحفظ القرار…';root.showLoader?.('جاري تنفيذ طلب التبادل');try{let payload={id};if(['cancel','reverse','reject'].includes(command)){const why=await root.citlAskCancellationReason(command==='reverse'?'التراجع عن التبادل':'سبب القرار','اكتب سبب القرار (سيظهر في إشعار واتساب)...','تأكيد');if(!why){busy=false;body.querySelectorAll('button').forEach(x=>x.disabled=false);body.querySelector('[role=status]').textContent='تم التراجع عن التنفيذ';root.hideLoader?.();return;}payload.reason=why;}await rpc(command,payload);changed();await load();}catch(e){body.querySelector('[role=status]').textContent=e.message+' — حدّث الطلب قبل إعادة المحاولة.';const retry=document.createElement('button');retry.type='button';retry.className='citl-ac-button secondary';retry.textContent='تحديث الطلب';retry.onclick=()=>load().catch(e=>{body.querySelector('[role=status]').textContent=e.message;});body.append(retry);}finally{busy=false;root.hideLoader?.();body.querySelectorAll('button').forEach(x=>x.disabled=false);}});
   }
   try{await load();}catch(e){body.textContent=e.message;}
  }

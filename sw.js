@@ -1,4 +1,4 @@
-const RELEASE = '20261220-presence-history-v1';
+const RELEASE = '20261220-history-compact-v1';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

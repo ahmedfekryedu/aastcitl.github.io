@@ -58,8 +58,8 @@
  root.addEventListener('citl-dashboard-ready',async()=>{
   if(started)return;started=true;
   const params=new URLSearchParams(location.search),tab=params.get('tab')||'users';
-  try{if(tab==='academic-actions')await root.CITLOversight.openWorkboard({action:params.get('action'),term:params.get('term'),pending:!params.get('swap')});
-  else if(tab==='academic-review')await root.CITLOversight.openApprovals({request:params.get('request')});
+  try{if(tab==='academic-actions'){const p=root.CITLOversight.openWorkboard({action:params.get('action'),term:params.get('term'),pending:!params.get('swap')});document.getElementById('citl-control-loading')?.remove();host.setAttribute('aria-busy','false');await p;}
+  else if(tab==='academic-review'){const p=root.CITLOversight.openApprovals({request:params.get('request')});document.getElementById('citl-control-loading')?.remove();host.setAttribute('aria-busy','false');await p;}
   else await root.openAdminPanel(tab);
   }finally{host.setAttribute('aria-busy','false');document.getElementById('citl-control-loading')?.remove();}
   // Ordinary control-page entry stays at the top with its return navigation.

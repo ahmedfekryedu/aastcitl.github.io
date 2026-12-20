@@ -1899,33 +1899,31 @@ async function refreshUsersPresenceOnly() {
             const dot = row.querySelector('[data-name-dot]');
 
             if (badge) {
-                badge.className = `px-2 py-1 rounded-full text-[11px] font-bold ${
-                    isOnline
-                        ? 'bg-green-50 text-green-700 border border-green-100'
-                        : 'bg-gray-100 text-gray-500 border border-gray-200'
-                }`;
-                badge.textContent = isOnline ? 'Online' : 'Offline';
+                badge.className = `citl-presence-badge ${isOnline ? 'is-online' : 'is-offline'}`;
+                badge.innerHTML = `<span class="citl-presence-dot" aria-hidden="true"></span>${isOnline ? 'متصل الآن' : 'غير متصل'}`;
             }
 
             if (sub) {
+                sub.className = 'citl-presence-time';
                 sub.textContent = formatLastSeenShort(user.last_seen_at);
                 sub.title = user.last_seen_at ? new Date(user.last_seen_at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' }) + ' · توقيت القاهرة' : 'لم يُسجّل ظهور بعد';
             }
 
             if (dot) {
-                dot.className = `inline-flex w-2.5 h-2.5 rounded-full ${
-                    isOnline ? 'bg-green-500' : 'bg-gray-300'
-                }`;
+                dot.className = `citl-user-dot ${isOnline ? 'bg-emerald-500' : 'bg-slate-300'}`;
             }
         });
     } catch (err) {
         rows.forEach(row => {
             const badge = row.querySelector('[data-presence-badge]');
-            if (badge) { badge.textContent = 'غير متاح'; badge.className = 'px-2 py-1 rounded-full text-[11px] font-bold bg-gray-100 text-gray-500 border border-gray-200'; }
+            if (badge) {
+                badge.className = 'citl-presence-badge is-unknown';
+                badge.innerHTML = '<span class="citl-presence-dot" aria-hidden="true"></span>غير متاح';
+            }
             const sub = row.querySelector('[data-presence-subtext]');
-            if (sub) { sub.textContent = 'تعذر تحديث الحالة'; sub.title = ''; }
+            if (sub) { sub.className = 'citl-presence-time'; sub.textContent = 'تعذر التحديث'; sub.title = ''; }
             const dot = row.querySelector('[data-name-dot]');
-            if (dot) dot.className = 'inline-flex w-2.5 h-2.5 rounded-full bg-gray-300';
+            if (dot) dot.className = 'citl-user-dot bg-slate-300';
         });
         console.warn('Presence silent refresh failed:', err);
     }

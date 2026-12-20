@@ -422,238 +422,101 @@
   }
 }
 
-/* Compact horizontal row-cards for activity history matching academic actions */
-#admin-activity-history-tab [data-events]{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr)!important;
-  gap:8px!important;
-  align-items:stretch!important;
+/* Activity history matches academic actions (.citl-ac-table) 1:1 */
+#admin-activity-history-tab .citl-history-table td>b{
+  display:block;
+  color:#2a3475;
+  font-size:13px;
+  font-weight:800;
+  line-height:1.4;
 }
-#admin-activity-history-tab .citl-event-card{
-  display:grid!important;
-  grid-template-columns:minmax(0,1.6fr) minmax(150px,0.9fr) auto auto!important;
-  grid-template-areas:
-    "head meta badge actions"
-    "body body body actions"
-    "people details details actions"!important;
-  column-gap:14px!important;
-  row-gap:4px!important;
-  align-items:center!important;
-  margin:0!important;
-  padding:10px 14px!important;
-  background:#ffffff!important;
-  border:1px solid #dfe5f0!important;
-  border-inline-start:4px solid #cbd5e1!important;
-  border-radius:10px!important;
-  box-shadow:0 1px 3px rgba(15,23,42,.03)!important;
-  min-width:0!important;
+#admin-activity-history-tab .citl-history-table td>small{
+  display:block;
+  color:#64748b;
+  font-size:11.5px;
+  line-height:1.55;
+  margin-top:2px;
+  white-space:normal;
+  overflow-wrap:anywhere;
 }
-#admin-activity-history-tab .citl-event-card.citl-event-unread{
-  border-inline-start-color:#f3a628!important;
-  background:#fffdf7!important;
+#admin-activity-history-tab .citl-history-table tr.citl-history-unread td:first-child{
+  border-inline-start:3px solid #f3a628;
 }
-#admin-activity-history-tab .citl-event-card:hover{
-  background:#f6f9ff!important;
-  border-color:#cbd6ea!important;
-}
-#admin-activity-history-tab .citl-event-card>header{
-  grid-area:head!important;
-  display:flex!important;
-  align-items:center!important;
-  gap:8px!important;
-  padding:0!important;
-  margin:0!important;
-  background:transparent!important;
-  border:0!important;
-  min-width:0!important;
-}
-#admin-activity-history-tab .citl-event-card>header strong{
-  font-size:13px!important;
-  font-weight:800!important;
-  color:#2a3475!important;
-  line-height:1.35!important;
-  white-space:nowrap!important;
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
-  min-width:0!important;
-  flex:1!important;
-}
-#admin-activity-history-tab .citl-event-symbol{
-  flex:none!important;
-  width:22px!important;
-  height:22px!important;
-  display:grid!important;
-  place-items:center!important;
-  background:#edf1fa!important;
-  color:#2a3475!important;
-  border-radius:6px!important;
-  font-size:10px!important;
-  padding:0!important;
-}
-#admin-activity-history-tab .citl-event-unread .citl-event-symbol{
-  background:#fef3c7!important;
-  color:#b45309!important;
+#admin-activity-history-tab .citl-history-table tr.citl-history-unread{
+  background:#fffdf5!important;
 }
 #admin-activity-history-tab .citl-event-read{
-  grid-area:badge!important;
-  position:static!important;
-  justify-self:center!important;
-  font-size:10.5px!important;
-  font-weight:800!important;
-  background:#edf1fa!important;
-  color:#475569!important;
-  border-radius:999px!important;
-  padding:3px 9px!important;
-  white-space:nowrap!important;
+  display:inline-flex;
+  align-items:center;
+  padding:4px 9px;
+  border-radius:999px;
+  font-size:10.5px;
+  font-weight:800;
+  white-space:nowrap;
 }
-#admin-activity-history-tab .citl-event-unread .citl-event-read{
-  background:#fef3c7!important;
-  color:#92400e!important;
+#admin-activity-history-tab .citl-event-read.is-unread{
+  background:#fef3c7;
+  color:#92400e;
+  border:1px solid #fde68a;
 }
-#admin-activity-history-tab .citl-event-meta{
-  grid-area:meta!important;
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:flex-start!important;
-  justify-content:center!important;
-  gap:1px!important;
-  font-size:11px!important;
-  line-height:1.35!important;
-  color:#64748b!important;
-  margin:0!important;
-  min-width:0!important;
+#admin-activity-history-tab .citl-event-read.is-read{
+  background:#edf1fa;
+  color:#475569;
+  border:1px solid #dbe2ef;
 }
-#admin-activity-history-tab .citl-event-meta span{
-  max-width:100%!important;
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
-  white-space:nowrap!important;
-  font-weight:700!important;
-  color:#334155!important;
+#admin-activity-history-tab .citl-history-table details{
+  margin-top:4px;
+  font-size:11px;
 }
-#admin-activity-history-tab .citl-event-meta time{
-  font-size:10.5px!important;
-  color:#8a96ad!important;
-  white-space:nowrap!important;
+#admin-activity-history-tab .citl-history-table details p{
+  white-space:pre-wrap;
+  line-height:1.7;
+  margin:4px 0 0;
+  padding:8px 10px;
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
+  border-radius:8px;
+  color:#334155;
 }
-#admin-activity-history-tab .citl-event-card>small{
-  grid-area:people!important;
-  font-size:10.5px!important;
-  color:#64748b!important;
-  font-weight:700!important;
-  margin:0!important;
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
-  white-space:nowrap!important;
+#admin-activity-history-tab .citl-history-actions-cell .citl-ac-buttons{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:nowrap;
 }
-#admin-activity-history-tab .citl-event-card>p{
-  grid-area:body!important;
+#admin-activity-history-tab .citl-history-actions-cell button{
+  min-height:36px!important;
+  padding:0 12px!important;
   font-size:11.5px!important;
-  line-height:1.5!important;
-  color:#475569!important;
-  margin:0!important;
-  white-space:nowrap!important;
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
-}
-#admin-activity-history-tab .citl-event-card>details{
-  grid-area:details!important;
-  font-size:11px!important;
-  margin:0!important;
-}
-#admin-activity-history-tab .citl-event-card>details[open]{
-  grid-column:1 / -2!important;
-}
-#admin-activity-history-tab .citl-event-card>details p{
-  white-space:pre-wrap!important;
-  line-height:1.7!important;
-  margin:6px 0 2px!important;
-  padding:8px 10px!important;
-  background:#f8fafc!important;
-  border:1px solid #e2e8f0!important;
-  border-radius:8px!important;
-  color:#334155!important;
-}
-#admin-activity-history-tab .citl-event-card footer{
-  grid-area:actions!important;
-  display:flex!important;
-  flex-direction:row!important;
-  flex-wrap:nowrap!important;
-  align-items:center!important;
-  justify-content:flex-end!important;
-  gap:6px!important;
-  border:0!important;
-  padding:0!important;
-  margin:0!important;
-  background:none!important;
-}
-#admin-activity-history-tab .citl-event-card footer button{
-  min-height:32px!important;
-  height:32px!important;
-  padding:0 11px!important;
-  font-size:11px!important;
-  font-weight:800!important;
-  border-radius:8px!important;
   white-space:nowrap!important;
 }
-#admin-activity-history-tab .citl-event-card>header .citl-event-read{
-  display:none!important;
+#admin-activity-history-tab .citl-history-sk-row .sk{
+  display:block;
+  border-radius:6px;
+  background:linear-gradient(90deg,#e9eef5 25%,#f5f7fb 50%,#e9eef5 75%);
+  background-size:200% 100%;
+  animation:citlHistoryShimmer 1.35s ease-in-out infinite;
 }
-/* Note: badge lives inside header in DOM, position cleanly with display:contents */
-#admin-activity-history-tab .citl-event-card>header{
-  display:contents!important;
+#admin-activity-history-tab .citl-history-sk-row .sk-title{height:13px;width:62%;margin-bottom:6px}
+#admin-activity-history-tab .citl-history-sk-row .sk-line{height:10px;width:90%}
+#admin-activity-history-tab .citl-history-sk-row .sk-meta-1{height:11px;width:72%;margin-bottom:6px}
+#admin-activity-history-tab .citl-history-sk-row .sk-meta-2{height:9px;width:48%}
+#admin-activity-history-tab .citl-history-sk-row .sk-pill{height:22px;width:72px;border-radius:999px}
+#admin-activity-history-tab .citl-history-sk-row .sk-date{height:11px;width:110px}
+#admin-activity-history-tab .citl-history-sk-row .sk-btn{height:34px;width:112px;border-radius:8px}
+@keyframes citlHistoryShimmer{
+  0%{background-position:200% 0}
+  100%{background-position:-200% 0}
 }
-#admin-activity-history-tab .citl-event-card{
-  grid-template-columns:24px minmax(0,1.5fr) minmax(150px,0.9fr) auto auto!important;
-  grid-template-areas:
-    "sym title meta badge actions"
-    "sym body body body actions"
-    "sym people details details actions"!important;
-}
-#admin-activity-history-tab .citl-event-symbol{grid-area:sym!important;align-self:start!important;margin-top:1px!important}
-#admin-activity-history-tab .citl-event-card>header>strong{
-  grid-area:title!important;
-  font-size:13px!important;
-  font-weight:800!important;
-  color:#2a3475!important;
-  line-height:1.35!important;
-  white-space:nowrap!important;
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
-  min-width:0!important;
-}
-#admin-activity-history-tab .citl-event-card>header>.citl-event-read{
-  display:inline-flex!important;
-  grid-area:badge!important;
-}
-@media(max-width:850px){
-  #admin-activity-history-tab .citl-event-card{
-    grid-template-columns:22px minmax(0,1fr) auto!important;
-    grid-template-areas:
-      "sym title badge"
-      "sym meta meta"
-      "sym body body"
-      "sym people people"
-      "details details details"
-      "actions actions actions"!important;
-    padding:11px 12px!important;
-  }
-  #admin-activity-history-tab .citl-event-card>p{
-    white-space:normal!important;
-    display:-webkit-box!important;
-    -webkit-line-clamp:2!important;
-    -webkit-box-orient:vertical!important;
-  }
-  #admin-activity-history-tab .citl-event-card footer{
-    border-top:1px dashed #e2e8f0!important;
-    padding-top:8px!important;
-    margin-top:4px!important;
-    width:100%!important;
-    justify-content:stretch!important;
-  }
-  #admin-activity-history-tab .citl-event-card footer button{
-    flex:1 1 0!important;
-    min-height:36px!important;
-    height:36px!important;
-  }
+@media(max-width:700px){
+  #admin-activity-history-tab .citl-ac-table-wrap{overflow:visible}
+  #admin-activity-history-tab .citl-ac-table,#admin-activity-history-tab .citl-ac-table tbody{display:block;width:100%;min-width:0!important}
+  #admin-activity-history-tab .citl-ac-table thead{display:none}
+  #admin-activity-history-tab .citl-ac-table tr{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid #dfe3ee;border-radius:12px;padding:10px;margin:0 0 10px;background:#fff}
+  #admin-activity-history-tab .citl-ac-table td{display:block;min-width:0!important;width:auto!important;border:0;padding:5px 0;white-space:normal;overflow-wrap:anywhere}
+  #admin-activity-history-tab .citl-ac-table tr:nth-child(even){background:#f7f8fc}
+  #admin-activity-history-tab .citl-history-table tr.citl-history-unread td:first-child{border-inline-start:0}
+  #admin-activity-history-tab .citl-history-table tr.citl-history-unread{border-inline-start:4px solid #f3a628}
+  #admin-activity-history-tab .citl-history-actions-cell .citl-ac-buttons{width:100%}
+  #admin-activity-history-tab .citl-history-actions-cell button{flex:1;min-height:42px!important}
 }

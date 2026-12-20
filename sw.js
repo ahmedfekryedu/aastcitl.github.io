@@ -1,4 +1,4 @@
-const RELEASE = '20261220-wa-v2-booking-dedup';
+const RELEASE = '20261220-users-ui-v1';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

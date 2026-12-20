@@ -231,230 +231,232 @@ function filterAdminMeetings(type) {
         }
 
 let citlUsersRequest=0;
-async function updateAdminUsersList() {
-    const request=++citlUsersRequest;
-    if(!window.CITLPermissions.can(currentUser,'can_manage_users'))return;
-    window.CITLFacultyAdmin?.load();
-    if (typeof updateSidebarProfile === 'function') updateSidebarProfile();
+let citlUsersCache={users:[],headIds:new Set(),headCountKnown:true,ready:false};
+window._citlUsersCacheReady=false;
 
-    const activeUsersList = document.getElementById('active-users-list');
-    const countBadge = document.getElementById('users-count-badge');
-    const filterDept = document.getElementById('filter-users-dept') ? document.getElementById('filter-users-dept').value : '';
-    let searchBox = document.getElementById('citl-users-search');
-    if (activeUsersList && !searchBox) {
-        searchBox = document.createElement('input');
-        searchBox.id = 'citl-users-search';
-        searchBox.type = 'search';
-        searchBox.placeholder = 'ابحث بالاسم أو البريد أو القسم';
-        searchBox.setAttribute('aria-label', 'بحث في المستخدمين بالاسم أو البريد أو القسم');
-        searchBox.className = 'w-full mb-3 px-4 py-2 rounded-xl border border-gray-200 bg-white text-[#2A3475] font-bold text-sm focus:border-[#F3A628] outline-none';
-        activeUsersList.closest('table')?.before(searchBox);
+function bindAdminUsersControls(){
+    const searchBox=document.getElementById('citl-users-search');
+    if(searchBox&&!searchBox.dataset.citlBound){
+        searchBox.dataset.citlBound='1';
         let timer;
-        searchBox.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(updateAdminUsersList, 280); });
-    }
-    let sortBox=document.getElementById('citl-users-sort');
-    if(searchBox&&!sortBox){sortBox=document.createElement('select');sortBox.id='citl-users-sort';sortBox.setAttribute('aria-label','ترتيب المستخدمين');sortBox.className=searchBox.className;sortBox.innerHTML='<option value="recent">آخر ظهور أولًا</option><option value="newest">الأحدث تسجيلًا</option><option value="oldest">الأقدم تسجيلًا</option><option value="name">الاسم</option>';searchBox.after(sortBox);sortBox.addEventListener('change',updateAdminUsersList);}
-    const searchText = searchBox?.value.trim().toLocaleLowerCase('ar') || '';
-    const deptStats = document.getElementById('department-stats');
-
-    if (activeUsersList) {
-        if (activeUsersList && !activeUsersList.querySelector('tr[data-user-id]')) {
-    activeUsersList.innerHTML = window.CITLLoading.table(6);
-}
-    }
-
-    try {
-        let { data: users, error } = await supabase
-            .from('profiles')
-            .select('*')
-            .order('created_at', { ascending: false });
-
-        if (error) throw error;
-
-        let presence = new Map();
-        try { presence = new Map((await window.presenceTracker.users()).map(item => [item.id, item])); }
-        catch (error) { console.warn('Users presence unavailable:', error.message); }
-        users = (users || []).map(user => ({ ...user,
-            last_seen_at: presence.get(user.id)?.last_seen_at || null,
-            presence_status: presence.get(user.id)?.presence_status || 'unknown'
-        })).filter(u => !window.CITLAuth.facultyPending(u));
-        let headIds = new Set(), headCountKnown = true;
-        try { const heads = await window.CITLRequests.rpc(window.sb,'citl_department_permission_holders',{});if(!Array.isArray(heads))throw Error('يلزم تحديث033');headIds=new Set(heads.map(h=>h.profile_id)); }
-        catch (_) { headCountKnown=false; }
-        if(request!==citlUsersRequest)return;
-        const order=sortBox?.value||'recent',timestamp=x=>Number.isFinite(Date.parse(x))?Date.parse(x):0;
-        users.sort((a,b)=>order==='name'?String(a.full_name||'').localeCompare(String(b.full_name||''),'ar'):order==='oldest'?timestamp(a.created_at)-timestamp(b.created_at):order==='newest'?timestamp(b.created_at)-timestamp(a.created_at):timestamp(b.last_seen_at)-timestamp(a.last_seen_at));
-        const totalAdmins = users.filter(u => window.CITLPermissions.full(u)).length;
-        const totalDelegated = users.filter(u => !window.CITLPermissions.full(u) && (window.CITLPermissions.any(u) || headIds.has(u.id))).length;
-        const totalNormal = users.length - totalAdmins - totalDelegated;
-        if (document.getElementById('stats-total-delegated')) document.getElementById('stats-total-delegated').textContent = headCountKnown ? totalDelegated : '—';
-        if(document.getElementById('stats-total-delegated'))document.getElementById('stats-total-delegated').title=headCountKnown?'يشمل رؤساء الجهات ذوي المهام المفعلة، دون المدير الكامل':'تعذر قراءة تعيينات الجهات؛ تأكد من تنفيذ SQL033 ثم حدّث القائمة';
-
-        if (document.getElementById('stats-total-users')) document.getElementById('stats-total-users').textContent = users.length;
-        if (document.getElementById('stats-total-admins')) document.getElementById('stats-total-admins').textContent = totalAdmins;
-        if (document.getElementById('stats-total-normal')) document.getElementById('stats-total-normal').textContent = headCountKnown ? totalNormal : '—';
-
-        if (filterDept) users = users.filter(u => u.department === filterDept);
-        if (searchText) users = users.filter(u => {
-            const dept = typeof departments !== 'undefined' ? departments[u.department]?.name : '';
-            return [u.full_name, u.email, u.department, dept, u.position].some(value => String(value || '').toLocaleLowerCase('ar').includes(searchText));
+        searchBox.addEventListener('input',()=>{
+            clearTimeout(timer);
+            timer=setTimeout(()=>{ if(citlUsersCache.ready)renderAdminUsersList(); },90);
         });
+    }
+    const sortBox=document.getElementById('citl-users-sort');
+    if(sortBox&&!sortBox.dataset.citlBound){
+        sortBox.dataset.citlBound='1';
+        sortBox.addEventListener('change',()=>{ if(citlUsersCache.ready)renderAdminUsersList(); });
+    }
+    const filterSelect=document.getElementById('filter-users-dept');
+    if(filterSelect&&!filterSelect.dataset.citlBound){
+        filterSelect.dataset.citlBound='1';
+        filterSelect.addEventListener('change',()=>{ if(citlUsersCache.ready)renderAdminUsersList(); });
+    }
+}
 
-        if (countBadge) countBadge.textContent = `${users.length} مستخدم`;
+function renderAdminUsersList(){
+    const activeUsersList=document.getElementById('active-users-list');
+    const countBadge=document.getElementById('users-count-badge');
+    const filterDept=document.getElementById('filter-users-dept')?document.getElementById('filter-users-dept').value:'';
+    const searchBox=document.getElementById('citl-users-search');
+    const sortBox=document.getElementById('citl-users-sort');
+    const searchText=searchBox?.value.trim().toLocaleLowerCase('ar')||'';
+    const deptStats=document.getElementById('department-stats');
+    const {headIds,headCountKnown}=citlUsersCache;
+    let users=[...citlUsersCache.users];
 
-        if (activeUsersList) {
-            activeUsersList.innerHTML = '';
+    const order=sortBox?.value||'recent',timestamp=x=>Number.isFinite(Date.parse(x))?Date.parse(x):0;
+    users.sort((a,b)=>order==='name'?String(a.full_name||'').localeCompare(String(b.full_name||''),'ar'):order==='oldest'?timestamp(a.created_at)-timestamp(b.created_at):order==='newest'?timestamp(b.created_at)-timestamp(a.created_at):timestamp(b.last_seen_at)-timestamp(a.last_seen_at));
 
-            if (users.length === 0) {
-                activeUsersList.innerHTML = '<tr><td colspan="6" class="text-center py-8 text-gray-400">لا توجد نتائج</td></tr>';
-            } else {
-                users.forEach(user => {
-                    const isFounderRow = user.email?.trim().toLowerCase() === 'fekrythug@gmail.com';
-                    const isMe = currentUser && user.id === currentUser.id;
+    const totalAdmins=users.filter(u=>window.CITLPermissions.full(u)).length;
+    const totalDelegated=users.filter(u=>!window.CITLPermissions.full(u)&&(window.CITLPermissions.any(u)||headIds.has(u.id))).length;
+    const totalNormal=users.length-totalAdmins-totalDelegated;
+    if(document.getElementById('stats-total-delegated'))document.getElementById('stats-total-delegated').textContent=headCountKnown?totalDelegated:'—';
+    if(document.getElementById('stats-total-delegated'))document.getElementById('stats-total-delegated').title=headCountKnown?'يشمل رؤساء الجهات ذوي المهام المفعلة، دون المدير الكامل':'تعذر قراءة تعيينات الجهات؛ تأكد من تنفيذ SQL033 ثم حدّث القائمة';
+    if(document.getElementById('stats-total-users'))document.getElementById('stats-total-users').textContent=users.length;
+    if(document.getElementById('stats-total-admins'))document.getElementById('stats-total-admins').textContent=totalAdmins;
+    if(document.getElementById('stats-total-normal'))document.getElementById('stats-total-normal').textContent=headCountKnown?totalNormal:'—';
 
-                    let deptName = user.department;
-                    if (typeof departments !== 'undefined' && departments[user.department]) {
-                        deptName = departments[user.department].name;
-                    }
+    if(filterDept)users=users.filter(u=>u.department===filterDept);
+    if(searchText)users=users.filter(u=>{
+        const dept=typeof departments!=='undefined'?departments[u.department]?.name:'';
+        return [u.full_name,u.email,u.department,dept,u.position,u.mobile].some(value=>String(value||'').toLocaleLowerCase('ar').includes(searchText));
+    });
 
-                    const position = user.position || '---';
+    if(countBadge)countBadge.textContent=`${users.length} من ${citlUsersCache.users.length} مستخدم`;
 
-                    const mobileDisplay = user.mobile
-                        ? `<div class="text-[10px] text-[#2A3475] font-bold font-sans mt-0.5 flex items-center gap-1" title="${escapeDirectoryText(user.mobile)}">
-                                <i class="fas fa-phone-alt text-gray-400 text-[9px]"></i> ${escapeDirectoryText(user.mobile)}
-                           </div>`
-                        : '';
+    if(activeUsersList){
+        activeUsersList.innerHTML='';
+        if(users.length===0){
+            activeUsersList.innerHTML='<tr class="citl-users-empty-row"><td colspan="6" class="text-center py-10 text-gray-400 font-bold">لا توجد نتائج مطابقة للبحث أو الفلتر</td></tr>';
+        }else{
+            users.forEach(user=>{
+                const isFounderRow=user.email?.trim().toLowerCase()==='fekrythug@gmail.com';
+                const isMe=currentUser&&user.id===currentUser.id;
+                let deptName=user.department;
+                if(typeof departments!=='undefined'&&departments[user.department]){
+                    deptName=departments[user.department].name;
+                }
+                const position=user.position||'—';
+                const roleBadge=window.CITLPermissions.full(user)
+                    ?'<span class="citl-role-badge is-admin">مدير</span>'
+                    :window.CITLPermissions.any(user)?'<span class="citl-role-badge is-delegated">صلاحيات محددة</span>'
+                    :'<span class="citl-role-badge is-user">مستخدم</span>';
 
-                    const roleBadge = window.CITLPermissions.full(user)
-                        ? '<span class="px-2 py-1 bg-red-50 text-red-700 text-[10px] font-bold rounded border border-red-100">مدير</span>'
-                        : window.CITLPermissions.any(user) ? '<span class="px-2 py-1 bg-blue-50 text-[#2A3475] text-[10px] font-bold rounded border border-gray-100">صلاحيات محددة</span>'
-                        : '<span class="px-2 py-1 bg-blue-50 text-blue-700 text-[10px] font-bold rounded border border-blue-100">مستخدم</span>';
+                const isOnline=window.presenceTracker?.isOnline(user.last_seen_at,user.presence_status);
+                const lastSeenText=user.last_seen_at
+                    ?new Date(user.last_seen_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'})
+                    :'لم يظهر بعد';
 
-                    const isOnline = window.presenceTracker?.isOnline(user.last_seen_at, user.presence_status);
-                    const presenceDot = window.presenceTracker?.dotHtml(user.last_seen_at, user.presence_status)
-                        || `<span class="inline-flex w-2.5 h-2.5 rounded-full ${isOnline ? 'bg-green-500' : 'bg-gray-300'}"></span>`;
+                const actionBtns=(()=>{
+                    const icons={edit:'M15 5l4 4M4 20l4-1L20 7a3 3 0 0 0-4-4L4 15v5Z',permissions:'M12 3l8 4v5c0 5-8 9-8 9S4 17 4 12V7l8-4Zm-4 9 3 3 5-6',preview:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',credentials:'M14 7a5 5 0 1 0 0 6l3 3 3-3-3-3-3-3ZM7 10h.01',journey:'M3 5v5h5M3 10a9 9 0 1 1 0 5M12 7v5l3 2',delete:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7'};
+                    const button=(action,label)=>`<button type="button" data-user-action="${action}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[action]}"></path></svg></button>`;
+                    const full=window.CITLPermissions.full(currentUser);
+                    let html='<div class="citl-user-actions">';
+                    if(!isFounderRow||isMe)html+=button('edit',isMe?'بياناتي':'تعديل');
+                    if(!isMe&&!isFounderRow&&full)html+=button('permissions','الصلاحيات');
+                    if(!isMe&&window.CITLAccountPreview?.allowed()&&(!window.CITLPermissions.full(user)||full))html+=button('preview','معاينة الحساب');
+                    if(full&&(!window.CITLPermissions.full(user)||isMe))html+=button('credentials','بيانات الدخول');
+                    html+=button('journey','سجل النشاط');
+                    if(!isMe&&!isFounderRow)html+=button('delete','حذف');
+                    if(isMe)html+='<span class="citl-user-self">أنت</span>';
+                    return html+'</div>';
+                })();
 
-                    const lastSeenText = user.last_seen_at
-                        ? new Date(user.last_seen_at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo' })
-                        : 'لم يظهر بعد';
+                const statusBlock=`
+                    <div class="citl-presence-cell">
+                        <span data-presence-badge class="citl-presence-badge ${isOnline?'is-online':user.presence_status==='unknown'?'is-unknown':'is-offline'}">
+                            ${user.presence_status==='unknown'?'غير متاح':isOnline?'متصل الآن':'غير متصل'}
+                        </span>
+                        <span data-presence-subtext title="${escapeDirectoryText(user.presence_status==='unknown'?'تعذر التحقق':lastSeenText+' · توقيت القاهرة')}" class="citl-presence-time">
+                            ${user.presence_status==='unknown'?'تعذر التحديث':formatLastSeenShort(user.last_seen_at)}
+                        </span>
+                    </div>
+                `;
 
-                    const actionBtns = (() => {
-                        const icons={edit:'M15 5l4 4M4 20l4-1L20 7a3 3 0 0 0-4-4L4 15v5Z',permissions:'M12 3l8 4v5c0 5-8 9-8 9S4 17 4 12V7l8-4Zm-4 9 3 3 5-6',preview:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0',credentials:'M14 7a5 5 0 1 0 0 6l3 3 3-3-3-3-3-3ZM7 10h.01',journey:'M3 5v5h5M3 10a9 9 0 1 1 0 5M12 7v5l3 2',delete:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7'};
-                        const button=(action,icon,label)=>`<button type="button" data-user-action="${action}" title="${label}" aria-label="${label}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[action]}"></path></svg></button>`;
-                        const full=window.CITLPermissions.full(currentUser);
-                        let html='<div class="citl-user-actions">';
-                        if(!isFounderRow||isMe)html+=button('edit','fa-pen',isMe?'بياناتي':'تعديل');
-                        if(!isMe&&!isFounderRow&&full)html+=button('permissions','fa-user-cog','الصلاحيات');
-                        if(!isMe&&window.CITLAccountPreview?.allowed()&&(!window.CITLPermissions.full(user)||full))html+=button('preview','fa-eye','معاينة الحساب');
-                        if(full&&(!window.CITLPermissions.full(user)||isMe))html+=button('credentials','fa-key','بيانات الدخول');
-                        html+=button('journey','fa-history','سجل النشاط');
-                        if(!isMe&&!isFounderRow)html+=button('delete','fa-trash-alt','حذف');
-                        if(isMe)html+='<span class="citl-user-self">أنت</span>';
-                        return html+'</div>';
-                    })();
+                const tr=document.createElement('tr');
+                tr.dataset.userId=user.id||'';
+                tr.className='citl-user-row border-b border-gray-50 transition-colors';
+                activeUsersList.closest('table')?.classList.add('citl-users-table');
+                if(isFounderRow){
+                    tr.className+=' bg-yellow-50/30';
+                    tr.style.borderRight='3px solid #F3A628';
+                }
 
-                    const statusBlock = `
-                        <div class="flex flex-col items-center justify-center text-center gap-1">
-                            <span data-presence-badge class="px-2 py-1 rounded-full text-[11px] font-bold ${isOnline ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-gray-100 text-gray-500 border border-gray-200'}">
-                                ${user.presence_status === 'unknown' ? 'غير متاح' : isOnline ? 'Online' : 'Offline'}
-                            </span>
-                            <span data-presence-subtext title="${escapeDirectoryText(user.presence_status === 'unknown' ? 'تعذر التحقق' : lastSeenText + ' · توقيت القاهرة')}" class="text-[10px] text-gray-400 font-bold leading-4 text-center">
-                                ${user.presence_status === 'unknown' ? 'تعذر تحديث الحالة' : formatLastSeenShort(user.last_seen_at)}
-                            </span>
-                        </div>
-                    `;
-
-                    const tr = document.createElement('tr');
-                    tr.dataset.userId = user.id || '';
-                    tr.className = 'citl-user-row border-b border-gray-50 hover:bg-gray-50 transition-colors';
-                    activeUsersList.closest('table')?.classList.add('citl-users-table');
-
-                    if (isFounderRow) {
-                        tr.className += ' bg-yellow-50/30';
-                        tr.style.borderRight = '3px solid #F3A628';
-                    }
-
-                    tr.innerHTML = `
-<td class="px-4 py-3">
+                tr.innerHTML=`
+<td class="px-4 py-3 citl-user-td-main" data-label="العضو">
     <div class="citl-user-identity">
-        <span class="citl-user-avatar" aria-hidden="true">${escapeDirectoryText((user.full_name || user.email || 'م').trim().slice(0,1))}<span data-name-dot class="citl-user-dot ${isOnline ? 'bg-green-500' : 'bg-gray-300'}"></span></span>
+        <span class="citl-user-avatar" aria-hidden="true">${escapeDirectoryText((user.full_name||user.email||'م').trim().slice(0,1))}<span data-name-dot class="citl-user-dot ${isOnline?'bg-green-500':'bg-gray-300'}"></span></span>
         <div class="citl-user-copy">
-            <div class="citl-user-name" title="${escapeDirectoryText(user.full_name || '')}">${escapeDirectoryText(user.full_name || 'مستخدم')}${isFounderRow ? ' <i class="fas fa-crown text-[#F3A628]" title="المؤسس"></i>' : ''}</div>
-            <div class="citl-user-email" dir="ltr" title="${escapeDirectoryText(user.email || '')}">${escapeDirectoryText(user.email || '')}</div>
-            ${user.mobile ? '<div class="citl-user-phone"><i class="fas fa-phone-alt" aria-hidden="true"></i> <bdi dir="ltr">'+escapeDirectoryText(user.mobile)+'</bdi></div>' : ''}
+            <div class="citl-user-name" title="${escapeDirectoryText(user.full_name||'')}">${escapeDirectoryText(user.full_name||'مستخدم')}${isFounderRow?' <i class="fas fa-crown text-[#F3A628]" title="المؤسس"></i>':''}</div>
+            <div class="citl-user-email" dir="ltr" title="${escapeDirectoryText(user.email||'')}">${escapeDirectoryText(user.email||'')}</div>
+            ${user.mobile?'<div class="citl-user-phone"><i class="fas fa-phone-alt" aria-hidden="true"></i> <bdi dir="ltr">'+escapeDirectoryText(user.mobile)+'</bdi></div>':''}
         </div>
     </div>
 </td>
-
-<td class="px-4 py-3 text-sm text-gray-700 font-medium max-w-[140px] truncate" title="${escapeDirectoryText(position)}">
-    ${escapeDirectoryText(position)}
+<td class="px-4 py-3 text-xs md:text-sm text-gray-700 font-medium citl-user-td-pos" data-label="المسمى" title="${escapeDirectoryText(position)}">
+    <span class="citl-user-truncate">${escapeDirectoryText(position)}</span>
 </td>
-
-<td class="px-4 py-3 text-sm text-gray-600 max-w-[150px]">
-    <div class="truncate" title="${escapeDirectoryText(deptName || '')}">${escapeDirectoryText(deptName || '—')}</div>
+<td class="px-4 py-3 text-xs md:text-sm text-gray-600 citl-user-td-dept" data-label="القسم" title="${escapeDirectoryText(deptName||'')}">
+    <span class="citl-user-truncate">${escapeDirectoryText(deptName||'—')}</span>
 </td>
-
-<td class="px-4 py-3 text-center align-middle">
+<td class="px-4 py-3 text-center align-middle citl-user-td-status" data-label="الحالة">
     ${statusBlock}
 </td>
-
-<td class="px-4 py-3">
+<td class="px-4 py-3 text-center align-middle citl-user-td-role" data-label="الدور">
     ${roleBadge}
 </td>
-
-<td class="px-4 py-3 text-center">
+<td class="px-4 py-3 text-center citl-user-td-actions" data-label="تحكم">
     ${actionBtns}
-</td>
-`;
+</td>`;
 
-tr.querySelectorAll('[data-user-action]').forEach(button => {
-    button.addEventListener('click', () => {
-        if(button.dataset.userAction==='preview')return window.CITLAccountPreview?.open(user);
-        if(button.dataset.userAction==='credentials')return window.CITLRegistrationCorrection?.credentials(user);
-        if(button.dataset.userAction==='journey')return window.CITLUserJourney?.open(user.id,user.full_name||user.email);
-        if (button.dataset.userAction === 'edit') return openEditUserInfo(user.id, user.full_name || '', user.department || '', user.position || '', user.mobile || '');
-        if (button.dataset.userAction === 'permissions') return openPermissionsModal(user.id, user.full_name || '', encodeURIComponent(JSON.stringify(user.permissions || {})));
-        if(button.dataset.userAction==='delete')return window.deleteUser(user.id, user.full_name || '');
-    });
-});
-activeUsersList.appendChild(tr);
-                });
-            }
-        }
-
-        window.CITLDepartmentHeads?.decorate(users);
-        if (deptStats) {
-            deptStats.innerHTML = '';
-            const deptCounts = {};
-
-            users.forEach(u => {
-                if (u.department) {
-                    const dName = departments[u.department] ? departments[u.department].name : u.department;
-                    deptCounts[dName] = (deptCounts[dName] || 0) + 1;
-                }
-            });
-
-            if (Object.keys(deptCounts).length === 0) {
-                deptStats.innerHTML = '<div class="col-span-full text-center text-gray-400 py-4 text-xs">لا توجد بيانات نشطة</div>';
-            } else {
-                Object.entries(deptCounts)
-                    .sort((a, b) => b[1] - a[1])
-                    .forEach(([dName, count]) => {
-                        deptStats.innerHTML += `
-                            <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-100">
-                                <span class="text-gray-700 font-bold text-xs truncate ml-2">${escapeDirectoryText(dName)}</span>
-                                <span class="bg-[#2A3475] text-white px-2 py-0.5 rounded text-xs font-bold">${count}</span>
-                            </div>
-                        `;
+                tr.querySelectorAll('[data-user-action]').forEach(button=>{
+                    button.addEventListener('click',()=>{
+                        if(button.dataset.userAction==='preview')return window.CITLAccountPreview?.open(user);
+                        if(button.dataset.userAction==='credentials')return window.CITLRegistrationCorrection?.credentials(user);
+                        if(button.dataset.userAction==='journey')return window.CITLUserJourney?.open(user.id,user.full_name||user.email);
+                        if(button.dataset.userAction==='edit')return openEditUserInfo(user.id,user.full_name||'',user.department||'',user.position||'',user.mobile||'');
+                        if(button.dataset.userAction==='permissions')return openPermissionsModal(user.id,user.full_name||'',encodeURIComponent(JSON.stringify(user.permissions||{})));
+                        if(button.dataset.userAction==='delete')return window.deleteUser(user.id,user.full_name||'');
                     });
-            }
+                });
+                activeUsersList.appendChild(tr);
+            });
         }
+    }
 
-    } catch (err) {
-        console.error(err);
-        if (activeUsersList) {
-            activeUsersList.innerHTML = '<tr><td colspan="6" class="text-center text-red-500 py-4">فشل التحميل</td></tr>';
+    window.CITLDepartmentHeads?.decorate(users);
+    if(deptStats){
+        deptStats.innerHTML='';
+        const deptCounts={};
+        users.forEach(u=>{
+            if(u.department){
+                const dName=departments[u.department]?departments[u.department].name:u.department;
+                deptCounts[dName]=(deptCounts[dName]||0)+1;
+            }
+        });
+        if(Object.keys(deptCounts).length===0){
+            deptStats.innerHTML='<div class="col-span-full text-center text-gray-400 py-4 text-xs">لا توجد بيانات نشطة</div>';
+        }else{
+            Object.entries(deptCounts).sort((a,b)=>b[1]-a[1]).forEach(([dName,count])=>{
+                deptStats.innerHTML+=`
+                    <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg border border-gray-100">
+                        <span class="text-gray-700 font-bold text-xs truncate ml-2">${escapeDirectoryText(dName)}</span>
+                        <span class="bg-[#2A3475] text-white px-2 py-0.5 rounded text-xs font-bold">${count}</span>
+                    </div>`;
+            });
         }
+    }
+}
+
+async function updateAdminUsersList(){
+    const request=++citlUsersRequest;
+    if(!window.CITLPermissions.can(currentUser,'can_manage_users'))return;
+    window.CITLFacultyAdmin?.load();
+    if(typeof updateSidebarProfile==='function')updateSidebarProfile();
+    bindAdminUsersControls();
+
+    const activeUsersList=document.getElementById('active-users-list');
+    const refreshBtn=document.getElementById('refresh-users-btn');
+    if(refreshBtn)refreshBtn.classList.add('is-loading');
+
+    if(activeUsersList&&!activeUsersList.querySelector('tr[data-user-id]')){
+        activeUsersList.innerHTML=window.CITLLoading.table(6);
+    }
+
+    try{
+        let {data:users,error}=await supabase.from('profiles').select('*').order('created_at',{ascending:false});
+        if(error)throw error;
+
+        let presence=new Map();
+        try{presence=new Map((await window.presenceTracker.users()).map(item=>[item.id,item]));}
+        catch(err){console.warn('Users presence unavailable:',err.message);}
+
+        users=(users||[]).map(user=>({...user,
+            last_seen_at:presence.get(user.id)?.last_seen_at||null,
+            presence_status:presence.get(user.id)?.presence_status||'unknown'
+        })).filter(u=>!window.CITLAuth.facultyPending(u));
+
+        let headIds=new Set(),headCountKnown=true;
+        try{
+            const heads=await window.CITLRequests.rpc(window.sb,'citl_department_permission_holders',{});
+            if(!Array.isArray(heads))throw Error('يلزم تحديث033');
+            headIds=new Set(heads.map(h=>h.profile_id));
+        }catch(_){headCountKnown=false;}
+
+        if(request!==citlUsersRequest)return;
+        citlUsersCache={users,headIds,headCountKnown,ready:true};
+        window._citlUsersCacheReady=true;
+        renderAdminUsersList();
+    }catch(err){
+        console.error(err);
+        if(activeUsersList){
+            activeUsersList.innerHTML='<tr class="citl-users-empty-row"><td colspan="6" class="text-center text-red-500 py-6 font-bold">فشل تحميل قائمة المستخدمين</td></tr>';
+        }
+    }finally{
+        if(refreshBtn)refreshBtn.classList.remove('is-loading');
     }
 }
 

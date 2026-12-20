@@ -482,3 +482,378 @@ body[data-attendance-mode="admin"] .ar8-page-heading p {
     max-width: none;
   }
 }
+
+/* === CITL Users Tab Redesign v1 === */
+#admin-users-tab .citl-users-header-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  width: auto !important;
+  flex-shrink: 0 !important;
+}
+
+#admin-users-tab .citl-users-add-btn,
+#admin-users-tab .citl-users-refresh-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  height: 40px !important;
+  padding: 0 18px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: all 0.18s ease !important;
+  flex-shrink: 0 !important;
+}
+
+#admin-users-tab .citl-users-add-btn {
+  background: var(--citl-navy) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--citl-navy) !important;
+  box-shadow: 0 4px 12px rgba(42, 52, 117, 0.22) !important;
+}
+
+#admin-users-tab .citl-users-add-btn:hover {
+  background: #1f2658 !important;
+  border-color: var(--citl-gold) !important;
+  transform: translateY(-1px);
+}
+
+#admin-users-tab .citl-users-refresh-btn {
+  background: #ffffff !important;
+  color: var(--citl-navy) !important;
+  border: 1px solid #d7dfec !important;
+}
+
+#admin-users-tab .citl-users-refresh-btn:hover {
+  background: #f5f7fb !important;
+  border-color: var(--citl-navy) !important;
+}
+
+#admin-users-tab .citl-users-refresh-btn.is-loading i {
+  animation: citlSpin 0.8s linear infinite;
+}
+
+@keyframes citlSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+#admin-users-tab .citl-users-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #f8fafd;
+  border-bottom: 1px solid #e6ecf5;
+}
+
+#admin-users-tab .citl-users-count-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--citl-navy);
+  background: #eef2fb;
+  border: 1px solid #d7e0f2;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+#admin-users-tab .citl-users-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) minmax(200px, 1fr) minmax(170px, 0.75fr);
+  gap: 10px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #edf1f7;
+  align-items: center;
+}
+
+#admin-users-tab .citl-users-search-wrap,
+#admin-users-tab .citl-users-sort-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+#admin-users-tab .citl-users-search-icon,
+#admin-users-tab .citl-users-sort-icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  color: #8a96ad;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+#admin-users-tab #citl-users-search,
+#admin-users-tab #citl-users-sort {
+  width: 100% !important;
+  height: 40px !important;
+  margin: 0 !important;
+  padding-inline-start: 34px !important;
+  padding-inline-end: 12px !important;
+  border: 1px solid #d7dfec !important;
+  border-radius: 10px !important;
+  background: #f9fbfe !important;
+  color: var(--citl-navy) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  outline: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease !important;
+}
+
+#admin-users-tab #citl-users-search:focus,
+#admin-users-tab #citl-users-sort:focus {
+  background: #ffffff !important;
+  border-color: var(--citl-gold) !important;
+  box-shadow: 0 0 0 3px rgba(243, 166, 40, 0.16) !important;
+}
+
+#admin-users-tab .citl-users-dept-dd {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+#admin-users-tab .citl-users-dept-dd .custom-dropdown-display {
+  height: 40px !important;
+  padding: 0 12px !important;
+  border: 1px solid #d7dfec !important;
+  border-radius: 10px !important;
+  background: #f9fbfe !important;
+  box-shadow: none !important;
+}
+
+#admin-users-tab .citl-users-table-wrap {
+  overflow-x: auto;
+}
+
+#admin-users-tab .citl-users-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 780px;
+}
+
+#admin-users-tab .citl-user-truncate {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#admin-users-tab .citl-presence-cell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+#admin-users-tab .citl-presence-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#admin-users-tab .citl-presence-badge.is-online {
+  background: #ecfdf3;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+
+#admin-users-tab .citl-presence-badge.is-offline {
+  background: #f3f4f6;
+  color: #4b5563;
+  border: 1px solid #e5e7eb;
+}
+
+#admin-users-tab .citl-presence-badge.is-unknown {
+  background: #fff7ed;
+  color: #b45309;
+  border: 1px solid #fed7aa;
+}
+
+#admin-users-tab .citl-presence-time {
+  font-size: 10px;
+  color: #8a96ad;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+#admin-users-tab .citl-role-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+#admin-users-tab .citl-role-badge.is-admin {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+#admin-users-tab .citl-role-badge.is-delegated {
+  background: #eef2ff;
+  color: var(--citl-navy);
+  border: 1px solid #c7d2fe;
+}
+
+#admin-users-tab .citl-role-badge.is-user {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+#admin-users-tab .citl-user-actions {
+  display: inline-flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  max-width: none !important;
+}
+
+#admin-users-tab .citl-user-actions button {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #ffffff !important;
+  color: #334155 !important;
+  transition: all 0.14s ease !important;
+}
+
+#admin-users-tab .citl-user-actions button:hover {
+  border-color: var(--citl-navy) !important;
+  color: var(--citl-navy) !important;
+  background: #eef2fb !important;
+}
+
+#admin-users-tab .citl-user-actions button[data-user-action="delete"]:hover {
+  border-color: #dc2626 !important;
+  color: #dc2626 !important;
+  background: #fef2f2 !important;
+}
+
+#admin-users-tab .citl-users-dept-details summary {
+  list-style: none;
+  padding: 14px 18px;
+}
+
+#admin-users-tab .citl-users-dept-details summary::-webkit-details-marker {
+  display: none;
+}
+
+#admin-users-tab .citl-users-dept-details[open] .citl-users-dept-chevron {
+  transform: rotate(180deg);
+}
+
+#admin-users-tab .citl-users-dept-chevron {
+  transition: transform 0.2s ease;
+}
+
+@media (max-width: 1024px) {
+  #admin-users-tab .citl-users-toolbar {
+    grid-template-columns: 1fr 1fr;
+  }
+  #admin-users-tab .citl-users-search-wrap {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  #admin-users-tab .citl-users-header-actions {
+    width: 100% !important;
+    justify-content: stretch !important;
+  }
+  #admin-users-tab .citl-users-add-btn,
+  #admin-users-tab .citl-users-refresh-btn {
+    flex: 1 1 0 !important;
+  }
+  #admin-users-tab .citl-users-toolbar {
+    grid-template-columns: 1fr;
+  }
+  #admin-users-tab .citl-users-table {
+    min-width: 0 !important;
+  }
+  #admin-users-tab .citl-users-table thead {
+    display: none;
+  }
+  #admin-users-tab .citl-users-table tbody {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    background: #f5f7fb;
+  }
+  #admin-users-tab .citl-users-table tr.citl-user-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+    padding: 12px;
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  }
+  #admin-users-tab .citl-users-table tr.citl-user-row > td {
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-start !important;
+    text-align: right !important;
+    padding: 0 !important;
+    border: 0 !important;
+    max-width: none !important;
+  }
+  #admin-users-tab .citl-users-table tr.citl-user-row > td::before {
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 800;
+    color: #8a96ad;
+    margin-bottom: 2px;
+  }
+  #admin-users-tab .citl-users-table td.citl-user-td-main,
+  #admin-users-tab .citl-users-table td.citl-user-td-actions {
+    grid-column: 1 / -1;
+  }
+  #admin-users-tab .citl-users-table td.citl-user-td-main::before,
+  #admin-users-tab .citl-users-table td.citl-user-td-actions::before {
+    display: none;
+  }
+  #admin-users-tab .citl-users-table td.citl-user-td-actions {
+    border-top: 1px dashed #e2e8f0 !important;
+    padding-top: 10px !important;
+    margin-top: 2px;
+  }
+  #admin-users-tab .citl-user-actions {
+    width: 100%;
+    justify-content: flex-start !important;
+    flex-wrap: wrap !important;
+  }
+  #admin-users-tab .citl-users-table tr.citl-users-empty-row {
+    display: block;
+    background: #ffffff;
+    border-radius: 12px;
+  }
+  #admin-users-tab .citl-users-table tr.citl-users-empty-row td::before {
+    display: none;
+  }
+}

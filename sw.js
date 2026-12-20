@@ -1,4 +1,4 @@
-const RELEASE = '20261220-users-ui-v2';
+const RELEASE = '20261220-users-ui-v3';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

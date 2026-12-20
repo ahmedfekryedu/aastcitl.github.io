@@ -647,7 +647,7 @@ body[data-attendance-mode="admin"] .ar8-page-heading p {
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  min-width: 820px;
+  min-width: 720px;
 }
 
 #admin-users-tab .citl-users-table thead th {
@@ -788,9 +788,9 @@ body[data-attendance-mode="admin"] .ar8-page-heading p {
 
 #admin-users-tab .citl-user-meta {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }
 
 #admin-users-tab .citl-user-email {
@@ -798,7 +798,7 @@ body[data-attendance-mode="admin"] .ar8-page-heading p {
   font-weight: 600;
   color: #64748b;
   font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
-  max-width: 240px;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -824,17 +824,16 @@ body[data-attendance-mode="admin"] .ar8-page-heading p {
 }
 
 #admin-users-tab .citl-pos-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 8px;
-  font-size: 11.5px;
+  display: block;
+  font-size: 12px;
   font-weight: 700;
   color: #334155;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  line-height: 1.3;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  line-height: 1.5;
   white-space: normal;
+  word-break: break-word;
 }
 
 #admin-users-tab .citl-pos-pill.is-empty {
@@ -955,27 +954,28 @@ body[data-attendance-mode="admin"] .ar8-page-heading p {
 }
 
 #admin-users-tab .citl-user-actions {
-  display: inline-flex !important;
-  flex-wrap: nowrap !important;
+  display: inline-grid !important;
+  grid-template-columns: repeat(3, 28px) !important;
   align-items: center !important;
+  justify-items: center !important;
   justify-content: center !important;
-  gap: 2px !important;
-  padding: 3px !important;
-  border-radius: 10px !important;
-  background: #f8fafc !important;
-  border: 1px solid #e6ecf5 !important;
-  max-width: none !important;
+  gap: 5px !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  max-width: 102px !important;
 }
 
 #admin-users-tab .citl-user-actions button {
-  width: 30px !important;
-  height: 30px !important;
+  width: 28px !important;
+  height: 28px !important;
   border-radius: 7px !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  border: 1px solid transparent !important;
-  background: transparent !important;
+  border: 1px solid #e2e8f0 !important;
+  background: #f8fafc !important;
   color: #475569 !important;
   transition: all 0.14s ease !important;
 }
@@ -1093,9 +1093,16 @@ body[data-attendance-mode="admin"] .ar8-page-heading p {
     margin-top: 2px;
   }
   #admin-users-tab .citl-user-actions {
+    display: flex !important;
     width: 100% !important;
-    justify-content: space-between !important;
+    max-width: none !important;
+    justify-content: flex-start !important;
     flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  #admin-users-tab .citl-user-actions button {
+    width: 34px !important;
+    height: 34px !important;
   }
   #admin-users-tab .citl-users-table tr.citl-users-empty-row {
     display: block;

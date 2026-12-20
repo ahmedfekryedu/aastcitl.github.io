@@ -1,4 +1,4 @@
-const RELEASE = '20261220-pwa-banner-v1';
+const RELEASE = '20261220-pwa-banner-v2';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

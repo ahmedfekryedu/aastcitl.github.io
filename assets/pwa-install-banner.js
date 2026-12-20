@@ -247,7 +247,6 @@
         <img class="citl-pwa-banner-logo" src="/CITL_Logo-192.png" alt="CITL" loading="eager">
         <div class="citl-pwa-banner-copy">
           <div class="citl-pwa-banner-title">ثبّت تطبيق CITL Smart System</div>
-          <div class="citl-pwa-banner-sub">${mode === 'ios' ? 'وصول سريع من شاشة الآيفون بدون فتح المتصفح' : 'وصول أسرع وتنبيهات فورية كتطبيق على جهازك'}</div>
         </div>
         <button type="button" class="citl-pwa-banner-btn" data-pwa-install>${mode === 'ios' ? 'طريقة التثبيت' : 'تثبيت'}</button>
         <button type="button" class="citl-pwa-banner-close" data-pwa-dismiss aria-label="إغلاق إشعار التثبيت">×</button>
@@ -256,9 +255,7 @@
       bannerEl.querySelector('[data-pwa-dismiss]').addEventListener('click', () => dismiss(true));
       document.body.appendChild(bannerEl);
     } else {
-      const sub = bannerEl.querySelector('.citl-pwa-banner-sub');
       const btn = bannerEl.querySelector('[data-pwa-install]');
-      if (sub) sub.textContent = mode === 'ios' ? 'وصول سريع من شاشة الآيفون بدون فتح المتصفح' : 'وصول أسرع وتنبيهات فورية كتطبيق على جهازك';
       if (btn) btn.textContent = mode === 'ios' ? 'طريقة التثبيت' : 'تثبيت';
     }
     requestAnimationFrame(() => bannerEl.classList.add('is-visible'));

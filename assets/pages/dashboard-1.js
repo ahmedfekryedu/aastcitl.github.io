@@ -1258,6 +1258,8 @@ async function handleMeetingSubmission(e) {
         Object.assign(meetingData, window.CITLBookingExtras?.values() || {});
         Object.assign(meetingData, await window.CITLAcademicBooking.check(supabase,meetingData,currentUser));
         showLoader('جاري حفظ الحجز…');
+        const serverConflict = await checkServerConflicts([meetingData], meetingId);
+        if (serverConflict) throw new Error(serverConflict);
         const conflict = checkConflicts(meetingData, meetingId);
         if (conflict) throw new Error('Conflict');
 
@@ -1404,6 +1406,67 @@ function calculateEndTime(startTime, duration) {
         console.error("Error calculating time:", e);
         return "00:00";
     }
+}
+
+async function checkServerConflicts(rows, excludeId = null) {
+    const list = (Array.isArray(rows) ? rows : [rows]).filter(Boolean);
+    if (!list.length) return null;
+    const activeRows = [];
+    const statusLabel = {
+        confirmed: 'مؤكد',
+        pending: 'بانتظار الاعتماد',
+        modification_requested: 'طلب تعديل',
+        cancellation_requested: 'طلب إلغاء',
+        deletion_requested: 'طلب حذف'
+    };
+    // 1) Check intra-batch overlaps (e.g. duplicate/overlapping weekly occurrences)
+    for (let i = 0; i < list.length; i++) {
+        const a = list[i];
+        const aStart = timeToMinutes(a.start_time || a.startTime);
+        const aEnd = timeToMinutes(a.end_time || a.endTime);
+        for (let j = i + 1; j < list.length; j++) {
+            const b = list[j];
+            if (String(a.room_id) !== String(b.room_id) || a.date !== b.date) continue;
+            const bStart = timeToMinutes(b.start_time || b.startTime);
+            const bEnd = timeToMinutes(b.end_time || b.endTime);
+            if (aStart < bEnd && aEnd > bStart) {
+                return `يوجد تكرار أو تداخل داخل نفس الطلب بتاريخ ${a.date} (${(a.start_time || a.startTime).slice(0, 5)} - ${(a.end_time || a.endTime).slice(0, 5)}).`;
+            }
+        }
+    }
+    // 2) Query Supabase directly for ALL active bookings (including lectures & pending requests)
+    const dates = [...new Set(list.map(r => r.date).filter(Boolean))];
+    const roomIds = [...new Set(list.map(r => String(r.room_id)).filter(Boolean))];
+    if (!dates.length || !roomIds.length) return null;
+    const { data, error } = await supabase
+        .from('meetings')
+        .select('id,title,date,start_time,end_time,status,room_id,booking_type')
+        .in('room_id', roomIds)
+        .in('date', dates)
+        .not('status', 'in', '(rejected,cancelled)');
+    if (error) throw new Error('تعذر التحقق من عدم تعارض الموعد مع قاعدة البيانات: ' + (error.message || 'خطأ غير معروف'));
+    (data || []).forEach(m => {
+        if (excludeId && String(m.id) === String(excludeId)) return;
+        activeRows.push(m);
+    });
+    for (const candidate of list) {
+        const newStart = timeToMinutes(candidate.start_time || candidate.startTime);
+        const newEnd = timeToMinutes(candidate.end_time || candidate.endTime);
+        const hit = activeRows.find(m => {
+            if (String(m.room_id) !== String(candidate.room_id) || m.date !== candidate.date) return false;
+            const s = timeToMinutes((m.start_time || '').slice(0, 5));
+            const e = timeToMinutes((m.end_time || '').slice(0, 5));
+            return newStart < e && newEnd > s;
+        });
+        if (hit) {
+            const st = statusLabel[hit.status] || hit.status || 'نشط';
+            const hs = (hit.start_time || '').slice(0, 5);
+            const he = (hit.end_time || '').slice(0, 5);
+            const t = hit.title ? `«${hit.title}» ` : '';
+            return `يوجد حجز قائم متعارض ${t}بتاريخ ${hit.date} من ${hs} إلى ${he} (${st}). لا يمكن تسجيل حجز مكرر أو متداخل في نفس القاعة.`;
+        }
+    }
+    return null;
 }
 
 function checkConflicts(newMeeting, excludeId = null) {

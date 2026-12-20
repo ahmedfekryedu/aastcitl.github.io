@@ -60,7 +60,13 @@
     if(result.error && result.status>=400 && result.status<500 && result.error.code!=='23505')throw new Error(result.error.message||'رفضت قاعدة البيانات الحجز؛ راجع بيانات الطلب وصلاحيات الحساب.');
     throw new Error('تعذر تأكيد الحفظ؛ راجع سجل الحجوزات قبل تغيير الطلب. أعد المحاولة بنفس البيانات لتجنب التكرار.');
    }
-   if(check.data?.length!==rows.length)throw new Error(result.error?.message||'لم تكتمل عملية الحفظ؛ راجع التعارضات');
+   if(check.data?.length!==rows.length){
+    const rawMsg=String(result.error?.message||'');
+    if(result.error?.code==='23505'||/overlap|conflict|exclusion|duplicate|23P01/i.test(rawMsg)){
+     throw new Error('القاعة محجوزة بالفعل أو يوجد طلب قائم في نفس الموعد. حدّث الصفحة واختر موعدًا آخر.');
+    }
+    throw new Error(rawMsg||'لم تكتمل عملية الحفظ؛ راجع التعارضات');
+   }
   }
   attempt=null;return values;
  }

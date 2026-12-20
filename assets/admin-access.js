@@ -5,7 +5,7 @@
  const flags=[['can_approve_registrations','اعتماد ربط أعضاء الجهة'],['can_review_academic','تنفيذ ومراجعة إجراءات أعضاء الجهة والطباعة'],['can_view_visitors','متابعة المنتدبين المختارين يدويًا']];
  const general=root.CITLPermissions.catalog;
  const skeleton=()=>'<div class="citl-admin-placeholder" role="status"><span class="citl-skeleton-line"></span><span class="citl-skeleton-line"></span></div>';
- const historySkeleton=(count=5)=>'<div class="citl-ac-table-wrap" role="status" aria-label="جاري تحميل سجل الإشعارات"><table class="citl-ac-table citl-history-table"><thead><tr><th>الإشعار / التفاصيل</th><th>القسم / الشخص</th><th>الحالة</th><th>التاريخ</th><th></th></tr></thead><tbody>'+Array.from({length:count},()=>'<tr class="citl-history-sk-row"><td><span class="sk sk-title"></span><span class="sk sk-line"></span></td><td><span class="sk sk-meta-1"></span><span class="sk sk-meta-2"></span></td><td><span class="sk sk-pill"></span></td><td><span class="sk sk-date"></span></td><td><span class="sk sk-btn"></span></td></tr>').join('')+'</tbody></table></div>';
+ const historySkeleton=()=>'<div class="citl-admin-placeholder" role="status" aria-label="جاري تحميل سجل الإشعارات"><span class="citl-skeleton-line"></span><span class="citl-skeleton-line"></span><span class="citl-skeleton-line short"></span></div>';
  async function rpc(name,args){await root.CITLAuth.session();return root.CITLRequests.rpc(root.sb,name,args);}
  function dialog(title){const d=document.createElement('dialog');d.className='citl-head-dialog citl-ac-dialog';d.dir='rtl';d.innerHTML='<header><strong>'+E(title)+'</strong><button type="button" data-close aria-label="إغلاق">×</button></header><div class="citl-ac-body">'+skeleton()+'</div>';d.querySelector('[data-close]').onclick=()=>d.close();d.onclose=()=>d.remove();d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}};document.body.append(d);d.showModal();return d;}
  async function openPermissions(id){
@@ -85,7 +85,7 @@
  async function loadHistory(append=false){
   const panel=document.getElementById('admin-activity-history-tab');if(!panel||historyBusy)return;
   const serial=++historySerial,target=append?page+1:0,rows=panel.querySelector('[data-events]'),msg=panel.querySelector('[data-status]');historyBusy=true;
-  if(!append&&!rows.querySelector('.citl-history-table tbody tr:not(.citl-history-sk-row)'))rows.innerHTML=historySkeleton();rows.setAttribute('aria-busy','true');msg.textContent='';panel.querySelector('[data-refresh]').disabled=true;panel.querySelector('[data-next]').disabled=true;
+  if(!append&&!rows.querySelector('.citl-history-table tbody tr'))rows.innerHTML=historySkeleton();rows.setAttribute('aria-busy','true');msg.textContent='';panel.querySelector('[data-refresh]').disabled=true;panel.querySelector('[data-next]').disabled=true;
   try{
    const data=await rpc('citl_notifications_view',{p_mode:'history',p_page:target});if(serial!==historySerial)return;
    const map=new Map((append?historyItems:[]).map(n=>[n.id,n]));for(const n of data.notifications||[])map.set(n.id,n);

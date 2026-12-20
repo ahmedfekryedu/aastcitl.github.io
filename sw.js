@@ -1,4 +1,4 @@
-const RELEASE = '20261220-history-table-match-v1';
+const RELEASE = '20261220-history-system-match-v1';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

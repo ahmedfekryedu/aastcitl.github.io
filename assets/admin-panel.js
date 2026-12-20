@@ -299,11 +299,12 @@ function renderAdminUsersList(){
                 if(typeof departments!=='undefined'&&departments[user.department]){
                     deptName=departments[user.department].name;
                 }
-                const position=user.position||'—';
+                const hasPos=Boolean(user.position&&String(user.position).trim());
+                const position=hasPos?String(user.position).trim():'غير محدد';
                 const roleBadge=window.CITLPermissions.full(user)
-                    ?'<span class="citl-role-badge is-admin">مدير</span>'
-                    :window.CITLPermissions.any(user)?'<span class="citl-role-badge is-delegated">صلاحيات محددة</span>'
-                    :'<span class="citl-role-badge is-user">مستخدم</span>';
+                    ?'<span class="citl-role-badge is-admin"><span class="citl-role-dot"></span>مدير</span>'
+                    :window.CITLPermissions.any(user)?'<span class="citl-role-badge is-delegated"><span class="citl-role-dot"></span>صلاحيات محددة</span>'
+                    :'<span class="citl-role-badge is-user"><span class="citl-role-dot"></span>مستخدم</span>';
 
                 const isOnline=window.presenceTracker?.isOnline(user.last_seen_at,user.presence_status);
                 const lastSeenText=user.last_seen_at
@@ -328,6 +329,7 @@ function renderAdminUsersList(){
                 const statusBlock=`
                     <div class="citl-presence-cell">
                         <span data-presence-badge class="citl-presence-badge ${isOnline?'is-online':user.presence_status==='unknown'?'is-unknown':'is-offline'}">
+                            <span class="citl-presence-dot" aria-hidden="true"></span>
                             ${user.presence_status==='unknown'?'غير متاح':isOnline?'متصل الآن':'غير متصل'}
                         </span>
                         <span data-presence-subtext title="${escapeDirectoryText(user.presence_status==='unknown'?'تعذر التحقق':lastSeenText+' · توقيت القاهرة')}" class="citl-presence-time">
@@ -341,26 +343,32 @@ function renderAdminUsersList(){
                 tr.className='citl-user-row border-b border-gray-50 transition-colors';
                 activeUsersList.closest('table')?.classList.add('citl-users-table');
                 if(isFounderRow){
-                    tr.className+=' bg-yellow-50/30';
-                    tr.style.borderRight='3px solid #F3A628';
+                    tr.className+=' is-founder';
                 }
+                const avatarTone=isFounderRow?'is-founder':window.CITLPermissions.full(user)?'is-admin':window.CITLPermissions.any(user)?'is-delegated':'is-user';
+                const initialChar=escapeDirectoryText((user.full_name||user.email||'م').trim().slice(0,1));
 
                 tr.innerHTML=`
-<td class="px-4 py-3 citl-user-td-main" data-label="العضو">
+<td class="citl-user-td-main" data-label="العضو">
     <div class="citl-user-identity">
-        <span class="citl-user-avatar" aria-hidden="true">${escapeDirectoryText((user.full_name||user.email||'م').trim().slice(0,1))}<span data-name-dot class="citl-user-dot ${isOnline?'bg-green-500':'bg-gray-300'}"></span></span>
+        <span class="citl-user-avatar ${avatarTone}" aria-hidden="true">${initialChar}<span data-name-dot class="citl-user-dot ${isOnline?'bg-emerald-500':'bg-slate-300'}"></span></span>
         <div class="citl-user-copy">
-            <div class="citl-user-name" title="${escapeDirectoryText(user.full_name||'')}">${escapeDirectoryText(user.full_name||'مستخدم')}${isFounderRow?' <i class="fas fa-crown text-[#F3A628]" title="المؤسس"></i>':''}</div>
-            <div class="citl-user-email" dir="ltr" title="${escapeDirectoryText(user.email||'')}">${escapeDirectoryText(user.email||'')}</div>
-            ${user.mobile?'<div class="citl-user-phone"><i class="fas fa-phone-alt" aria-hidden="true"></i> <bdi dir="ltr">'+escapeDirectoryText(user.mobile)+'</bdi></div>':''}
+            <div class="citl-user-name" title="${escapeDirectoryText(user.full_name||'')}">
+                <span>${escapeDirectoryText(user.full_name||'مستخدم')}</span>
+                ${isFounderRow?'<span class="citl-founder-chip" title="المؤسس"><i class="fas fa-crown" aria-hidden="true"></i> المؤسس</span>':''}
+            </div>
+            <div class="citl-user-meta">
+                <span class="citl-user-email" dir="ltr" title="${escapeDirectoryText(user.email||'')}">${escapeDirectoryText(user.email||'')}</span>
+                ${user.mobile?'<span class="citl-user-phone-pill"><i class="fas fa-phone-alt" aria-hidden="true"></i><bdi dir="ltr">'+escapeDirectoryText(user.mobile)+'</bdi></span>':''}
+            </div>
         </div>
     </div>
 </td>
-<td class="px-4 py-3 text-xs md:text-sm text-gray-700 font-medium citl-user-td-pos" data-label="المسمى" title="${escapeDirectoryText(position)}">
-    <span class="citl-user-truncate">${escapeDirectoryText(position)}</span>
+<td class="citl-user-td-pos" data-label="المسمى الوظيفي" title="${escapeDirectoryText(position)}">
+    <span class="citl-pos-pill ${hasPos?'':'is-empty'}">${escapeDirectoryText(position)}</span>
 </td>
-<td class="px-4 py-3 text-xs md:text-sm text-gray-600 citl-user-td-dept" data-label="القسم" title="${escapeDirectoryText(deptName||'')}">
-    <span class="citl-user-truncate">${escapeDirectoryText(deptName||'—')}</span>
+<td class="citl-user-td-dept" data-label="القسم / الجهة" title="${escapeDirectoryText(deptName||'')}">
+    <div class="citl-dept-text">${escapeDirectoryText(deptName||'غير محدد')}</div>
 </td>
 <td class="px-4 py-3 text-center align-middle citl-user-td-status" data-label="الحالة">
     ${statusBlock}

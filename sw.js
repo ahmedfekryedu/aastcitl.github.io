@@ -1,4 +1,4 @@
-const RELEASE = '20261221-wa-ux-p3';
+const RELEASE = '20261221-wa-ux-p3-2';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

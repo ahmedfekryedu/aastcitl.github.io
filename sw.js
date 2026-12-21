@@ -1,4 +1,4 @@
-const RELEASE = '20261221-wa-ux-p3-2';
+const RELEASE = '20261221-courses-ux-p2';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"
@@ -91,7 +91,38 @@ const ASSETS_TO_CACHE = [
   '/vendor/supabase-js-2.45.4.min.js',
   '/CITL_Logo-32.png',
   '/CITL_Logo-192.png',
-  '/CITL_Logo-512.png'
+  '/CITL_Logo-512.png',
+  '/assets/course-alignment.css',
+  '/assets/course-alignment.js',
+  '/assets/course-analytics-p4.css',
+  '/assets/course-analytics-p4.js',
+  '/assets/course-design.css',
+  '/assets/course-design.js',
+  '/assets/course-excel-export.css',
+  '/assets/course-excel-export.js',
+  '/assets/course-excel-model.js',
+  '/assets/course-excel-v2.js',
+  '/assets/course-excel-workbook.js',
+  '/assets/course-export-batches.js',
+  '/assets/course-export.js',
+  '/assets/course-form-p2.css',
+  '/assets/course-form-p3.js',
+  '/assets/course-layout-133.css',
+  '/assets/course-operations.js',
+  '/assets/course-preparation.css',
+  '/assets/course-print-p4.js',
+  '/assets/course-reference-model.js',
+  '/assets/course-review-safety.js',
+  '/assets/course-roster139.js',
+  '/assets/course-sdg-companion.css',
+  '/assets/course-sdg-companion.js',
+  '/assets/course-sdg-library.css',
+  '/assets/course-sdg-library.js',
+  '/assets/course-setup135.css',
+  '/assets/course-setup135.js',
+  '/assets/course-surface-r7.css',
+  '/assets/course-usability-132.css',
+  '/assets/course-usability-132.js',
 ];
 
 // 1. مرحلة التثبيت: تخزين الملفات الأساسية

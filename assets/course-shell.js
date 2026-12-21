@@ -38,8 +38,8 @@ root.CITLCourseDepartments={
             'assistant': { name: 'معيد (سابقاً)', priority: 4, color: 'assistant-priority' }
         };
 root.toggleMobileMenu=()=>root.CITLMobileShell?.toggle();
-root.toggleProfileInfoMenu=()=>{const d=document.createElement('dialog');d.className='cm-dialog';d.innerHTML='<header><strong>الملف الشخصي</strong><button data-close aria-label="إغلاق">×</button></header><div class="cm-body"><strong data-name></strong><span data-position></span><span data-department></span><span data-email dir="ltr"></span><a class="cm-btn secondary" href="/dashboard/?open=profile">تحديث بياناتي</a><button class="cm-btn" data-logout>تسجيل الخروج</button></div>';const p=root.currentUser;d.querySelector('[data-name]').textContent=p.full_name||p.email;d.querySelector('[data-position]').textContent=p.position||'';d.querySelector('[data-department]').textContent=root.CITLCourseDepartments[p.department]?.name||p.department||'';d.querySelector('[data-email]').textContent=p.email;d.querySelector('[data-logout]').onclick=()=>root.logout();d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]'))d.close();};d.onclose=()=>d.remove();document.body.append(d);d.showModal();};
-root.showNotification=(message)=>{const el=document.getElementById('cm-status');el.textContent=message;};
+root.toggleProfileInfoMenu=()=>{const d=document.createElement('dialog');d.className='cm-dialog';d.innerHTML='<header><strong>الملف الشخصي</strong><button data-close aria-label="إغلاق">×</button></header><div class="cm-body"><strong data-name></strong><span data-position></span><span data-department></span><span data-email dir="ltr"></span><a class="cm-btn secondary" href="/dashboard/?open=profile">تحديث بياناتي</a><button class="cm-btn" data-logout>تسجيل الخروج</button></div>';const p=root.currentUser;if(!p){root.showNotification?.('بيانات الحساب غير متاحة حاليًا.');return;}d.querySelector('[data-name]').textContent=p.full_name||p.email;d.querySelector('[data-position]').textContent=p.position||'';d.querySelector('[data-department]').textContent=root.CITLCourseDepartments[p.department]?.name||p.department||'';d.querySelector('[data-email]').textContent=p.email;d.querySelector('[data-logout]').onclick=()=>root.logout();d.onclick=e=>{if(e.target===d||e.target.closest('[data-close]'))d.close();};d.onclose=()=>d.remove();document.body.append(d);d.showModal();};
+root.showNotification=(message)=>{const el=document.getElementById('cm-status');if(el)el.textContent=message;};
 root.CITLOversight={openRegistrationNotice:item=>{
  if(!['faculty_registration','account_registered'].includes(item?.kind)||!['approved','rejected'].includes(item.payload?.status))return false;
  document.getElementById('notif-menu')?.classList.add('hidden');document.getElementById('citl-registration-decision')?.close();
@@ -53,10 +53,54 @@ root.CITLOversight={openRegistrationNotice:item=>{
  d.querySelector('[data-close]').onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal();return true;
 }};
 root.CITLAdminAccess={openHistory:()=>location.assign('/dashboard/?open=activity')};
-root.addEventListener('citl-profile-loaded',e=>{const p=e.detail||root.currentUser;document.querySelectorAll('[data-cm-personal]').forEach(el=>{el.hidden=!(p.faculty_verification_status==='approved'&&(['faculty','visiting_lecturer'].includes(p.account_type)||p.is_visiting_lecturer===true));});for(const suffix of['','-mob']){
+const cmIsPersonalFaculty=p=>Boolean(p&&p.faculty_verification_status==='approved'&&(['faculty','visiting_lecturer'].includes(p.account_type)||p.is_visiting_lecturer===true));
+const cmSyncPersonalLinks=p=>{document.querySelectorAll('[data-cm-personal]').forEach(el=>{el.hidden=!cmIsPersonalFaculty(p);});};
+root.addEventListener('citl-profile-loaded',e=>{const p=e.detail||root.currentUser;if(!p)return;cmSyncPersonalLinks(p);for(const suffix of['','-mob']){
  const name=document.getElementById('profile-name'+suffix),role=document.getElementById('profile-role'+suffix);
  if(name)name.textContent=p.full_name||p.email;if(role)role.textContent=[root.CITLCourseDepartments[p.department]?.name||p.department,p.position].filter(Boolean).join(' — ');
 }});
-document.addEventListener('click',e=>{if(!e.target.closest('#notif-menu,#notif-btn-wrapper,#notif-btn-wrapper-pc'))document.getElementById('notif-menu').classList.add('hidden');});
+document.addEventListener('click',e=>{if(!e.target.closest('#notif-menu,#notif-btn-wrapper,#notif-btn-wrapper-pc'))document.getElementById('notif-menu')?.classList.add('hidden');});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+/* COURSES-UX-P1-20261221: unified 6-page Course Navigation Bar */
+(function initUnifiedCourseNav(){
+ const items=[
+  {href:'/courses/',match:['/courses','/courses/','/courses/index.html'],label:'المتابعة التشغيلية',icon:'fa-clipboard-check'},
+  {href:'/courses/my-courses.html',match:['/courses/my-courses.html'],label:'مقرراتي الدراسية',icon:'fa-book-reader',personal:true},
+  {href:'/courses/academic-assignments.html',match:['/courses/academic-assignments.html'],label:'التكليفات الأكاديمية',icon:'fa-tasks'},
+  {href:'/courses/preparation.html',match:['/courses/preparation.html'],label:'تعيين المنسقين',icon:'fa-user-tie'},
+  {href:'/courses/operations.html',match:['/courses/operations.html'],label:'تشغيل الفصل',icon:'fa-cogs'},
+  {href:'/courses/course-analytics.html',match:['/courses/course-analytics.html'],label:'التقارير والتحليلات',icon:'fa-chart-bar'}
+ ];
+ const normPath=raw=>{const p=(raw||'').replace(/\/+$/,'');return p==='/courses'?'/courses/':(raw||'/');};
+ const mount=()=>{
+  const main=document.getElementById('cm-main')||document.querySelector('main.cm-main');
+  if(!main||main.querySelector('.cm-unified-nav'))return;
+  const cur=normPath(location.pathname);
+  const nav=document.createElement('nav');
+  nav.className='cm-unified-nav';
+  nav.setAttribute('aria-label','أقسام المقررات الدراسية');
+  nav.dir='rtl';
+  items.forEach(item=>{
+   const a=document.createElement('a');
+   a.className='cm-unified-nav__link';
+   a.href=item.href;
+   const isActive=item.match.some(m=>normPath(m)===cur)||location.pathname===item.href;
+   if(isActive){a.classList.add('is-active');a.setAttribute('aria-current','page');}
+   if(item.personal){a.setAttribute('data-cm-personal','');a.hidden=!cmIsPersonalFaculty(root.currentUser);}
+   const icon=document.createElement('i');
+   icon.className='fas '+item.icon;
+   icon.setAttribute('aria-hidden','true');
+   const text=document.createElement('span');
+   text.textContent=item.label;
+   a.append(icon,text);
+   nav.append(a);
+  });
+  main.prepend(nav);
+  if(root.currentUser)cmSyncPersonalLinks(root.currentUser);
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
+ else mount();
+})();
+
 })(window);

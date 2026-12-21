@@ -173,3 +173,109 @@
 
 /* UI137-R2: compact, explicit recipient selection; sending gates unchanged. */
 .r7-root .r7-people-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:380px;overflow:auto;padding:8px;border:1px solid #dce3ef;border-radius:10px;background:#f7f9fc}.r7-root .r7-person-option{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px;margin:0!important;padding:12px;border:1px solid #dce3ef;border-radius:9px;background:white;cursor:pointer}.r7-root .r7-person-option input{width:18px!important;height:18px!important;flex:0 0 18px;margin-top:5px;accent-color:#26366e}.r7-root .r7-person-option span{min-width:0}.r7-root .r7-person-option :is(strong,small){display:block;line-height:1.8}.r7-root .r7-person-option small{font-size:12px;color:#5e6c85}.r7-root .r7-person-option:has(input:checked){background:#fff8e8;border-color:#e9ac37}@media(max-width:600px){.r7-root .r7-people-picker{grid-template-columns:minmax(0,1fr);max-height:360px}.r7-root .r7-person-option{padding:10px}}
+
+
+/* WA-PHASE1-UI-20261221: Safe visual polish, status strip, and modal refinement. */
+#admin-whatsapp-tab .wa-status-strip{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:11px 14px;margin:0 0 14px;background:#f8fafc;border:1px solid #dfe5f0;border-inline-start:4px solid #2a3475;border-radius:10px;font-size:12px;color:#334155}
+#admin-whatsapp-tab .wa-status-strip>span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#admin-whatsapp-tab .wa-status-strip i{color:#64748b;font-size:12px}
+#admin-whatsapp-tab .wa-pill{padding:3px 10px;border-radius:999px;font-weight:700;font-size:11px;border:1px solid transparent}
+#admin-whatsapp-tab .wa-pill-ok{background:#ecfdf5;color:#166534;border-color:#bbf7d0}
+#admin-whatsapp-tab .wa-pill-ok i{color:#16a34a}
+#admin-whatsapp-tab .wa-pill-warn{background:#fffbeb;color:#92400e;border-color:#fde68a}
+#admin-whatsapp-tab .wa-pill-warn i{color:#d97706}
+#admin-whatsapp-tab .wa-inline-note{margin:10px 0 14px;padding:10px 14px;background:#fff8eb;border:1px solid #f5dfb5;border-inline-start:3px solid #f3a628;border-radius:8px;color:#784f0a;font-size:12px;line-height:1.8}
+#admin-whatsapp-tab [data-wa-view=settings]>button[type=button]{background:#2a3475;color:#fff;border-color:#2a3475;display:inline-flex;align-items:center;gap:7px}
+#admin-whatsapp-tab [data-wa-view=settings]>button[type=button]:disabled{background:#e2e8f0;color:#64748b;border-color:#cbd5e1;opacity:1}
+#admin-whatsapp-tab .wa-nav button{transition:background .15s ease,color .15s ease,box-shadow .15s ease}
+#admin-whatsapp-tab .wa-nav button[aria-current=true]{background:#2a3475;color:#fff;box-shadow:0 3px 10px rgba(42,52,117,.18)}
+#admin-whatsapp-tab .r7-metrics button{transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+#admin-whatsapp-tab .r7-metrics button:hover{border-color:#aeb9d4;box-shadow:0 4px 12px rgba(42,52,117,.08)}
+#admin-whatsapp-tab .r7-template-grid article{transition:box-shadow .15s ease,border-color .15s ease}
+#admin-whatsapp-tab .r7-template-grid article:hover{border-color:#c6d0e6;box-shadow:0 5px 16px rgba(42,52,117,.06)}
+.wa-dialog.wa-prompt-dialog{width:min(480px,calc(100vw - 24px))}
+.wa-dialog.wa-prompt-dialog .wa-prompt-msg{margin:0 0 10px;color:#475569;font-size:13px;line-height:1.8}
+.wa-dialog.wa-prompt-dialog textarea{width:100%;margin-top:4px;resize:vertical}
+@media(max-width:650px){#admin-whatsapp-tab .wa-status-strip{gap:6px 10px;font-size:11px}#admin-whatsapp-tab .wa-status-strip>span{white-space:normal}}
+
+
+/* WA-PHASE2-UI-20261221: Symmetrical 6-tab architecture & executive visual discipline. */
+#admin-whatsapp-tab{--wa-navy:#2a3475;--wa-navy-dark:#1f2759;--wa-gold:#f3a628;--wa-surface:#f8fafc;--wa-card:#ffffff;--wa-line:#dfe5f0;--wa-radius:12px;--wa-shadow:0 2px 10px rgba(30,41,85,.045)}
+#admin-whatsapp-tab .wa-shell{border:1px solid var(--wa-line);border-radius:16px;box-shadow:var(--wa-shadow);background:var(--wa-card)}
+#admin-whatsapp-tab .wa-heading{padding:18px 22px;background:linear-gradient(120deg,#ffffff 0%,#f4f7fc 100%);border-bottom:3px solid var(--wa-gold);display:flex;align-items:center;gap:14px}
+#admin-whatsapp-tab .wa-heading-icon{flex:0 0 44px;height:44px;border-radius:12px;background:var(--wa-navy);color:#fff;font-size:22px;box-shadow:0 4px 12px rgba(42,52,117,.18)}
+#admin-whatsapp-tab .wa-heading h2{font-size:19px;font-weight:800;color:var(--wa-navy);margin:0;letter-spacing:-.01em}
+#admin-whatsapp-tab .wa-heading p{font-size:12px;color:#64748b;margin:2px 0 0}
+#admin-whatsapp-tab [data-global]{padding:6px 14px;border-radius:999px;font-size:11px;font-weight:800;background:#fff8eb;border:1px solid #f2d59b;color:#7c4f0a;white-space:nowrap}
+#admin-whatsapp-tab .wa-work{padding:18px 22px 22px}
+
+/* Symmetrical 6-column primary tab bar */
+#admin-whatsapp-tab .wa-nav-primary{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:6px;padding:6px;margin:0 0 12px;background:#eef2f8;border:1px solid var(--wa-line);border-radius:12px;overflow:visible}
+#admin-whatsapp-tab .wa-nav-primary button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:58px;padding:9px 6px;border:1px solid transparent;border-radius:9px;background:transparent;color:#475569;font-size:12px;font-weight:700;line-height:1.35;text-align:center;white-space:nowrap;box-shadow:none}
+#admin-whatsapp-tab .wa-nav-primary button i{font-size:15px;opacity:.85}
+#admin-whatsapp-tab .wa-nav-primary button:hover:not([aria-current=true]){background:#fff;color:var(--wa-navy);border-color:#d5dceb}
+#admin-whatsapp-tab .wa-nav-primary button[aria-current=true]{background:var(--wa-navy);color:#fff;box-shadow:0 4px 12px rgba(42,52,117,.22)}
+#admin-whatsapp-tab .wa-nav-primary button[aria-current=true] i{color:var(--wa-gold);opacity:1}
+
+/* Contextual secondary sub-nav pills */
+#admin-whatsapp-tab .wa-nav-sub[hidden]{display:none!important}
+#admin-whatsapp-tab .wa-nav-sub{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 0 14px;margin:0 0 16px;border-bottom:1px solid #e6ebf3}
+#admin-whatsapp-tab .wa-nav-sub button[hidden]{display:none!important}
+#admin-whatsapp-tab .wa-nav-sub button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid #d7dfed;background:#fff;color:#475569;font-size:12px;font-weight:700;white-space:nowrap;transition:all .15s ease}
+#admin-whatsapp-tab .wa-nav-sub button:hover:not([aria-current=true]){border-color:var(--wa-navy);color:var(--wa-navy);background:#f5f7fc}
+#admin-whatsapp-tab .wa-nav-sub button[aria-current=true]{background:#eff3fb;border-color:var(--wa-navy);color:var(--wa-navy);box-shadow:inset 0 -2px 0 var(--wa-gold)}
+
+/* Symmetrical 4-column quick status strip */
+#admin-whatsapp-tab .wa-status-strip{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0;margin:0 0 14px;background:transparent;border:0;border-radius:0}
+#admin-whatsapp-tab .wa-status-strip>span{display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;padding:8px 12px;background:#f8fafc;border:1px solid var(--wa-line);border-radius:10px;font-size:11.5px;color:#334155;text-align:center;white-space:normal}
+#admin-whatsapp-tab .wa-status-strip>.wa-pill{min-height:42px;border-radius:10px;font-size:12px}
+
+/* Symmetrical KPI metrics grid */
+#admin-whatsapp-tab .r7-metrics{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px;margin:0 0 14px}
+#admin-whatsapp-tab .r7-metrics button{min-height:88px;padding:15px 16px;border:1px solid var(--wa-line);border-top:3px solid var(--wa-navy);border-radius:var(--wa-radius);background:#fff;box-shadow:var(--wa-shadow);display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start}
+#admin-whatsapp-tab .r7-metrics strong{font-size:26px;font-weight:800;line-height:1.2;color:var(--wa-navy);font-variant-numeric:tabular-nums}
+#admin-whatsapp-tab .r7-metrics span{font-size:12px;font-weight:600;color:#52617d}
+
+/* Symmetrical filters & uniform control height */
+#admin-whatsapp-tab :is(.r7-filters,.wa-filters){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:end;padding:16px;background:var(--wa-surface);border:1px solid var(--wa-line);border-radius:var(--wa-radius);margin:0 0 14px}
+#admin-whatsapp-tab :is(input:not([type=checkbox]),select){min-height:40px;height:40px;border-radius:8px;border:1px solid #cfd8e8}
+#admin-whatsapp-tab :is(.r7-filters,.wa-filters)>button{min-height:40px;height:40px;border-radius:8px;justify-content:center}
+
+/* Symmetrical template cards */
+#admin-whatsapp-tab .r7-template-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#admin-whatsapp-tab .r7-template-grid article{padding:18px;border:1px solid var(--wa-line);border-radius:var(--wa-radius);background:#fff;box-shadow:var(--wa-shadow);display:flex;flex-direction:column;gap:8px;height:100%}
+#admin-whatsapp-tab .r7-template-grid article>label{margin-top:auto;padding-top:12px;border-top:1px solid #edf1f7;grid-template-columns:64px minmax(0,1fr)}
+
+/* Symmetrical settings layout */
+#admin-whatsapp-tab [data-wa-view=settings]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch}
+#admin-whatsapp-tab [data-wa-view=settings]>.wa-form,#admin-whatsapp-tab [data-wa-view=settings]>.wa-settings-card{margin:0;padding:20px;border:1px solid var(--wa-line);border-radius:var(--wa-radius);background:#f8fafc;display:flex;flex-direction:column;gap:12px;box-shadow:var(--wa-shadow)}
+#admin-whatsapp-tab [data-wa-view=settings]>.wa-settings-card>strong{font-size:14px;font-weight:800;color:var(--wa-navy)}
+#admin-whatsapp-tab [data-wa-view=settings]>.wa-settings-card>button[type=button]{align-self:flex-start;background:var(--wa-navy);color:#fff;border-color:var(--wa-navy);display:inline-flex;align-items:center;gap:7px;min-height:40px}
+#admin-whatsapp-tab [data-wa-view=settings]>.wa-settings-card>button[type=button]:disabled{background:#e2e8f0;color:#64748b;border-color:#cbd5e1;opacity:1}
+#admin-whatsapp-tab [data-wa-view=settings]>.wa-settings-card>.wa-inline-note{margin:0}
+#admin-whatsapp-tab [data-wa-view=settings]>.wa-form>button{margin-top:auto;min-height:40px}
+#admin-whatsapp-tab [data-wa-view=settings]>[data-health],#admin-whatsapp-tab [data-wa-view=settings]>.r7-summary,#admin-whatsapp-tab [data-wa-view=settings]>.r7-center{grid-column:1 / -1;margin:0}
+
+/* Cleaner tables */
+#admin-whatsapp-tab .r7-scroll{border:1px solid var(--wa-line);border-radius:var(--wa-radius);box-shadow:var(--wa-shadow)}
+#admin-whatsapp-tab .r7-scroll th{background:#eef2f8;color:#334155;font-size:11.5px;font-weight:800;border-bottom:1px solid #d7dfed}
+#admin-whatsapp-tab .r7-scroll tbody tr{transition:background .12s ease}
+#admin-whatsapp-tab .r7-scroll tbody tr:hover{background:#f1f5fc}
+
+@media(max-width:1024px){
+  #admin-whatsapp-tab .wa-status-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #admin-whatsapp-tab [data-wa-view=settings]{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+  #admin-whatsapp-tab .wa-work{padding:12px}
+  #admin-whatsapp-tab .wa-nav-primary{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px;padding:5px}
+  #admin-whatsapp-tab .wa-nav-primary button{min-height:52px;font-size:11px;padding:7px 4px;white-space:normal}
+  #admin-whatsapp-tab .wa-nav-primary button i{display:inline-block!important;font-size:14px}
+  #admin-whatsapp-tab .wa-nav-sub{gap:6px;padding-bottom:10px}
+  #admin-whatsapp-tab .wa-nav-sub button{flex:1 1 auto;font-size:11px;padding:6px 10px}
+  #admin-whatsapp-tab .wa-status-strip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #admin-whatsapp-tab .wa-status-strip>span{font-size:10.5px;padding:7px 8px}
+  #admin-whatsapp-tab .r7-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px}
+  #admin-whatsapp-tab .r7-template-grid{grid-template-columns:1fr!important}
+  #admin-whatsapp-tab :is(.r7-filters,.wa-filters){grid-template-columns:repeat(2,minmax(0,1fr))}
+}

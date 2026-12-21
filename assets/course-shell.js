@@ -65,7 +65,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch
 /* COURSES-UX-P1-20261221: unified 6-page Course Navigation Bar */
 (function initUnifiedCourseNav(){
  const items=[
-  {href:'/courses/',match:['/courses','/courses/','/courses/index.html'],label:'المتابعة التشغيلية',icon:'fa-clipboard-check'},
+  {href:'/courses/?view=legacy',match:['/courses','/courses/','/courses/index.html'],label:'المتابعة التشغيلية',icon:'fa-clipboard-check'},
   {href:'/courses/my-courses.html',match:['/courses/my-courses.html'],label:'مقرراتي الدراسية',icon:'fa-book-reader',personal:true},
   {href:'/courses/academic-assignments.html',match:['/courses/academic-assignments.html'],label:'التكليفات الأكاديمية',icon:'fa-tasks'},
   {href:'/courses/preparation.html',match:['/courses/preparation.html'],label:'تعيين المنسقين',icon:'fa-user-tie'},

@@ -1,0 +1,343 @@
+/* Dr. CITL Animated Desktop Assistant — 2 States Only (Idle <-> Working) */
+.citl-dr-root{
+  --dc-navy:#2a3475;
+  --dc-navy-dark:#1a2250;
+  --dc-gold:#f3a628;
+  --dc-line:#dce2ed;
+  --dc-surface:#f7f9fc;
+  --dc-text:#17213d;
+  --dc-muted:#5a6785;
+  position:fixed;
+  bottom:18px;
+  right:20px;
+  z-index:9990;
+  width:276px;
+  direction:rtl;
+  font-family:'Cairo',Tahoma,Arial,sans-serif;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:0;
+  transition:width .22s ease;
+}
+
+@media (max-width:1023px), print{
+  .citl-dr-root{display:none!important}
+}
+
+.citl-dr-root.is-minimized .citl-dr-box{
+  display:none;
+}
+
+/* Fixed-size seamless avatar stage (ZERO jump or resize between states) */
+.citl-dr-stage{
+  position:relative;
+  width:152px;
+  height:190px;
+  border-radius:22px 22px 10px 10px;
+  overflow:hidden;
+  background:#ffffff;
+  border:2px solid var(--dc-gold);
+  box-shadow:0 12px 30px rgba(26,34,80,0.20),0 2px 6px rgba(26,34,80,0.08);
+  cursor:pointer;
+  flex:0 0 auto;
+  z-index:2;
+  transition:border-color .25s ease,box-shadow .25s ease;
+}
+
+.citl-dr-root.is-working .citl-dr-stage{
+  border-color:var(--dc-navy);
+  box-shadow:0 14px 34px rgba(42,52,117,0.32),0 0 0 3px rgba(243,166,40,0.28);
+}
+
+.citl-dr-frame{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  object-position:center bottom;
+  background:#fff;
+  transform-origin:50% 85%;
+  transition:opacity .32s cubic-bezier(.4,0,.2,1);
+  will-change:opacity,transform;
+  user-select:none;
+  pointer-events:none;
+}
+
+/* State 1: Idle (default) — gentle breathing, slight head tilt */
+.citl-dr-frame--idle{
+  opacity:1;
+  animation:citlDrIdleBreathe 4.6s ease-in-out infinite;
+}
+.citl-dr-root.is-working .citl-dr-frame--idle{
+  opacity:0;
+  animation-play-state:paused;
+}
+
+/* State 2: Working (laptop typing) — subtle fast focused motion */
+.citl-dr-frame--working{
+  opacity:0;
+  animation:citlDrTypingLoop .95s ease-in-out infinite;
+  animation-play-state:paused;
+}
+.citl-dr-root.is-working .citl-dr-frame--working{
+  opacity:1;
+  animation-play-state:running;
+}
+
+/* Soft blinking eyelid shimmer overlay while idle (natural eye-area cue) */
+.citl-dr-blink-glint{
+  position:absolute;
+  top:26%;
+  left:32%;
+  right:32%;
+  height:8%;
+  pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0) 70%);
+  opacity:0;
+  animation:citlDrBlink 5.4s ease-in-out infinite;
+}
+.citl-dr-root.is-working .citl-dr-blink-glint{
+  opacity:0;
+  animation:none;
+}
+
+/* Dr. CITL name badge + logo pill anchored cleanly at top of stage */
+.citl-dr-badge{
+  position:absolute;
+  top:7px;
+  right:7px;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:2px 7px 2px 5px;
+  border-radius:999px;
+  background:rgba(26,34,80,0.92);
+  color:#fff;
+  border:1px solid rgba(243,166,40,0.75);
+  font-size:10px;
+  font-weight:800;
+  line-height:1.2;
+  z-index:3;
+}
+.citl-dr-badge img{
+  height:12px;
+  width:auto;
+  display:block;
+  border-radius:2px;
+  background:#fff;
+  padding:1px;
+}
+
+.citl-dr-state-pill{
+  position:absolute;
+  bottom:6px;
+  left:50%;
+  transform:translateX(-50%);
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:2px 9px;
+  border-radius:999px;
+  background:rgba(255,255,255,0.94);
+  color:var(--dc-navy);
+  border:1px solid var(--dc-line);
+  font-size:10px;
+  font-weight:700;
+  white-space:nowrap;
+  box-shadow:0 2px 6px rgba(26,34,80,0.12);
+  z-index:3;
+}
+.citl-dr-state-dot{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#22c55e;
+  flex:0 0 auto;
+}
+.citl-dr-root.is-working .citl-dr-state-dot{
+  background:var(--dc-gold);
+  animation:citlDrDotPulse .9s ease-in-out infinite;
+}
+
+/* Compact command/reply box directly below the avatar */
+.citl-dr-box{
+  width:100%;
+  margin-top:-6px;
+  background:#fff;
+  border:1px solid var(--dc-line);
+  border-top:3px solid var(--dc-navy);
+  border-radius:16px;
+  box-shadow:0 16px 40px rgba(20,28,66,0.18);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  z-index:1;
+}
+
+.citl-dr-box-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:7px 10px;
+  background:var(--dc-surface);
+  border-bottom:1px solid #e7ecf4;
+}
+.citl-dr-box-head strong{
+  font-size:12px;
+  font-weight:800;
+  color:var(--dc-navy);
+}
+.citl-dr-min-btn{
+  border:0;
+  background:transparent;
+  color:var(--dc-muted);
+  font-family:inherit;
+  font-size:13px;
+  font-weight:800;
+  cursor:pointer;
+  width:24px;
+  height:24px;
+  border-radius:6px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.citl-dr-min-btn:hover{
+  background:#e6ebf5;
+  color:var(--dc-navy);
+}
+
+.citl-dr-reply{
+  padding:9px 11px;
+  font-size:12px;
+  line-height:1.65;
+  color:var(--dc-text);
+  max-height:175px;
+  overflow-y:auto;
+  background:#fff;
+  font-variant-numeric:tabular-nums;
+  word-wrap:break-word;
+}
+.citl-dr-reply.is-error{
+  color:#991b1b;
+  background:#fef2f2;
+}
+.citl-dr-reply ul{
+  margin:4px 0 0;
+  padding-right:16px;
+}
+.citl-dr-reply li{margin:2px 0}
+.citl-dr-reply strong{font-weight:800}
+
+.citl-dr-searching{
+  display:none;
+  align-items:center;
+  gap:6px;
+  padding:6px 11px;
+  background:#fff8ea;
+  border-top:1px solid #f7dfa9;
+  font-size:11.5px;
+  font-weight:700;
+  color:#7a4f06;
+}
+.citl-dr-root.is-working .citl-dr-searching{
+  display:flex;
+}
+.citl-dr-dots{
+  display:inline-flex;
+  gap:3px;
+}
+.citl-dr-dots i{
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:var(--dc-gold);
+  animation:citlDrBounce 1s infinite ease-in-out;
+}
+.citl-dr-dots i:nth-child(2){animation-delay:.16s}
+.citl-dr-dots i:nth-child(3){animation-delay:.32s}
+
+.citl-dr-form{
+  display:flex;
+  gap:6px;
+  padding:8px;
+  background:var(--dc-surface);
+  border-top:1px solid var(--dc-line);
+  align-items:flex-end;
+}
+.citl-dr-input{
+  flex:1;
+  resize:none;
+  min-height:34px;
+  max-height:76px;
+  padding:6px 9px;
+  border:1px solid #cbd5e1;
+  border-radius:9px;
+  font-family:inherit;
+  font-size:12px;
+  line-height:1.4;
+  color:var(--dc-text);
+  background:#fff;
+  outline:none;
+}
+.citl-dr-input:focus{
+  border-color:var(--dc-navy);
+  box-shadow:0 0 0 2px rgba(42,52,117,0.14);
+}
+.citl-dr-send{
+  height:34px;
+  padding:0 12px;
+  border:0;
+  border-radius:9px;
+  background:var(--dc-navy);
+  color:#fff;
+  font-family:inherit;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  transition:background .15s ease;
+  flex:0 0 auto;
+}
+.citl-dr-send:hover:not(:disabled){background:var(--dc-navy-dark)}
+.citl-dr-send:disabled{opacity:.5;cursor:not-allowed}
+
+/* Keyframes */
+@keyframes citlDrIdleBreathe{
+  0%,100%{transform:translateY(0) scale(1) rotate(0deg)}
+  28%{transform:translateY(-2px) scale(1.012) rotate(0.7deg)}
+  55%{transform:translateY(0.5px) scale(1.004) rotate(-0.3deg)}
+  78%{transform:translateY(-1.5px) scale(1.010) rotate(0.4deg)}
+}
+
+@keyframes citlDrTypingLoop{
+  0%,100%{transform:translateY(0) scale(1.01) rotate(0deg)}
+  25%{transform:translateY(-1.5px) scale(1.015) rotate(-0.5deg)}
+  50%{transform:translateY(0.8px) scale(1.012) rotate(0.4deg)}
+  75%{transform:translateY(-1px) scale(1.016) rotate(-0.3deg)}
+}
+
+@keyframes citlDrBlink{
+  0%,91%,100%{opacity:0}
+  94%{opacity:.65}
+  97%{opacity:0}
+}
+
+@keyframes citlDrBounce{
+  0%,80%,100%{transform:translateY(0);opacity:.4}
+  40%{transform:translateY(-4px);opacity:1}
+}
+
+@keyframes citlDrDotPulse{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:.45;transform:scale(1.25)}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .citl-dr-frame--idle,
+  .citl-dr-frame--working,
+  .citl-dr-blink-glint,
+  .citl-dr-dots i,
+  .citl-dr-root.is-working .citl-dr-state-dot{animation:none!important}
+}

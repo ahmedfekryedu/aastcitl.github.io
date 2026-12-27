@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  const V = '20261227-dr-citl';
+  const V = '20261227-dr-citl-auth1';
   const IMG_IDLE = '/assets/dr-citl-idle.webp?v=' + V;
   const IMG_WORK = '/assets/dr-citl-working.webp?v=' + V;
   const IMG_LOGO = '/assets/dr-citl-logo.png?v=' + V;
@@ -160,10 +160,19 @@
       setWorking(true);
 
       try {
+        const sessRes = await root.sb.auth?.getSession?.();
+        const token = sessRes?.data?.session?.access_token;
+        if (!token) {
+          showReply('انتهت جلسة تسجيل الدخول أو لم يتم العثور عليها. أعد تسجيل الدخول وحاول مرة أخرى.', true);
+          return;
+        }
         const res = await root.sb.functions.invoke('citl-ai-agent', {
           body: {
             message: text,
             history: history.slice(-8)
+          },
+          headers: {
+            Authorization: 'Bearer ' + token
           }
         });
 

@@ -1,4 +1,4 @@
-const RELEASE = '20261227-dr-citl-v9';
+const RELEASE = '20261227-dr-citl-v12';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

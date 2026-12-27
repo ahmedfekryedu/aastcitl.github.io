@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  const V = '20261227-dr-citl-v8';
+  const V = '20261227-dr-citl-v12';
   const IMG_IDLE_GIF = '/assets/dr-citl-idle.gif?v=' + V;
   const IMG_WORK_GIF = '/assets/dr-citl-working.gif?v=' + V;
   const IMG_IDLE_WEBP = '/assets/dr-citl-idle.webp?v=' + V;
@@ -37,9 +37,7 @@
       const raw = localStorage.getItem(POS_KEY);
       if (!raw) return null;
       const p = JSON.parse(raw);
-      if (typeof p?.right === 'number' && typeof p?.bottom === 'number') {
-        return p;
-      }
+      if (typeof p?.right === 'number' && typeof p?.bottom === 'number') return p;
       return null;
     } catch {
       return null;
@@ -53,10 +51,13 @@
   }
 
   function clampPos(el, right, bottom) {
-    const pad = 10;
-    const rect = el.getBoundingClientRect();
-    const maxR = Math.max(pad, root.innerWidth - rect.width - pad);
-    const maxB = Math.max(pad, root.innerHeight - rect.height - pad);
+    const pad = 12;
+    const isMin = el.classList.contains('is-minimized');
+    const w = isMin ? 78 : Math.min(360, root.innerWidth - 32);
+    const h = isMin ? 102 : Math.min(440, root.innerHeight - 115);
+    const topPad = isMin ? pad : 42;
+    const maxR = Math.max(pad, root.innerWidth - w - pad);
+    const maxB = Math.max(pad, root.innerHeight - h - topPad);
     return {
       right: Math.min(Math.max(right, pad), maxR),
       bottom: Math.min(Math.max(bottom, pad), maxB)
@@ -78,9 +79,7 @@
     const rect = footer.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) return 18;
     const visibleHeight = root.innerHeight - rect.top;
-    if (visibleHeight > 0) {
-      return Math.max(18, Math.round(visibleHeight) + 12);
-    }
+    if (visibleHeight > 0) return Math.max(18, Math.round(visibleHeight) + 12);
     return 18;
   }
 
@@ -114,37 +113,82 @@
 
     const modal = document.createElement('div');
     modal.className = 'citl-dr-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'عرض الجدول الكامل');
+
+    const cloned = tableEl.cloneNode(true);
+    const allRows = Array.from(cloned.querySelectorAll('tbody tr'));
+    const totalCount = allRows.length;
 
     const head = document.createElement('div');
     head.className = 'citl-dr-modal-head';
     head.innerHTML =
-      `<strong>عرض الجدول الكامل — DR. CITL</strong>` +
+      `<div class="citl-dr-modal-title-wrap">` +
+        `<img src="${IMG_LOGO}" alt="CITL">` +
+        `<div class="citl-dr-modal-title-text">` +
+          `<strong>عرض الجدول الكامل</strong>` +
+          `<span>DR. CITL · كلية النقل الدولي واللوجستيات</span>` +
+        `</div>` +
+      `</div>` +
       `<div class="citl-dr-head-actions">` +
         `<a class="citl-dr-head-link" href="${SCHEDULE_URL}">فتح صفحة الجداول ↗</a>` +
-        `<button type="button" class="citl-dr-min-btn" data-dr-close aria-label="إغلاق">×</button>` +
+        `<button type="button" class="citl-dr-modal-close" data-dr-close aria-label="إغلاق">×</button>` +
+      `</div>`;
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'citl-dr-modal-toolbar';
+    toolbar.innerHTML =
+      `<input type="search" class="citl-dr-modal-search" data-dr-search placeholder="ابحث داخل الجدول (اسم، قاعة، وقت…)">` +
+      `<div class="citl-dr-modal-stats">` +
+        `<span class="citl-dr-modal-badge" data-dr-count>عدد الصفوف: ${totalCount}</span>` +
       `</div>`;
 
     const body = document.createElement('div');
     body.className = 'citl-dr-modal-body';
-    body.appendChild(tableEl.cloneNode(true));
+    const shell = document.createElement('div');
+    shell.className = 'citl-dr-modal-table-shell';
+    shell.appendChild(cloned);
+    const emptyMsg = document.createElement('div');
+    emptyMsg.className = 'citl-dr-modal-empty';
+    emptyMsg.textContent = 'لا توجد نتائج مطابقة للبحث.';
+    emptyMsg.style.display = 'none';
+    shell.appendChild(emptyMsg);
+    body.appendChild(shell);
 
     modal.appendChild(head);
+    modal.appendChild(toolbar);
     modal.appendChild(body);
     backdrop.appendChild(modal);
     document.body.appendChild(backdrop);
 
-    const close = () => backdrop.remove();
+    const searchInput = toolbar.querySelector('[data-dr-search]');
+    const countBadge = toolbar.querySelector('[data-dr-count]');
+    searchInput.addEventListener('input', () => {
+      const q = String(searchInput.value || '').trim().toLowerCase();
+      let visible = 0;
+      allRows.forEach(tr => {
+        const hit = !q || tr.textContent.toLowerCase().includes(q);
+        tr.style.display = hit ? '' : 'none';
+        if (hit) visible++;
+      });
+      countBadge.textContent = q ? `المعروض: ${visible} من ${totalCount}` : `عدد الصفوف: ${totalCount}`;
+      emptyMsg.style.display = visible === 0 ? 'block' : 'none';
+    });
+
+    const onKey = e => {
+      if (e.key === 'Escape') close();
+    };
+    const close = () => {
+      document.removeEventListener('keydown', onKey);
+      backdrop.remove();
+    };
     head.querySelector('[data-dr-close]').onclick = close;
     backdrop.addEventListener('click', e => {
       if (e.target === backdrop) close();
     });
-    const onKey = e => {
-      if (e.key === 'Escape') {
-        close();
-        document.removeEventListener('keydown', onKey);
-      }
-    };
     document.addEventListener('keydown', onKey);
+    setTimeout(() => searchInput.focus(), 60);
   }
 
   function renderSafeFormatted(container, rawText) {
@@ -262,30 +306,29 @@
     const history = loadHistory();
     let busy = false;
     let movedDuringDrag = false;
+    let userDragged = false;
 
     const wrap = document.createElement('aside');
     wrap.id = 'citl-dr-root';
-    // Start MINIMIZED by default so the screen stays clean until clicked
     wrap.className = 'citl-dr-root is-minimized';
     wrap.dir = 'rtl';
     wrap.setAttribute('aria-label', 'المساعد الذكي DR. CITL');
 
-
+    // ONE persistent circular avatar + morphing executive panel behind it
     wrap.innerHTML =
+      `<button type="button" class="citl-dr-stage" data-dr-stage title="اضغط للفتح أو الإغلاق · اسحب لتغيير المكان" aria-label="DR. CITL">` +
+        `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle alt="DR. CITL" draggable="false">` +
+        `<img class="citl-dr-frame citl-dr-frame--working" data-dr-img-work alt="DR. CITL يبحث الآن" draggable="false">` +
+      `</button>` +
+      `<span class="citl-dr-name-pill" data-dr-pill>DR. CITL</span>` +
       `<div class="citl-dr-box" data-dr-box>` +
         `<div class="citl-dr-box-head" data-dr-drag-head title="اسحب لتحريك DR. CITL">` +
-          `<div class="citl-dr-head-id">` +
-            `<button type="button" class="citl-dr-stage citl-dr-stage--docked" data-dr-stage-docked title="إخفاء" aria-label="إخفاء DR. CITL">` +
-              `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle alt="DR. CITL" draggable="false">` +
-              `<img class="citl-dr-frame citl-dr-frame--working" data-dr-img-work alt="DR. CITL يبحث الآن" draggable="false">` +
-            `</button>` +
-            `<div class="citl-dr-head-title">` +
-              `<div class="citl-dr-head-brand">` +
-                `<strong>DR. CITL</strong>` +
-                `<img class="citl-dr-head-logo" src="${IMG_LOGO}" alt="CITL">` +
-              `</div>` +
-              `<span data-dr-state>المساعد الذكي للنظام</span>` +
+          `<div class="citl-dr-head-title">` +
+            `<div class="citl-dr-head-brand">` +
+              `<strong>DR. CITL</strong>` +
+              `<img class="citl-dr-head-logo" src="${IMG_LOGO}" alt="CITL">` +
             `</div>` +
+            `<span data-dr-state>المساعد الذكي للنظام</span>` +
           `</div>` +
           `<div class="citl-dr-head-actions">` +
             `<button type="button" class="citl-dr-min-btn" data-dr-min title="إخفاء" aria-label="إخفاء">—</button>` +
@@ -300,25 +343,15 @@
           `<textarea class="citl-dr-input" data-dr-input rows="1" placeholder="اكتب سؤالك هنا…" aria-label="اكتب أمرك أو سؤالك"></textarea>` +
           `<button type="submit" class="citl-dr-send" data-dr-send>إرسال</button>` +
         `</form>` +
-      `</div>` +
-      `<div class="citl-dr-launcher" data-dr-drag-launcher>` +
-        `<button type="button" class="citl-dr-stage" data-dr-stage title="اضغط للفتح أو الإغلاق · اسحب لتغيير المكان" aria-label="DR. CITL">` +
-          `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle-min alt="DR. CITL" draggable="false">` +
-          `<img class="citl-dr-frame citl-dr-frame--working" data-dr-img-work-min alt="DR. CITL يبحث الآن" draggable="false">` +
-        `</button>` +
-        `<span class="citl-dr-name-pill" data-dr-pill>DR. CITL</span>` +
       `</div>`;
 
     document.body.appendChild(wrap);
 
-    // Default: sit right above the page footer (until user manually drags elsewhere)
-    let userDragged = false;
     function syncFooterPosition() {
       if (userDragged) return;
-      const right = 20;
-      const bottom = getFooterClearance();
-      applyPos(wrap, right, bottom);
+      applyPos(wrap, 20, getFooterClearance());
     }
+
     const savedPos = loadPos();
     if (savedPos) {
       userDragged = true;
@@ -327,18 +360,21 @@
       syncFooterPosition();
     }
     root.addEventListener('scroll', syncFooterPosition, { passive: true });
-    root.addEventListener('resize', syncFooterPosition, { passive: true });
+    root.addEventListener('resize', () => {
+      if (!isDesktop()) return;
+      if (userDragged) {
+        applyPos(wrap, parseFloat(wrap.style.right) || 20, parseFloat(wrap.style.bottom) || getFooterClearance());
+      } else {
+        syncFooterPosition();
+      }
+    }, { passive: true });
 
     applyImgWithFallback(wrap.querySelector('[data-dr-img-idle]'), IMG_IDLE_GIF, IMG_IDLE_WEBP);
     applyImgWithFallback(wrap.querySelector('[data-dr-img-work]'), IMG_WORK_GIF, IMG_WORK_WEBP);
-    applyImgWithFallback(wrap.querySelector('[data-dr-img-idle-min]'), IMG_IDLE_GIF, IMG_IDLE_WEBP);
-    applyImgWithFallback(wrap.querySelector('[data-dr-img-work-min]'), IMG_WORK_GIF, IMG_WORK_WEBP);
 
-    const dragLauncher = wrap.querySelector('[data-dr-drag-launcher]');
-    const dragHead = wrap.querySelector('[data-dr-drag-head]');
-    const stageDocked = wrap.querySelector('[data-dr-stage-docked]');
-    const stageMin = wrap.querySelector('[data-dr-stage]');
+    const stage = wrap.querySelector('[data-dr-stage]');
     const pill = wrap.querySelector('[data-dr-pill]');
+    const dragHead = wrap.querySelector('[data-dr-drag-head]');
     const stateLabel = wrap.querySelector('[data-dr-state]');
     const replyEl = wrap.querySelector('[data-dr-reply]');
     const formEl = wrap.querySelector('[data-dr-form]');
@@ -346,38 +382,31 @@
     const sendBtn = wrap.querySelector('[data-dr-send]');
     const minBtn = wrap.querySelector('[data-dr-min]');
 
-    function pulseStages() {
-      [stageDocked, stageMin].forEach(el => {
-        if (!el) return;
-        el.classList.remove('is-pop');
-        void el.offsetWidth;
-        el.classList.add('is-pop');
-      });
+    function pulseStage() {
+      stage.classList.remove('is-pop');
+      void stage.offsetWidth;
+      stage.classList.add('is-pop');
     }
 
     function toggleBox() {
-      pulseStages();
+      pulseStage();
       const willOpen = wrap.classList.contains('is-minimized');
       wrap.classList.toggle('is-minimized');
       if (userDragged) {
-        const curRight = parseFloat(wrap.style.right) || 20;
-        const curBottom = parseFloat(wrap.style.bottom) || getFooterClearance();
-        applyPos(wrap, curRight, curBottom);
+        applyPos(wrap, parseFloat(wrap.style.right) || 20, parseFloat(wrap.style.bottom) || getFooterClearance());
       } else {
         syncFooterPosition();
       }
       if (willOpen) {
-        setTimeout(() => inputEl.focus(), 80);
+        setTimeout(() => inputEl.focus(), 220);
       }
     }
 
     function minimizeBox() {
-      pulseStages();
+      pulseStage();
       wrap.classList.add('is-minimized');
       if (userDragged) {
-        const curRight = parseFloat(wrap.style.right) || 20;
-        const curBottom = parseFloat(wrap.style.bottom) || getFooterClearance();
-        applyPos(wrap, curRight, curBottom);
+        applyPos(wrap, parseFloat(wrap.style.right) || 20, parseFloat(wrap.style.bottom) || getFooterClearance());
       } else {
         syncFooterPosition();
       }
@@ -430,7 +459,8 @@
       });
     }
 
-    attachDraggable(dragLauncher);
+    attachDraggable(stage);
+    attachDraggable(pill);
     attachDraggable(dragHead);
 
     function setWorking(working) {
@@ -448,8 +478,7 @@
 
     showReply(WELCOME, false);
 
-    // Click circle / pill toggles open & close cleanly (ignored if it was a drag)
-    stageMin.addEventListener('click', () => {
+    stage.addEventListener('click', () => {
       if (movedDuringDrag) return;
       toggleBox();
     });
@@ -457,12 +486,7 @@
       if (movedDuringDrag) return;
       toggleBox();
     });
-    stageDocked.addEventListener('click', () => {
-      if (movedDuringDrag) return;
-      minimizeBox();
-    });
     minBtn.addEventListener('click', minimizeBox);
-
 
     inputEl.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -482,7 +506,7 @@
       }
 
       inputEl.value = '';
-      pulseStages();
+      pulseStage();
       setWorking(true);
 
       try {
@@ -519,12 +543,6 @@
       } finally {
         setWorking(false);
         inputEl.focus();
-      }
-    });
-
-    root.addEventListener('resize', () => {
-      if (isDesktop() && wrap.style.right && wrap.style.bottom) {
-        applyPos(wrap, parseFloat(wrap.style.right), parseFloat(wrap.style.bottom));
       }
     });
   }

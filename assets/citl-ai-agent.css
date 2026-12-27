@@ -1,4 +1,4 @@
-/* Dr. CITL Pro Compact Draggable Floating Assistant — AASTMT CITL Identity */
+/* Dr. CITL Flagship Morphing Floating Assistant — AASTMT CITL Identity */
 .citl-dr-root{
   --dc-navy:#2a3475;
   --dc-navy-dark:#18204d;
@@ -12,15 +12,21 @@
   --dc-muted:#5c6a8a;
   position:fixed;
   bottom:18px;
-  right:18px;
+  right:20px;
   z-index:9990;
   direction:rtl;
   font-family:'Cairo',Tahoma,Arial,sans-serif;
-  display:flex;
-  flex-direction:column;
-  align-items:flex-end;
-  gap:8px;
+  width:78px;
+  height:102px;
+  overflow:visible;
   touch-action:none;
+  transition:width .38s cubic-bezier(.22,1,.36,1),height .38s cubic-bezier(.22,1,.36,1);
+}
+
+.citl-dr-root:not(.is-minimized){
+  width:min(360px,calc(100vw - 32px));
+  height:min(440px,calc(100vh - 115px));
+  min-height:300px;
 }
 
 @media (max-width:1023px), print{
@@ -29,45 +35,69 @@
 }
 
 .citl-dr-root.is-dragging .citl-dr-stage,
-.citl-dr-root.is-dragging .citl-dr-box-head{
+.citl-dr-root.is-dragging .citl-dr-box-head,
+.citl-dr-root.is-dragging .citl-dr-name-pill{
   cursor:grabbing!important;
 }
 
 /* =========================================================
-   Minimized Launcher (Compact Draggable Circle + DR. CITL)
+   Single Persistent Circular Avatar (Morphs & Protrudes!)
    ========================================================= */
-.citl-dr-launcher{
-  display:none;
-  flex-direction:column;
-  align-items:center;
-  gap:4px;
-  z-index:2;
-}
-
 .citl-dr-stage{
-  position:relative;
+  position:absolute;
+  top:0;
+  right:0;
   width:78px;
   height:78px;
   border-radius:50%;
   overflow:hidden;
   background:#ffffff;
   border:3px solid var(--dc-gold);
-  box-shadow:0 10px 24px rgba(24,32,77,0.28),0 0 0 3px rgba(243,166,40,0.18);
+  box-shadow:
+    0 12px 28px rgba(24,32,77,0.30),
+    0 0 0 4px rgba(243,166,40,0.20);
   cursor:grab;
   padding:0;
-  flex:0 0 auto;
+  z-index:5;
   touch-action:none;
   user-select:none;
-  transition:transform .2s cubic-bezier(.34,1.56,.64,1),border-color .22s ease,box-shadow .22s ease;
+  transform:translate(0,0) scale(1);
+  transition:
+    transform .42s cubic-bezier(.22,1,.36,1),
+    box-shadow .34s ease,
+    border-color .28s ease;
+}
+
+/* Protruding sculpted badge pose when panel is OPEN */
+.citl-dr-root:not(.is-minimized) .citl-dr-stage{
+  transform:translate(10px,-32px) scale(1);
+  border-color:var(--dc-gold);
+  box-shadow:
+    0 16px 36px rgba(16,24,60,0.38),
+    0 0 0 4px #ffffff,
+    0 0 0 7px rgba(243,166,40,0.34);
 }
 
 .citl-dr-stage:hover{
-  transform:translateY(-2px) scale(1.05);
-  box-shadow:0 14px 28px rgba(24,32,77,0.34),0 0 0 5px rgba(243,166,40,0.26);
+  transform:translate(0,-3px) scale(1.05);
+  box-shadow:
+    0 16px 34px rgba(24,32,77,0.36),
+    0 0 0 6px rgba(243,166,40,0.28);
+}
+
+.citl-dr-root:not(.is-minimized) .citl-dr-stage:hover{
+  transform:translate(10px,-35px) scale(1.05);
+  box-shadow:
+    0 18px 40px rgba(16,24,60,0.44),
+    0 0 0 4px #ffffff,
+    0 0 0 8px rgba(243,166,40,0.42);
 }
 
 .citl-dr-stage:active{
-  transform:scale(.94);
+  transform:translate(0,0) scale(.94);
+}
+.citl-dr-root:not(.is-minimized) .citl-dr-stage:active{
+  transform:translate(10px,-32px) scale(.94);
 }
 
 .citl-dr-stage::after{
@@ -77,29 +107,16 @@
   border-radius:50%;
   pointer-events:none;
   opacity:0;
-  background:radial-gradient(circle,rgba(243,166,40,0.48) 0%,rgba(243,166,40,0) 70%);
+  background:radial-gradient(circle,rgba(243,166,40,0.52) 0%,rgba(243,166,40,0) 70%);
 }
 
 .citl-dr-stage.is-pop::after{
-  animation:citlDrRipple .5s ease-out forwards;
+  animation:citlDrRipple .52s ease-out forwards;
 }
 
 .citl-dr-root.is-working .citl-dr-stage{
   border-color:var(--dc-navy);
   animation:citlDrWorkPulse 1.5s ease-in-out infinite;
-}
-
-/* Integrated compact circular avatar inside open header */
-.citl-dr-stage--docked{
-  width:40px;
-  height:40px;
-  border:2px solid var(--dc-gold);
-  box-shadow:0 4px 12px rgba(10,16,42,0.28),0 0 0 2px rgba(243,166,40,0.20);
-  cursor:pointer;
-}
-
-.citl-dr-stage--docked:hover{
-  transform:scale(1.07);
 }
 
 .citl-dr-frame{
@@ -136,8 +153,12 @@
   animation-play-state:running;
 }
 
-/* Compact Name Pill Underneath Minimized Circle */
+/* Name Pill underneath the circle ONLY when minimized */
 .citl-dr-name-pill{
+  position:absolute;
+  top:82px;
+  right:50%;
+  transform:translateX(50%) scale(1);
   font-size:11px;
   font-weight:800;
   line-height:1.2;
@@ -145,98 +166,109 @@
   background:linear-gradient(135deg,var(--dc-navy) 0%,var(--dc-navy-dark) 100%);
   border:1.5px solid var(--dc-gold);
   border-radius:999px;
-  padding:3px 10px;
+  padding:2.5px 10px;
   white-space:nowrap;
-  box-shadow:0 4px 12px rgba(24,32,77,0.24);
+  box-shadow:0 5px 14px rgba(24,32,77,0.26);
   letter-spacing:.5px;
   direction:ltr;
   cursor:grab;
+  z-index:4;
   user-select:none;
   touch-action:none;
+  opacity:1;
+  transition:opacity .22s ease,transform .26s cubic-bezier(.22,1,.36,1);
+}
+
+.citl-dr-root:not(.is-minimized) .citl-dr-name-pill{
+  opacity:0;
+  transform:translateX(50%) translateY(-10px) scale(.7);
+  pointer-events:none;
 }
 
 /* =========================================================
-   Compact Open Panel (Hidden by Default Until Clicked)
+   Attached Executive Chat Panel (Unfurls Smoothly Behind Avatar)
    ========================================================= */
 .citl-dr-box{
-  width:min(360px,calc(100vw - 32px));
-  height:min(440px,calc(100vh - 115px));
-  min-height:290px;
+  position:absolute;
+  inset:0;
   display:flex;
   flex-direction:column;
   background:#ffffff;
   border:1.5px solid rgba(42,52,117,0.18);
-  border-radius:16px;
-  box-shadow:0 18px 46px rgba(24,32,77,0.24),0 3px 12px rgba(24,32,77,0.08);
+  border-radius:18px;
+  box-shadow:
+    0 24px 58px rgba(18,26,64,0.28),
+    0 4px 16px rgba(24,32,77,0.10),
+    0 0 0 1px rgba(243,166,40,0.18);
   overflow:hidden;
-  transform-origin:bottom right;
-  animation:citlDrBoxIn .2s cubic-bezier(.34,1.3,.64,1);
+  transform-origin:top right;
+  opacity:1;
+  transform:translateY(0) scale(1);
+  visibility:visible;
+  transition:
+    opacity .28s ease,
+    transform .38s cubic-bezier(.22,1,.36,1),
+    visibility .3s ease;
+  z-index:2;
 }
 
 .citl-dr-root.is-minimized .citl-dr-box{
-  display:none;
+  opacity:0;
+  transform:translateY(8px) scale(.18);
+  visibility:hidden;
+  pointer-events:none;
 }
 
-.citl-dr-root.is-minimized .citl-dr-launcher{
-  display:flex;
-}
-
-/* Clean, Compact Header (Also Draggable!) */
+/* Sculpted Header with Breathing Room for Protruding Circle */
 .citl-dr-box-head{
   flex:0 0 auto;
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:8px;
-  padding:7px 10px;
+  padding:10px 84px 10px 11px;
+  min-height:54px;
   background:linear-gradient(135deg,var(--dc-navy) 0%,var(--dc-navy-dark) 100%);
   color:#fff;
-  border-bottom:2px solid var(--dc-gold);
+  border-bottom:2.5px solid var(--dc-gold);
   cursor:grab;
   user-select:none;
   touch-action:none;
 }
 
-.citl-dr-head-id{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  min-width:0;
-}
-
 .citl-dr-head-title{
   display:flex;
   flex-direction:column;
-  line-height:1.2;
+  line-height:1.22;
   min-width:0;
 }
 
 .citl-dr-head-brand{
   display:flex;
   align-items:center;
-  gap:5px;
+  gap:6px;
 }
 
 .citl-dr-head-logo{
-  width:18px;
-  height:15px;
+  width:19px;
+  height:16px;
   object-fit:contain;
   background:#fff;
-  border-radius:3px;
-  padding:1px;
+  border-radius:4px;
+  padding:1.5px;
   flex:0 0 auto;
 }
 
 .citl-dr-head-title strong{
-  font-size:13px;
+  font-size:13.5px;
   font-weight:800;
   color:#fff;
-  letter-spacing:.4px;
+  letter-spacing:.45px;
   direction:ltr;
 }
 
 .citl-dr-head-title span{
-  font-size:10px;
+  font-size:10.5px;
   color:rgba(255,255,255,0.82);
   font-weight:600;
   white-space:nowrap;
@@ -247,7 +279,7 @@
 .citl-dr-head-actions{
   display:flex;
   align-items:center;
-  gap:5px;
+  gap:6px;
   flex:0 0 auto;
 }
 
@@ -271,11 +303,11 @@
   border:0;
   background:rgba(255,255,255,0.16);
   color:#fff;
-  width:26px;
-  height:26px;
-  border-radius:7px;
+  width:28px;
+  height:28px;
+  border-radius:8px;
   cursor:pointer;
-  font-size:15px;
+  font-size:16px;
   font-weight:700;
   line-height:1;
   transition:background .16s ease,transform .16s ease;
@@ -285,15 +317,15 @@
   transform:scale(1.06);
 }
 
-/* Main Results & Tables Area (Takes Most of Compact Panel) */
+/* Main Results & Tables Area */
 .citl-dr-reply{
   flex:1 1 auto;
   min-height:0;
-  padding:10px 11px;
+  padding:11px 12px;
   overflow-y:auto;
   overflow-x:hidden;
   font-size:12.5px;
-  line-height:1.68;
+  line-height:1.7;
   color:var(--dc-text);
   background:var(--dc-surface);
   border-bottom:1px solid var(--dc-line);
@@ -440,7 +472,7 @@
   display:none;
   align-items:center;
   gap:7px;
-  padding:5px 10px;
+  padding:5px 11px;
   font-size:11px;
   font-weight:700;
   color:var(--dc-navy);
@@ -460,24 +492,24 @@
 .citl-dr-dots i:nth-child(2){animation-delay:.16s}
 .citl-dr-dots i:nth-child(3){animation-delay:.32s}
 
-/* Compact Pinned Input Bar */
+/* Clean Free-Typing Input Bar */
 .citl-dr-form{
   flex:0 0 auto;
   display:flex;
   align-items:center;
   gap:6px;
-  padding:7px 9px;
+  padding:8px 10px;
   background:#fff;
 }
 
 .citl-dr-input{
   flex:1;
-  min-height:34px;
-  max-height:68px;
+  min-height:36px;
+  max-height:72px;
   resize:none;
   border:1.5px solid var(--dc-line);
   border-radius:10px;
-  padding:6px 10px;
+  padding:7px 11px;
   font-family:'Cairo',Tahoma,Arial,sans-serif;
   font-size:12.5px;
   font-weight:600;
@@ -500,8 +532,8 @@
   font-family:'Cairo',Tahoma,Arial,sans-serif;
   font-weight:800;
   font-size:12px;
-  padding:0 13px;
-  height:34px;
+  padding:0 14px;
+  height:36px;
   border-radius:10px;
   cursor:pointer;
   transition:transform .15s ease,box-shadow .15s ease,background .15s ease;
@@ -513,71 +545,220 @@
 }
 .citl-dr-send:disabled{opacity:.55;cursor:wait}
 
-/* Fullscreen Table Viewer Modal */
+/* Fullscreen Executive Table Viewer Modal */
 .citl-dr-modal-backdrop{
   position:fixed;
   inset:0;
   z-index:10020;
-  background:rgba(16,22,52,0.58);
-  backdrop-filter:blur(4px);
+  background:rgba(14,20,48,0.62);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:24px;
+  padding:20px;
   direction:rtl;
   font-family:'Cairo',Tahoma,Arial,sans-serif;
+  animation:citlDrFadeIn .18s ease-out;
 }
 
 .citl-dr-modal{
-  width:min(1040px,96vw);
+  width:min(1120px,95vw);
   max-height:88vh;
-  background:#fff;
-  border-radius:20px;
-  border:2px solid var(--dc-gold);
-  box-shadow:0 28px 70px rgba(10,16,42,0.42);
+  background:#ffffff;
+  border-radius:18px;
+  border:1.5px solid rgba(243,166,40,0.65);
+  box-shadow:0 32px 80px rgba(10,16,42,0.46),0 0 0 1px rgba(255,255,255,0.08);
   display:flex;
   flex-direction:column;
   overflow:hidden;
-  animation:citlDrModalIn .22s cubic-bezier(.34,1.3,.64,1);
+  animation:citlDrModalIn .22s cubic-bezier(.22,1,.36,1);
 }
 
 .citl-dr-modal-head{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:13px 18px;
+  background:linear-gradient(135deg,var(--dc-navy) 0%,var(--dc-navy-dark) 100%);
+  color:#fff;
+  border-bottom:3px solid var(--dc-gold);
+}
+
+.citl-dr-modal-title-wrap{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0;
+}
+
+.citl-dr-modal-title-wrap img{
+  width:28px;
+  height:24px;
+  object-fit:contain;
+  background:#fff;
+  border-radius:6px;
+  padding:2px;
+  flex:0 0 auto;
+}
+
+.citl-dr-modal-title-text{
+  display:flex;
+  flex-direction:column;
+  line-height:1.25;
+}
+
+.citl-dr-modal-title-text strong{
+  font-size:15px;
+  font-weight:800;
+  color:#fff;
+}
+
+.citl-dr-modal-title-text span{
+  font-size:11px;
+  color:rgba(255,255,255,0.8);
+  font-weight:600;
+}
+
+.citl-dr-modal-toolbar{
+  flex:0 0 auto;
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:10px;
-  padding:12px 18px;
-  background:linear-gradient(135deg,var(--dc-navy) 0%,var(--dc-navy-dark) 100%);
-  color:#fff;
-  border-bottom:2.5px solid var(--dc-gold);
+  padding:10px 18px;
+  background:#f4f7fc;
+  border-bottom:1px solid var(--dc-line);
+  flex-wrap:wrap;
 }
 
-.citl-dr-modal-head strong{
-  font-size:15px;
+.citl-dr-modal-search{
+  flex:1 1 220px;
+  max-width:340px;
+  height:36px;
+  border:1.5px solid var(--dc-line);
+  border-radius:10px;
+  padding:0 12px;
+  font-family:'Cairo',Tahoma,Arial,sans-serif;
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--dc-text);
+  background:#fff;
+  outline:none;
+  transition:border-color .16s ease,box-shadow .16s ease;
+}
+.citl-dr-modal-search:focus{
+  border-color:var(--dc-navy);
+  box-shadow:0 0 0 3px rgba(42,52,117,0.10);
+}
+
+.citl-dr-modal-stats{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.citl-dr-modal-badge{
+  font-size:11.5px;
   font-weight:800;
+  color:var(--dc-navy);
+  background:#fff;
+  border:1px solid rgba(42,52,117,0.18);
+  border-radius:999px;
+  padding:4px 12px;
+  white-space:nowrap;
+}
+
+.citl-dr-modal-close{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  border:0;
+  background:rgba(255,255,255,0.18);
+  color:#fff;
+  width:32px;
+  height:32px;
+  border-radius:9px;
+  cursor:pointer;
+  font-size:19px;
+  font-weight:700;
+  line-height:1;
+  transition:background .16s ease,transform .16s ease;
+}
+.citl-dr-modal-close:hover{
+  background:rgba(239,68,68,0.85);
+  transform:scale(1.06);
 }
 
 .citl-dr-modal-body{
-  padding:18px;
+  flex:1 1 auto;
+  min-height:0;
+  padding:16px 18px 18px;
   overflow:auto;
-  background:var(--dc-surface);
+  background:#f8fafe;
+  scrollbar-width:thin;
+  scrollbar-color:#b6c3de transparent;
+}
+
+.citl-dr-modal-table-shell{
+  background:#fff;
+  border:1px solid #d5deef;
+  border-radius:12px;
+  overflow:auto;
+  max-height:100%;
+  box-shadow:0 6px 20px rgba(24,32,77,0.06);
 }
 
 .citl-dr-modal-body .citl-dr-table{
+  width:100%;
+  border-collapse:separate;
+  border-spacing:0;
   font-size:13.5px;
-  background:#fff;
-  border-radius:12px;
-  overflow:hidden;
+  line-height:1.6;
 }
 
-.citl-dr-modal-body .citl-dr-table th,
-.citl-dr-modal-body .citl-dr-table td{
-  padding:11px 14px;
+.citl-dr-modal-body .citl-dr-table thead th{
+  position:sticky;
+  top:0;
+  z-index:3;
+  background:var(--dc-navy);
+  color:#fff;
+  font-size:12.5px;
+  font-weight:800;
+  padding:12px 15px;
+  border-bottom:2.5px solid var(--dc-gold);
+  border-left:1px solid rgba(255,255,255,0.12);
+  white-space:nowrap;
+  text-align:right;
+}
+.citl-dr-modal-body .citl-dr-table thead th:last-child{border-left:0}
+
+.citl-dr-modal-body .citl-dr-table tbody td{
+  padding:11px 15px;
+  border-bottom:1px solid #e6ecf5;
+  border-left:1px solid #eef2f8;
+  color:var(--dc-text);
+  font-weight:600;
+  vertical-align:middle;
+}
+.citl-dr-modal-body .citl-dr-table tbody td:last-child{border-left:0}
+.citl-dr-modal-body .citl-dr-table tbody tr:last-child td{border-bottom:0}
+.citl-dr-modal-body .citl-dr-table tbody tr:nth-child(even) td{background:#f7f9fd}
+.citl-dr-modal-body .citl-dr-table tbody tr:hover td{background:var(--dc-gold-soft)}
+
+.citl-dr-modal-empty{
+  padding:28px;
+  text-align:center;
+  color:var(--dc-muted);
+  font-size:13px;
+  font-weight:700;
 }
 
-@keyframes citlDrBoxIn{
-  from{opacity:0;transform:translateY(10px) scale(.94)}
-  to{opacity:1;transform:translateY(0) scale(1)}
+@keyframes citlDrFadeIn{
+  from{opacity:0}
+  to{opacity:1}
 }
 
 @keyframes citlDrIdleBreathe{
@@ -593,13 +774,13 @@
 }
 
 @keyframes citlDrWorkPulse{
-  0%,100%{box-shadow:0 8px 22px rgba(42,52,117,0.34),0 0 0 3px rgba(243,166,40,0.30)}
-  50%{box-shadow:0 10px 28px rgba(42,52,117,0.44),0 0 0 7px rgba(243,166,40,0.12)}
+  0%,100%{box-shadow:0 12px 30px rgba(42,52,117,0.34),0 0 0 4px #ffffff,0 0 0 7px rgba(243,166,40,0.32)}
+  50%{box-shadow:0 16px 38px rgba(42,52,117,0.46),0 0 0 4px #ffffff,0 0 0 11px rgba(243,166,40,0.14)}
 }
 
 @keyframes citlDrRipple{
   0%{opacity:.9;transform:scale(.4)}
-  100%{opacity:0;transform:scale(1.6)}
+  100%{opacity:0;transform:scale(1.65)}
 }
 
 @keyframes citlDrDotBounce{

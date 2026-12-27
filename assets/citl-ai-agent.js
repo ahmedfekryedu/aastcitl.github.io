@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  const V = '20261227-dr-citl-pro4';
+  const V = '20261227-dr-citl-v4';
   const IMG_IDLE_GIF = '/assets/dr-citl-idle.gif?v=' + V;
   const IMG_WORK_GIF = '/assets/dr-citl-working.gif?v=' + V;
   const IMG_IDLE_WEBP = '/assets/dr-citl-idle.webp?v=' + V;
@@ -9,7 +9,12 @@
   const IMG_LOGO = '/assets/dr-citl-logo.png?v=' + V;
   const SCHEDULE_URL = '/schedules/index.html';
   const STORAGE_KEY = 'citl_dr_citl_history_v1';
-  const WELCOME = 'مرحبًا! أنا **DR. CITL**.\nاسألني عن الجداول أو المعامل أو الحجوزات أو الواتساب، وتقدر تفتح أي جدول كامل في نافذة كبيرة.';
+  const WELCOME = 'أهلاً بك! أنا **DR. CITL**. اكتب سؤالك بالأسفل لعرض الجداول والنتائج هنا.';
+  const QUICK_PROMPTS = [
+    'جدول المعامل الآن',
+    'الحجوزات اليوم',
+    'آخر رسائل الواتساب'
+  ];
 
   function isDesktop() {
     return root.innerWidth >= 1024;
@@ -215,18 +220,27 @@
     wrap.dir = 'rtl';
     wrap.setAttribute('aria-label', 'المساعد الذكي DR. CITL');
 
+    const chipsHtml = QUICK_PROMPTS.map(
+      q => `<button type="button" class="citl-dr-chip" data-dr-chip="${q}">${q}</button>`
+    ).join('');
+
     wrap.innerHTML =
       `<div class="citl-dr-box" data-dr-box>` +
         `<div class="citl-dr-box-head">` +
           `<div class="citl-dr-head-id">` +
-            `<img class="citl-dr-head-logo" src="${IMG_LOGO}" alt="CITL">` +
+            `<button type="button" class="citl-dr-stage citl-dr-stage--docked" data-dr-stage-docked title="تصغير DR. CITL" aria-label="DR. CITL">` +
+              `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle alt="DR. CITL" draggable="false">` +
+              `<img class="citl-dr-frame citl-dr-frame--working" data-dr-img-work alt="DR. CITL يبحث الآن" draggable="false">` +
+            `</button>` +
             `<div class="citl-dr-head-title">` +
-              `<strong>DR. CITL</strong>` +
+              `<div class="citl-dr-head-brand">` +
+                `<strong>DR. CITL</strong>` +
+                `<img class="citl-dr-head-logo" src="${IMG_LOGO}" alt="CITL">` +
+              `</div>` +
               `<span data-dr-state>المساعد الذكي للنظام</span>` +
             `</div>` +
           `</div>` +
           `<div class="citl-dr-head-actions">` +
-            `<a class="citl-dr-head-link" href="${SCHEDULE_URL}" title="فتح صفحة الجداول">الجدول ↗</a>` +
             `<button type="button" class="citl-dr-min-btn" data-dr-min title="تصغير" aria-label="تصغير">—</button>` +
           `</div>` +
         `</div>` +
@@ -235,27 +249,29 @@
           `<span class="citl-dr-dots" aria-hidden="true"><i></i><i></i><i></i></span>` +
           `<span>جاري البحث في البيانات الحية…</span>` +
         `</div>` +
+        `<div class="citl-dr-chips" data-dr-chips>${chipsHtml}</div>` +
         `<form class="citl-dr-form" data-dr-form>` +
           `<textarea class="citl-dr-input" data-dr-input rows="1" placeholder="اكتب سؤالك هنا…" aria-label="اكتب أمرك أو سؤالك"></textarea>` +
           `<button type="submit" class="citl-dr-send" data-dr-send>إرسال</button>` +
         `</form>` +
       `</div>` +
       `<div class="citl-dr-launcher">` +
-        `<button type="button" class="citl-dr-stage" data-dr-stage title="اضغط لفتح أو إغلاق DR. CITL" aria-label="DR. CITL">` +
-          `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle alt="DR. CITL" draggable="false">` +
-          `<img class="citl-dr-frame citl-dr-frame--working" data-dr-img-work alt="DR. CITL يبحث الآن" draggable="false">` +
+        `<button type="button" class="citl-dr-stage" data-dr-stage title="اضغط لفتح DR. CITL" aria-label="DR. CITL">` +
+          `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle-min alt="DR. CITL" draggable="false">` +
+          `<img class="citl-dr-frame citl-dr-frame--working" data-dr-img-work-min alt="DR. CITL يبحث الآن" draggable="false">` +
         `</button>` +
         `<span class="citl-dr-name-pill" data-dr-pill>DR. CITL</span>` +
       `</div>`;
 
     document.body.appendChild(wrap);
 
-    const idleImg = wrap.querySelector('[data-dr-img-idle]');
-    const workImg = wrap.querySelector('[data-dr-img-work]');
-    applyImgWithFallback(idleImg, IMG_IDLE_GIF, IMG_IDLE_WEBP);
-    applyImgWithFallback(workImg, IMG_WORK_GIF, IMG_WORK_WEBP);
+    applyImgWithFallback(wrap.querySelector('[data-dr-img-idle]'), IMG_IDLE_GIF, IMG_IDLE_WEBP);
+    applyImgWithFallback(wrap.querySelector('[data-dr-img-work]'), IMG_WORK_GIF, IMG_WORK_WEBP);
+    applyImgWithFallback(wrap.querySelector('[data-dr-img-idle-min]'), IMG_IDLE_GIF, IMG_IDLE_WEBP);
+    applyImgWithFallback(wrap.querySelector('[data-dr-img-work-min]'), IMG_WORK_GIF, IMG_WORK_WEBP);
 
-    const stage = wrap.querySelector('[data-dr-stage]');
+    const stageDocked = wrap.querySelector('[data-dr-stage-docked]');
+    const stageMin = wrap.querySelector('[data-dr-stage]');
     const pill = wrap.querySelector('[data-dr-pill]');
     const stateLabel = wrap.querySelector('[data-dr-state]');
     const replyEl = wrap.querySelector('[data-dr-reply]');
@@ -264,18 +280,24 @@
     const sendBtn = wrap.querySelector('[data-dr-send]');
     const minBtn = wrap.querySelector('[data-dr-min]');
 
-    function pulseStage() {
-      stage.classList.remove('is-pop');
-      void stage.offsetWidth;
-      stage.classList.add('is-pop');
+    function pulseStages() {
+      [stageDocked, stageMin].forEach(el => {
+        if (!el) return;
+        el.classList.remove('is-pop');
+        void el.offsetWidth;
+        el.classList.add('is-pop');
+      });
     }
 
-    function toggleBox() {
-      pulseStage();
-      wrap.classList.toggle('is-minimized');
-      if (!wrap.classList.contains('is-minimized')) {
-        setTimeout(() => inputEl.focus(), 80);
-      }
+    function openBox() {
+      pulseStages();
+      wrap.classList.remove('is-minimized');
+      setTimeout(() => inputEl.focus(), 80);
+    }
+
+    function minimizeBox() {
+      pulseStages();
+      wrap.classList.add('is-minimized');
     }
 
     function setWorking(working) {
@@ -293,13 +315,18 @@
 
     showReply(WELCOME, false);
 
-    stage.onclick = toggleBox;
-    pill.onclick = toggleBox;
+    stageMin.onclick = openBox;
+    pill.onclick = openBox;
+    stageDocked.onclick = minimizeBox;
+    minBtn.onclick = minimizeBox;
 
-    minBtn.onclick = () => {
-      pulseStage();
-      wrap.classList.add('is-minimized');
-    };
+    wrap.querySelectorAll('[data-dr-chip]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (busy) return;
+        inputEl.value = btn.getAttribute('data-dr-chip') || '';
+        formEl.requestSubmit();
+      });
+    });
 
     inputEl.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -318,8 +345,9 @@
         return;
       }
 
+      wrap.classList.add('has-messages');
       inputEl.value = '';
-      pulseStage();
+      pulseStages();
       setWorking(true);
 
       try {

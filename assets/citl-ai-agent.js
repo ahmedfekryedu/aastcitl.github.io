@@ -1,12 +1,14 @@
 (function (root) {
   'use strict';
 
-  const V = '20261227-dr-citl-auth1';
-  const IMG_IDLE = '/assets/dr-citl-idle.webp?v=' + V;
-  const IMG_WORK = '/assets/dr-citl-working.webp?v=' + V;
+  const V = '20261227-dr-citl-pro2';
+  const IMG_IDLE_GIF = '/assets/dr-citl-idle.gif?v=' + V;
+  const IMG_WORK_GIF = '/assets/dr-citl-working.gif?v=' + V;
+  const IMG_IDLE_WEBP = '/assets/dr-citl-idle.webp?v=' + V;
+  const IMG_WORK_WEBP = '/assets/dr-citl-working.webp?v=' + V;
   const IMG_LOGO = '/assets/dr-citl-logo.png?v=' + V;
   const STORAGE_KEY = 'citl_dr_citl_history_v1';
-  const WELCOME = 'مرحبًا! أنا Dr. CITL.\nاكتب سؤالك بالأسفل وسأبحث لك فورًا في بيانات النظام الحية.';
+  const WELCOME = 'مرحبًا! أنا **Dr. CITL**.\nاكتب سؤالك بالأسفل وسأبحث لك فورًا في بيانات النظام الحية.';
 
   function isDesktop() {
     return root.innerWidth >= 1024;
@@ -28,42 +30,103 @@
     } catch {}
   }
 
+  function appendInline(target, text) {
+    String(text || '').split(/(\*\*[^*]+\*\*)/g).forEach(part => {
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        const strong = document.createElement('strong');
+        strong.textContent = part.slice(2, -2);
+        target.appendChild(strong);
+      } else if (part) {
+        target.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+
+  function parseTableRow(line) {
+    return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+  }
+
+  function isTableSep(line) {
+    return /^\|?[\s:\-|]+\|?$/.test(line.trim()) && line.includes('-');
+  }
+
   function renderSafeFormatted(container, rawText) {
     container.textContent = '';
     const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
-    let listEl = null;
+    let i = 0;
 
-    function appendBold(target, text) {
-      text.split(/(\*\*[^*]+\*\*)/g).forEach(part => {
-        if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
-          const strong = document.createElement('strong');
-          strong.textContent = part.slice(2, -2);
-          target.appendChild(strong);
-        } else if (part) {
-          target.appendChild(document.createTextNode(part));
-        }
-      });
-    }
-
-    lines.forEach((line, idx) => {
+    while (i < lines.length) {
+      const line = lines[i];
       const trimmed = line.trim();
-      const bullet = trimmed.match(/^(?:[-•▪*])\s+(.+)$/);
-      if (bullet) {
-        if (!listEl) {
-          listEl = document.createElement('ul');
-          container.appendChild(listEl);
+
+      if (!trimmed) { i++; continue; }
+
+      if (trimmed.includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+        const headers = parseTableRow(trimmed);
+        i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].trim().includes('|') && !isTableSep(lines[i])) {
+          rows.push(parseTableRow(lines[i]));
+          i++;
         }
-        const li = document.createElement('li');
-        appendBold(li, bullet[1]);
-        listEl.appendChild(li);
-      } else {
-        listEl = null;
-        if (trimmed) appendBold(container, line);
-        if (idx < lines.length - 1 && trimmed) {
-          container.appendChild(document.createElement('br'));
-        }
+        const wrap = document.createElement('div');
+        wrap.className = 'citl-dr-table-wrap';
+        const tbl = document.createElement('table');
+        tbl.className = 'citl-dr-table';
+        const thead = document.createElement('thead');
+        const htr = document.createElement('tr');
+        headers.forEach(h => {
+          const th = document.createElement('th');
+          appendInline(th, h);
+          htr.appendChild(th);
+        });
+        thead.appendChild(htr);
+        tbl.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        rows.forEach(r => {
+          const tr = document.createElement('tr');
+          headers.forEach((_, idx) => {
+            const td = document.createElement('td');
+            appendInline(td, r[idx] || '');
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        tbl.appendChild(tbody);
+        wrap.appendChild(tbl);
+        container.appendChild(wrap);
+        continue;
       }
-    });
+
+      const bulletMatch = trimmed.match(/^(?:[-•▪*])\s+(.+)$/);
+      if (bulletMatch) {
+        const ul = document.createElement('ul');
+        while (i < lines.length) {
+          const bm = lines[i].trim().match(/^(?:[-•▪*])\s+(.+)$/);
+          if (!bm) break;
+          const li = document.createElement('li');
+          appendInline(li, bm[1]);
+          ul.appendChild(li);
+          i++;
+        }
+        container.appendChild(ul);
+        continue;
+      }
+
+      const p = document.createElement('p');
+      appendInline(p, trimmed);
+      container.appendChild(p);
+      i++;
+    }
+  }
+
+  function applyImgWithFallback(imgEl, gifUrl, webpUrl) {
+    imgEl.src = gifUrl;
+    imgEl.onerror = function () {
+      imgEl.onerror = null;
+      imgEl.src = webpUrl;
+    };
   }
 
   function mount() {
@@ -80,43 +143,58 @@
     wrap.setAttribute('aria-label', 'المساعد الذكي Dr. CITL');
 
     wrap.innerHTML =
-      `<div class="citl-dr-stage" data-dr-stage title="اضغط لإظهار أو إخفاء مربع الأوامر">` +
-        `<img class="citl-dr-frame citl-dr-frame--idle" src="${IMG_IDLE}" alt="Dr. CITL — جاهز للاستفسار" draggable="false">` +
-        `<img class="citl-dr-frame citl-dr-frame--working" src="${IMG_WORK}" alt="Dr. CITL — جاري البحث" draggable="false">` +
-        `<span class="citl-dr-blink-glint" aria-hidden="true"></span>` +
-        `<span class="citl-dr-badge"><img src="${IMG_LOGO}" alt="CITL">Dr. CITL</span>` +
-        `<span class="citl-dr-state-pill" data-dr-state><i class="citl-dr-state-dot" aria-hidden="true"></i><span>جاهز</span></span>` +
-      `</div>` +
       `<div class="citl-dr-box" data-dr-box>` +
         `<div class="citl-dr-box-head">` +
-          `<strong>Dr. CITL — اسأل النظام</strong>` +
+          `<div class="citl-dr-head-id">` +
+            `<img class="citl-dr-head-logo" src="${IMG_LOGO}" alt="CITL">` +
+            `<div class="citl-dr-head-title">` +
+              `<strong>Dr. CITL</strong>` +
+              `<span data-dr-state>جاهز للاستفسار</span>` +
+            `</div>` +
+          `</div>` +
           `<button type="button" class="citl-dr-min-btn" data-dr-min title="تصغير" aria-label="تصغير">—</button>` +
         `</div>` +
         `<div class="citl-dr-reply" data-dr-reply role="status" aria-live="polite"></div>` +
         `<div class="citl-dr-searching" data-dr-searching>` +
           `<span class="citl-dr-dots" aria-hidden="true"><i></i><i></i><i></i></span>` +
-          `<span>جاري البحث في البيانات…</span>` +
+          `<span>جاري البحث في البيانات الحية…</span>` +
         `</div>` +
         `<form class="citl-dr-form" data-dr-form>` +
           `<textarea class="citl-dr-input" data-dr-input rows="1" placeholder="اكتب سؤالك هنا…" aria-label="اكتب أمرك أو سؤالك"></textarea>` +
           `<button type="submit" class="citl-dr-send" data-dr-send>إرسال</button>` +
         `</form>` +
-      `</div>`;
+      `</div>` +
+      `<button type="button" class="citl-dr-stage" data-dr-stage title="اضغط لفتح أو إغلاق Dr. CITL" aria-label="Dr. CITL">` +
+        `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle alt="Dr. CITL — جاهز للاستفسار" draggable="false">` +
+        `<img class="citl-dr-frame citl-dr-frame--working" data-dr-img-work alt="Dr. CITL — جاري البحث" draggable="false">` +
+        `<span class="citl-dr-status-dot" aria-hidden="true"></span>` +
+      `</button>`;
 
     document.body.appendChild(wrap);
 
+    const idleImg = wrap.querySelector('[data-dr-img-idle]');
+    const workImg = wrap.querySelector('[data-dr-img-work]');
+    applyImgWithFallback(idleImg, IMG_IDLE_GIF, IMG_IDLE_WEBP);
+    applyImgWithFallback(workImg, IMG_WORK_GIF, IMG_WORK_WEBP);
+
     const stage = wrap.querySelector('[data-dr-stage]');
-    const stateLabel = wrap.querySelector('[data-dr-state] span');
+    const stateLabel = wrap.querySelector('[data-dr-state]');
     const replyEl = wrap.querySelector('[data-dr-reply]');
     const formEl = wrap.querySelector('[data-dr-form]');
     const inputEl = wrap.querySelector('[data-dr-input]');
     const sendBtn = wrap.querySelector('[data-dr-send]');
     const minBtn = wrap.querySelector('[data-dr-min]');
 
+    function pulseStage() {
+      stage.classList.remove('is-pop');
+      void stage.offsetWidth;
+      stage.classList.add('is-pop');
+    }
+
     function setWorking(working) {
       busy = working;
       wrap.classList.toggle('is-working', working);
-      stateLabel.textContent = working ? 'يكتب ويبحث…' : 'جاهز';
+      stateLabel.textContent = working ? 'يكتب ويبحث في البيانات…' : 'جاهز للاستفسار';
       sendBtn.disabled = working;
     }
 
@@ -129,13 +207,15 @@
     showReply(WELCOME, false);
 
     stage.onclick = () => {
+      pulseStage();
       wrap.classList.toggle('is-minimized');
       if (!wrap.classList.contains('is-minimized')) {
-        setTimeout(() => inputEl.focus(), 60);
+        setTimeout(() => inputEl.focus(), 80);
       }
     };
 
     minBtn.onclick = () => {
+      pulseStage();
       wrap.classList.add('is-minimized');
     };
 
@@ -157,13 +237,14 @@
       }
 
       inputEl.value = '';
+      pulseStage();
       setWorking(true);
 
       try {
         const sessRes = await root.sb.auth?.getSession?.();
         const token = sessRes?.data?.session?.access_token;
         if (!token) {
-          showReply('انتهت جلسة تسجيل الدخول أو لم يتم العثور عليها. أعد تسجيل الدخول وحاول مرة أخرى.', true);
+          showReply('انتهت جلسة تسجيل الدخول. أعد تسجيل الدخول وحاول مرة أخرى.', true);
           return;
         }
         const res = await root.sb.functions.invoke('citl-ai-agent', {
@@ -179,7 +260,7 @@
         if (res.error || res.data?.error) {
           let errText = res.data?.error || res.error?.message || 'حدث خطأ أثناء تنفيذ الطلب.';
           if (/not found|404|Failed to send a request/i.test(errText)) {
-            errText = 'واجهة Dr. CITL جاهزة، ودالة Supabase (citl-ai-agent) لم تُفعّل بعد. راجع SETUP_AI_AGENT_AR.md.';
+            errText = 'تعذر الوصول لدالة Supabase (citl-ai-agent).';
           }
           showReply(errText, true);
         } else {

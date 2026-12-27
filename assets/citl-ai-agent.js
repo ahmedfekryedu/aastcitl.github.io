@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  const V = '20261227-dr-citl-v12';
+  const V = '20261227-dr-citl-v14';
   const IMG_IDLE_GIF = '/assets/dr-citl-idle.gif?v=' + V;
   const IMG_WORK_GIF = '/assets/dr-citl-working.gif?v=' + V;
   const IMG_IDLE_WEBP = '/assets/dr-citl-idle.webp?v=' + V;
@@ -191,8 +191,32 @@
     setTimeout(() => searchInput.focus(), 60);
   }
 
+  function prioritizeInstructorColumn(headers, rows) {
+    const scoreCol = h => {
+      const s = String(h || '').toLowerCase();
+      if (/محاضر|دكتور|الدكتور|أستاذ|عضو هيئة|instructor|lecturer|doctor/.test(s)) return 0;
+      if (/مادة|مقرر|المادة|المقرر|course/.test(s)) return 1;
+      if (/قاعة|معمل|القاعة|المعمل|مكان|room|lab/.test(s)) return 2;
+      if (/وقت|توقيت|ساعة|موعد|time|slot/.test(s)) return 3;
+      if (/يوم|تاريخ|التاريخ|day|date/.test(s)) return 4;
+      if (/سبب|الإجراء|إجراء|reason|action/.test(s)) return 5;
+      return 6;
+    };
+    const indexed = headers.map((h, i) => ({ h, i, score: scoreCol(h) }));
+    const hasInstructor = indexed.some(x => x.score === 0);
+    if (!hasInstructor) return { headers, rows };
+    indexed.sort((a, b) => a.score - b.score || a.i - b.i);
+    return {
+      headers: indexed.map(x => x.h),
+      rows: rows.map(r => indexed.map(x => r[x.i] || ''))
+    };
+  }
+
   function renderSafeFormatted(container, rawText) {
     container.textContent = '';
+    const cardHost = document.createElement('div');
+    cardHost.className = 'citl-dr-msg-card';
+    container.appendChild(cardHost);
     const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
     let i = 0;
 
@@ -208,6 +232,9 @@
           rows.push(parseTableRow(lines[i]));
           i++;
         }
+        const ordered = prioritizeInstructorColumn(headers, rows);
+        const ordHeaders = ordered.headers;
+        const ordRows = ordered.rows;
 
         const card = document.createElement('div');
         card.className = 'citl-dr-table-card';
@@ -240,7 +267,7 @@
         tbl.className = 'citl-dr-table';
         const thead = document.createElement('thead');
         const htr = document.createElement('tr');
-        headers.forEach(h => {
+        ordHeaders.forEach(h => {
           const th = document.createElement('th');
           appendInline(th, h);
           htr.appendChild(th);
@@ -249,9 +276,9 @@
         tbl.appendChild(thead);
 
         const tbody = document.createElement('tbody');
-        rows.forEach(r => {
+        ordRows.forEach(r => {
           const tr = document.createElement('tr');
-          headers.forEach((_, idx) => {
+          ordHeaders.forEach((_, idx) => {
             const td = document.createElement('td');
             appendInline(td, r[idx] || '');
             tr.appendChild(td);
@@ -265,7 +292,7 @@
 
         card.appendChild(bar);
         card.appendChild(wrap);
-        container.appendChild(card);
+        cardHost.appendChild(card);
         continue;
       }
 
@@ -280,13 +307,31 @@
           ul.appendChild(li);
           i++;
         }
-        container.appendChild(ul);
+        cardHost.appendChild(ul);
+        continue;
+      }
+
+      if (/^---+$/.test(trimmed)) {
+        const div = document.createElement('div');
+        div.className = 'citl-dr-divider';
+        cardHost.appendChild(div);
+        i++;
+        continue;
+      }
+
+      const hMatch = trimmed.match(/^#{1,3}\s+(.+)$/);
+      if (hMatch) {
+        const h = document.createElement('h3');
+        h.className = 'citl-dr-h';
+        appendInline(h, hMatch[1]);
+        cardHost.appendChild(h);
+        i++;
         continue;
       }
 
       const p = document.createElement('p');
       appendInline(p, trimmed);
-      container.appendChild(p);
+      cardHost.appendChild(p);
       i++;
     }
   }

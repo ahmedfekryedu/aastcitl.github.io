@@ -792,3 +792,140 @@
   from{opacity:0;transform:scale(.94) translateY(10px)}
   to{opacity:1;transform:scale(1) translateY(0)}
 }
+
+/* === v13 Upgrade: AASTMT CITL Metallic Navy Identity & Executive Reply Cards === */
+.citl-dr-reply{
+  background:linear-gradient(180deg,#f3f6fc 0%,#eef2f9 100%)!important;
+  padding:12px!important;
+}
+
+.citl-dr-msg-card{
+  background:#ffffff;
+  border:1px solid #d9e2f2;
+  border-radius:14px;
+  padding:11px 12px;
+  box-shadow:0 4px 14px rgba(24,32,77,0.06);
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+
+.citl-dr-reply h3.citl-dr-h{
+  margin:2px 0 4px!important;
+  font-size:12.5px!important;
+  font-weight:800!important;
+  color:#ffffff!important;
+  background:linear-gradient(135deg,#2a3475 0%,#18204d 100%)!important;
+  border-right:3.5px solid #f3a628!important;
+  border-radius:8px;
+  padding:5px 10px;
+}
+
+.citl-dr-reply p{
+  margin:0!important;
+  font-size:12.5px;
+  line-height:1.72;
+  color:#17223f;
+}
+
+.citl-dr-reply ul{
+  margin:2px 0!important;
+  gap:6px!important;
+}
+
+.citl-dr-reply li{
+  background:#f8fafe!important;
+  border:1px solid #dde5f4!important;
+  border-right:3.5px solid #f3a628!important;
+  border-radius:10px!important;
+  padding:7px 10px!important;
+  box-shadow:0 2px 6px rgba(24,32,77,0.03);
+}
+
+.citl-dr-divider{
+  height:1px;
+  background:linear-gradient(90deg,transparent,#cdd7eb,transparent);
+  margin:4px 0;
+}
+
+.citl-dr-table-card{
+  border:1.5px solid rgba(42,52,117,0.22)!important;
+  border-radius:12px!important;
+  box-shadow:0 6px 16px rgba(24,32,77,0.08)!important;
+}
+
+.citl-dr-table-bar{
+  background:linear-gradient(135deg,#2a3475 0%,#18204d 100%)!important;
+  border-bottom:2px solid #f3a628!important;
+  padding:7px 10px!important;
+}
+
+.citl-dr-table-bar span{
+  color:#ffffff!important;
+  font-size:11px!important;
+}
+
+.citl-dr-tbl-btn{
+  background:rgba(255,255,255,0.14)!important;
+  color:#ffffff!important;
+  border:1px solid rgba(255,255,255,0.28)!important;
+}
+.citl-dr-tbl-btn:hover{
+  background:#f3a628!important;
+  color:#18204d!important;
+  border-color:#f3a628!important;
+}
+
+/* Modal Header & Floating Table Header — Force CITL Metallic Navy (beats global Tailwind CSS) */
+.citl-dr-modal-backdrop .citl-dr-modal-head{
+  background:
+    repeating-linear-gradient(125deg,rgba(255,255,255,0.045) 0 18px,transparent 18px 46px),
+    linear-gradient(135deg,#2a3475 0%,#18204d 100%)!important;
+  border-bottom:3px solid #f3a628!important;
+  color:#ffffff!important;
+}
+
+.citl-dr-modal-backdrop .citl-dr-modal-toolbar{
+  background:linear-gradient(180deg,#e9eef8 0%,#eef3fb 100%)!important;
+  border-bottom:1.5px solid #cbd6ec!important;
+}
+
+.citl-dr-modal-backdrop .citl-dr-modal-badge{
+  background:#2a3475!important;
+  color:#ffffff!important;
+  border:1px solid #f3a628!important;
+}
+
+.citl-dr-modal-backdrop .citl-dr-modal-body{
+  background:#eef2f9!important;
+}
+
+.citl-dr-modal-backdrop .citl-dr-modal-table-shell{
+  border:1.5px solid #b9c6e2!important;
+  box-shadow:0 10px 26px rgba(24,32,77,0.10)!important;
+}
+
+.citl-dr-modal-backdrop .citl-dr-table thead,
+.citl-dr-modal-backdrop .citl-dr-table thead tr,
+.citl-dr-modal-backdrop .citl-dr-table thead th,
+.citl-dr-table thead th{
+  background:#2a3475!important;
+  background-image:linear-gradient(180deg,#303b85 0%,#1f285f 100%)!important;
+  color:#ffffff!important;
+  border-bottom:2.5px solid #f3a628!important;
+  text-shadow:0 1px 1px rgba(0,0,0,0.18);
+  opacity:1!important;
+}
+
+.citl-dr-modal-backdrop .citl-dr-table tbody td{
+  background:#ffffff!important;
+  color:#141f3b!important;
+}
+
+.citl-dr-modal-backdrop .citl-dr-table tbody tr:nth-child(even) td{
+  background:#f4f7fc!important;
+}
+
+.citl-dr-modal-backdrop .citl-dr-table tbody tr:hover td{
+  background:#fff6e2!important;
+}

@@ -37,7 +37,7 @@
    Minimized Launcher (Compact Draggable Circle + DR. CITL)
    ========================================================= */
 .citl-dr-launcher{
-  display:flex;
+  display:none;
   flex-direction:column;
   align-items:center;
   gap:4px;
@@ -46,8 +46,8 @@
 
 .citl-dr-stage{
   position:relative;
-  width:64px;
-  height:64px;
+  width:78px;
+  height:78px;
   border-radius:50%;
   overflow:hidden;
   background:#ffffff;
@@ -138,14 +138,14 @@
 
 /* Compact Name Pill Underneath Minimized Circle */
 .citl-dr-name-pill{
-  font-size:10px;
+  font-size:11px;
   font-weight:800;
   line-height:1.2;
   color:#fff;
   background:linear-gradient(135deg,var(--dc-navy) 0%,var(--dc-navy-dark) 100%);
   border:1.5px solid var(--dc-gold);
   border-radius:999px;
-  padding:2px 8px;
+  padding:3px 10px;
   white-space:nowrap;
   box-shadow:0 4px 12px rgba(24,32,77,0.24);
   letter-spacing:.5px;
@@ -175,6 +175,10 @@
 
 .citl-dr-root.is-minimized .citl-dr-box{
   display:none;
+}
+
+.citl-dr-root.is-minimized .citl-dr-launcher{
+  display:flex;
 }
 
 /* Clean, Compact Header (Also Draggable!) */

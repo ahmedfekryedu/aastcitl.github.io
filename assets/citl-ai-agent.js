@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  const V = '20261227-dr-citl-v6';
+  const V = '20261227-dr-citl-v8';
   const IMG_IDLE_GIF = '/assets/dr-citl-idle.gif?v=' + V;
   const IMG_WORK_GIF = '/assets/dr-citl-working.gif?v=' + V;
   const IMG_IDLE_WEBP = '/assets/dr-citl-idle.webp?v=' + V;
@@ -9,7 +9,7 @@
   const IMG_LOGO = '/assets/dr-citl-logo.png?v=' + V;
   const SCHEDULE_URL = '/schedules/index.html';
   const STORAGE_KEY = 'citl_dr_citl_history_v1';
-  const POS_KEY = 'citl_dr_citl_pos_v1';
+  const POS_KEY = 'citl_dr_citl_pos_v2';
   const WELCOME = 'أهلاً بك! أنا **DR. CITL**. اكتب سؤالك لعرض النتائج هنا.';
 
   function isDesktop() {
@@ -70,6 +70,18 @@
     el.style.left = 'auto';
     el.style.top = 'auto';
     return clamped;
+  }
+
+  function getFooterClearance() {
+    const footer = document.querySelector('#dashboard-footer, #account-footer, footer.citl-main-footer, footer');
+    if (!footer) return 18;
+    const rect = footer.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return 18;
+    const visibleHeight = root.innerHeight - rect.top;
+    if (visibleHeight > 0) {
+      return Math.max(18, Math.round(visibleHeight) + 12);
+    }
+    return 18;
   }
 
   function appendInline(target, text) {
@@ -299,11 +311,23 @@
 
     document.body.appendChild(wrap);
 
-    // Restore saved position (if user previously dragged DR. CITL)
+    // Default: sit right above the page footer (until user manually drags elsewhere)
+    let userDragged = false;
+    function syncFooterPosition() {
+      if (userDragged) return;
+      const right = 20;
+      const bottom = getFooterClearance();
+      applyPos(wrap, right, bottom);
+    }
     const savedPos = loadPos();
     if (savedPos) {
+      userDragged = true;
       applyPos(wrap, savedPos.right, savedPos.bottom);
+    } else {
+      syncFooterPosition();
     }
+    root.addEventListener('scroll', syncFooterPosition, { passive: true });
+    root.addEventListener('resize', syncFooterPosition, { passive: true });
 
     applyImgWithFallback(wrap.querySelector('[data-dr-img-idle]'), IMG_IDLE_GIF, IMG_IDLE_WEBP);
     applyImgWithFallback(wrap.querySelector('[data-dr-img-work]'), IMG_WORK_GIF, IMG_WORK_WEBP);
@@ -335,9 +359,13 @@
       pulseStages();
       const willOpen = wrap.classList.contains('is-minimized');
       wrap.classList.toggle('is-minimized');
-      const curRight = parseFloat(wrap.style.right) || 18;
-      const curBottom = parseFloat(wrap.style.bottom) || 18;
-      applyPos(wrap, curRight, curBottom);
+      if (userDragged) {
+        const curRight = parseFloat(wrap.style.right) || 20;
+        const curBottom = parseFloat(wrap.style.bottom) || getFooterClearance();
+        applyPos(wrap, curRight, curBottom);
+      } else {
+        syncFooterPosition();
+      }
       if (willOpen) {
         setTimeout(() => inputEl.focus(), 80);
       }
@@ -346,9 +374,13 @@
     function minimizeBox() {
       pulseStages();
       wrap.classList.add('is-minimized');
-      const curRight = parseFloat(wrap.style.right) || 18;
-      const curBottom = parseFloat(wrap.style.bottom) || 18;
-      applyPos(wrap, curRight, curBottom);
+      if (userDragged) {
+        const curRight = parseFloat(wrap.style.right) || 20;
+        const curBottom = parseFloat(wrap.style.bottom) || getFooterClearance();
+        applyPos(wrap, curRight, curBottom);
+      } else {
+        syncFooterPosition();
+      }
     }
 
     function attachDraggable(handleEl) {
@@ -386,6 +418,7 @@
             wrap.classList.remove('is-dragging');
             const finalR = parseFloat(wrap.style.right) || startRight;
             const finalB = parseFloat(wrap.style.bottom) || startBottom;
+            userDragged = true;
             savePos(finalR, finalB);
             setTimeout(() => { movedDuringDrag = false; }, 0);
           }

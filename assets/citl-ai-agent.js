@@ -1,14 +1,15 @@
 (function (root) {
   'use strict';
 
-  const V = '20261227-dr-citl-pro2';
+  const V = '20261227-dr-citl-pro4';
   const IMG_IDLE_GIF = '/assets/dr-citl-idle.gif?v=' + V;
   const IMG_WORK_GIF = '/assets/dr-citl-working.gif?v=' + V;
   const IMG_IDLE_WEBP = '/assets/dr-citl-idle.webp?v=' + V;
   const IMG_WORK_WEBP = '/assets/dr-citl-working.webp?v=' + V;
   const IMG_LOGO = '/assets/dr-citl-logo.png?v=' + V;
+  const SCHEDULE_URL = '/schedules/index.html';
   const STORAGE_KEY = 'citl_dr_citl_history_v1';
-  const WELCOME = 'مرحبًا! أنا **Dr. CITL**.\nاكتب سؤالك بالأسفل وسأبحث لك فورًا في بيانات النظام الحية.';
+  const WELCOME = 'مرحبًا! أنا **DR. CITL**.\nاسألني عن الجداول أو المعامل أو الحجوزات أو الواتساب، وتقدر تفتح أي جدول كامل في نافذة كبيرة.';
 
   function isDesktop() {
     return root.innerWidth >= 1024;
@@ -50,15 +51,56 @@
     return /^\|?[\s:\-|]+\|?$/.test(line.trim()) && line.includes('-');
   }
 
+  function openTableModal(tableEl) {
+    const existing = document.querySelector('.citl-dr-modal-backdrop');
+    if (existing) existing.remove();
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'citl-dr-modal-backdrop';
+    backdrop.dir = 'rtl';
+
+    const modal = document.createElement('div');
+    modal.className = 'citl-dr-modal';
+
+    const head = document.createElement('div');
+    head.className = 'citl-dr-modal-head';
+    head.innerHTML =
+      `<strong>عرض الجدول الكامل — DR. CITL</strong>` +
+      `<div class="citl-dr-head-actions">` +
+        `<a class="citl-dr-head-link" href="${SCHEDULE_URL}">فتح صفحة الجداول ↗</a>` +
+        `<button type="button" class="citl-dr-min-btn" data-dr-close aria-label="إغلاق">×</button>` +
+      `</div>`;
+
+    const body = document.createElement('div');
+    body.className = 'citl-dr-modal-body';
+    body.appendChild(tableEl.cloneNode(true));
+
+    modal.appendChild(head);
+    modal.appendChild(body);
+    backdrop.appendChild(modal);
+    document.body.appendChild(backdrop);
+
+    const close = () => backdrop.remove();
+    head.querySelector('[data-dr-close]').onclick = close;
+    backdrop.addEventListener('click', e => {
+      if (e.target === backdrop) close();
+    });
+    const onKey = e => {
+      if (e.key === 'Escape') {
+        close();
+        document.removeEventListener('keydown', onKey);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+  }
+
   function renderSafeFormatted(container, rawText) {
     container.textContent = '';
     const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
     let i = 0;
 
     while (i < lines.length) {
-      const line = lines[i];
-      const trimmed = line.trim();
-
+      const trimmed = lines[i].trim();
       if (!trimmed) { i++; continue; }
 
       if (trimmed.includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1])) {
@@ -69,6 +111,32 @@
           rows.push(parseTableRow(lines[i]));
           i++;
         }
+
+        const card = document.createElement('div');
+        card.className = 'citl-dr-table-card';
+
+        const bar = document.createElement('div');
+        bar.className = 'citl-dr-table-bar';
+        const title = document.createElement('span');
+        title.textContent = `نتائج الجدول (${rows.length})`;
+        const actions = document.createElement('div');
+        actions.className = 'citl-dr-table-actions';
+
+        const expandBtn = document.createElement('button');
+        expandBtn.type = 'button';
+        expandBtn.className = 'citl-dr-tbl-btn';
+        expandBtn.textContent = 'تكبير الجدول ⤢';
+
+        const pageLink = document.createElement('a');
+        pageLink.className = 'citl-dr-tbl-btn';
+        pageLink.href = SCHEDULE_URL;
+        pageLink.textContent = 'صفحة الجدول ↗';
+
+        actions.appendChild(expandBtn);
+        actions.appendChild(pageLink);
+        bar.appendChild(title);
+        bar.appendChild(actions);
+
         const wrap = document.createElement('div');
         wrap.className = 'citl-dr-table-wrap';
         const tbl = document.createElement('table');
@@ -95,7 +163,12 @@
         });
         tbl.appendChild(tbody);
         wrap.appendChild(tbl);
-        container.appendChild(wrap);
+
+        expandBtn.onclick = () => openTableModal(tbl);
+
+        card.appendChild(bar);
+        card.appendChild(wrap);
+        container.appendChild(card);
         continue;
       }
 
@@ -140,7 +213,7 @@
     wrap.id = 'citl-dr-root';
     wrap.className = 'citl-dr-root';
     wrap.dir = 'rtl';
-    wrap.setAttribute('aria-label', 'المساعد الذكي Dr. CITL');
+    wrap.setAttribute('aria-label', 'المساعد الذكي DR. CITL');
 
     wrap.innerHTML =
       `<div class="citl-dr-box" data-dr-box>` +
@@ -148,11 +221,14 @@
           `<div class="citl-dr-head-id">` +
             `<img class="citl-dr-head-logo" src="${IMG_LOGO}" alt="CITL">` +
             `<div class="citl-dr-head-title">` +
-              `<strong>Dr. CITL</strong>` +
-              `<span data-dr-state>جاهز للاستفسار</span>` +
+              `<strong>DR. CITL</strong>` +
+              `<span data-dr-state>المساعد الذكي للنظام</span>` +
             `</div>` +
           `</div>` +
-          `<button type="button" class="citl-dr-min-btn" data-dr-min title="تصغير" aria-label="تصغير">—</button>` +
+          `<div class="citl-dr-head-actions">` +
+            `<a class="citl-dr-head-link" href="${SCHEDULE_URL}" title="فتح صفحة الجداول">الجدول ↗</a>` +
+            `<button type="button" class="citl-dr-min-btn" data-dr-min title="تصغير" aria-label="تصغير">—</button>` +
+          `</div>` +
         `</div>` +
         `<div class="citl-dr-reply" data-dr-reply role="status" aria-live="polite"></div>` +
         `<div class="citl-dr-searching" data-dr-searching>` +
@@ -164,11 +240,13 @@
           `<button type="submit" class="citl-dr-send" data-dr-send>إرسال</button>` +
         `</form>` +
       `</div>` +
-      `<button type="button" class="citl-dr-stage" data-dr-stage title="اضغط لفتح أو إغلاق Dr. CITL" aria-label="Dr. CITL">` +
-        `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle alt="Dr. CITL — جاهز للاستفسار" draggable="false">` +
-        `<img class="citl-dr-frame citl-dr-frame--working" data-dr-img-work alt="Dr. CITL — جاري البحث" draggable="false">` +
-        `<span class="citl-dr-status-dot" aria-hidden="true"></span>` +
-      `</button>`;
+      `<div class="citl-dr-launcher">` +
+        `<button type="button" class="citl-dr-stage" data-dr-stage title="اضغط لفتح أو إغلاق DR. CITL" aria-label="DR. CITL">` +
+          `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle alt="DR. CITL" draggable="false">` +
+          `<img class="citl-dr-frame citl-dr-frame--working" data-dr-img-work alt="DR. CITL يبحث الآن" draggable="false">` +
+        `</button>` +
+        `<span class="citl-dr-name-pill" data-dr-pill>DR. CITL</span>` +
+      `</div>`;
 
     document.body.appendChild(wrap);
 
@@ -178,6 +256,7 @@
     applyImgWithFallback(workImg, IMG_WORK_GIF, IMG_WORK_WEBP);
 
     const stage = wrap.querySelector('[data-dr-stage]');
+    const pill = wrap.querySelector('[data-dr-pill]');
     const stateLabel = wrap.querySelector('[data-dr-state]');
     const replyEl = wrap.querySelector('[data-dr-reply]');
     const formEl = wrap.querySelector('[data-dr-form]');
@@ -191,10 +270,18 @@
       stage.classList.add('is-pop');
     }
 
+    function toggleBox() {
+      pulseStage();
+      wrap.classList.toggle('is-minimized');
+      if (!wrap.classList.contains('is-minimized')) {
+        setTimeout(() => inputEl.focus(), 80);
+      }
+    }
+
     function setWorking(working) {
       busy = working;
       wrap.classList.toggle('is-working', working);
-      stateLabel.textContent = working ? 'يكتب ويبحث في البيانات…' : 'جاهز للاستفسار';
+      stateLabel.textContent = working ? 'يكتب ويبحث في البيانات…' : 'المساعد الذكي للنظام';
       sendBtn.disabled = working;
     }
 
@@ -206,13 +293,8 @@
 
     showReply(WELCOME, false);
 
-    stage.onclick = () => {
-      pulseStage();
-      wrap.classList.toggle('is-minimized');
-      if (!wrap.classList.contains('is-minimized')) {
-        setTimeout(() => inputEl.focus(), 80);
-      }
-    };
+    stage.onclick = toggleBox;
+    pill.onclick = toggleBox;
 
     minBtn.onclick = () => {
       pulseStage();

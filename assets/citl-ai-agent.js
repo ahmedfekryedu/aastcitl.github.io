@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  const V = '20261227-dr-citl-v4';
+  const V = '20261227-dr-citl-v6';
   const IMG_IDLE_GIF = '/assets/dr-citl-idle.gif?v=' + V;
   const IMG_WORK_GIF = '/assets/dr-citl-working.gif?v=' + V;
   const IMG_IDLE_WEBP = '/assets/dr-citl-idle.webp?v=' + V;
@@ -9,12 +9,8 @@
   const IMG_LOGO = '/assets/dr-citl-logo.png?v=' + V;
   const SCHEDULE_URL = '/schedules/index.html';
   const STORAGE_KEY = 'citl_dr_citl_history_v1';
-  const WELCOME = 'أهلاً بك! أنا **DR. CITL**. اكتب سؤالك بالأسفل لعرض الجداول والنتائج هنا.';
-  const QUICK_PROMPTS = [
-    'جدول المعامل الآن',
-    'الحجوزات اليوم',
-    'آخر رسائل الواتساب'
-  ];
+  const POS_KEY = 'citl_dr_citl_pos_v1';
+  const WELCOME = 'أهلاً بك! أنا **DR. CITL**. اكتب سؤالك لعرض النتائج هنا.';
 
   function isDesktop() {
     return root.innerWidth >= 1024;
@@ -34,6 +30,46 @@
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(-10)));
     } catch {}
+  }
+
+  function loadPos() {
+    try {
+      const raw = localStorage.getItem(POS_KEY);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      if (typeof p?.right === 'number' && typeof p?.bottom === 'number') {
+        return p;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  function savePos(right, bottom) {
+    try {
+      localStorage.setItem(POS_KEY, JSON.stringify({ right: Math.round(right), bottom: Math.round(bottom) }));
+    } catch {}
+  }
+
+  function clampPos(el, right, bottom) {
+    const pad = 10;
+    const rect = el.getBoundingClientRect();
+    const maxR = Math.max(pad, root.innerWidth - rect.width - pad);
+    const maxB = Math.max(pad, root.innerHeight - rect.height - pad);
+    return {
+      right: Math.min(Math.max(right, pad), maxR),
+      bottom: Math.min(Math.max(bottom, pad), maxB)
+    };
+  }
+
+  function applyPos(el, right, bottom) {
+    const clamped = clampPos(el, right, bottom);
+    el.style.right = clamped.right + 'px';
+    el.style.bottom = clamped.bottom + 'px';
+    el.style.left = 'auto';
+    el.style.top = 'auto';
+    return clamped;
   }
 
   function appendInline(target, text) {
@@ -213,22 +249,21 @@
 
     const history = loadHistory();
     let busy = false;
+    let movedDuringDrag = false;
 
     const wrap = document.createElement('aside');
     wrap.id = 'citl-dr-root';
-    wrap.className = 'citl-dr-root';
+    // Start MINIMIZED by default so the screen stays clean until clicked
+    wrap.className = 'citl-dr-root is-minimized';
     wrap.dir = 'rtl';
     wrap.setAttribute('aria-label', 'المساعد الذكي DR. CITL');
 
-    const chipsHtml = QUICK_PROMPTS.map(
-      q => `<button type="button" class="citl-dr-chip" data-dr-chip="${q}">${q}</button>`
-    ).join('');
 
     wrap.innerHTML =
       `<div class="citl-dr-box" data-dr-box>` +
-        `<div class="citl-dr-box-head">` +
+        `<div class="citl-dr-box-head" data-dr-drag-head title="اسحب لتحريك DR. CITL">` +
           `<div class="citl-dr-head-id">` +
-            `<button type="button" class="citl-dr-stage citl-dr-stage--docked" data-dr-stage-docked title="تصغير DR. CITL" aria-label="DR. CITL">` +
+            `<button type="button" class="citl-dr-stage citl-dr-stage--docked" data-dr-stage-docked title="إخفاء" aria-label="إخفاء DR. CITL">` +
               `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle alt="DR. CITL" draggable="false">` +
               `<img class="citl-dr-frame citl-dr-frame--working" data-dr-img-work alt="DR. CITL يبحث الآن" draggable="false">` +
             `</button>` +
@@ -241,22 +276,21 @@
             `</div>` +
           `</div>` +
           `<div class="citl-dr-head-actions">` +
-            `<button type="button" class="citl-dr-min-btn" data-dr-min title="تصغير" aria-label="تصغير">—</button>` +
+            `<button type="button" class="citl-dr-min-btn" data-dr-min title="إخفاء" aria-label="إخفاء">—</button>` +
           `</div>` +
         `</div>` +
         `<div class="citl-dr-reply" data-dr-reply role="status" aria-live="polite"></div>` +
         `<div class="citl-dr-searching" data-dr-searching>` +
           `<span class="citl-dr-dots" aria-hidden="true"><i></i><i></i><i></i></span>` +
-          `<span>جاري البحث في البيانات الحية…</span>` +
+          `<span>جاري البحث…</span>` +
         `</div>` +
-        `<div class="citl-dr-chips" data-dr-chips>${chipsHtml}</div>` +
         `<form class="citl-dr-form" data-dr-form>` +
           `<textarea class="citl-dr-input" data-dr-input rows="1" placeholder="اكتب سؤالك هنا…" aria-label="اكتب أمرك أو سؤالك"></textarea>` +
           `<button type="submit" class="citl-dr-send" data-dr-send>إرسال</button>` +
         `</form>` +
       `</div>` +
-      `<div class="citl-dr-launcher">` +
-        `<button type="button" class="citl-dr-stage" data-dr-stage title="اضغط لفتح DR. CITL" aria-label="DR. CITL">` +
+      `<div class="citl-dr-launcher" data-dr-drag-launcher>` +
+        `<button type="button" class="citl-dr-stage" data-dr-stage title="اضغط للفتح أو الإغلاق · اسحب لتغيير المكان" aria-label="DR. CITL">` +
           `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle-min alt="DR. CITL" draggable="false">` +
           `<img class="citl-dr-frame citl-dr-frame--working" data-dr-img-work-min alt="DR. CITL يبحث الآن" draggable="false">` +
         `</button>` +
@@ -265,11 +299,19 @@
 
     document.body.appendChild(wrap);
 
+    // Restore saved position (if user previously dragged DR. CITL)
+    const savedPos = loadPos();
+    if (savedPos) {
+      applyPos(wrap, savedPos.right, savedPos.bottom);
+    }
+
     applyImgWithFallback(wrap.querySelector('[data-dr-img-idle]'), IMG_IDLE_GIF, IMG_IDLE_WEBP);
     applyImgWithFallback(wrap.querySelector('[data-dr-img-work]'), IMG_WORK_GIF, IMG_WORK_WEBP);
     applyImgWithFallback(wrap.querySelector('[data-dr-img-idle-min]'), IMG_IDLE_GIF, IMG_IDLE_WEBP);
     applyImgWithFallback(wrap.querySelector('[data-dr-img-work-min]'), IMG_WORK_GIF, IMG_WORK_WEBP);
 
+    const dragLauncher = wrap.querySelector('[data-dr-drag-launcher]');
+    const dragHead = wrap.querySelector('[data-dr-drag-head]');
     const stageDocked = wrap.querySelector('[data-dr-stage-docked]');
     const stageMin = wrap.querySelector('[data-dr-stage]');
     const pill = wrap.querySelector('[data-dr-pill]');
@@ -289,16 +331,74 @@
       });
     }
 
-    function openBox() {
+    function toggleBox() {
       pulseStages();
-      wrap.classList.remove('is-minimized');
-      setTimeout(() => inputEl.focus(), 80);
+      const willOpen = wrap.classList.contains('is-minimized');
+      wrap.classList.toggle('is-minimized');
+      const curRight = parseFloat(wrap.style.right) || 18;
+      const curBottom = parseFloat(wrap.style.bottom) || 18;
+      applyPos(wrap, curRight, curBottom);
+      if (willOpen) {
+        setTimeout(() => inputEl.focus(), 80);
+      }
     }
 
     function minimizeBox() {
       pulseStages();
       wrap.classList.add('is-minimized');
+      const curRight = parseFloat(wrap.style.right) || 18;
+      const curBottom = parseFloat(wrap.style.bottom) || 18;
+      applyPos(wrap, curRight, curBottom);
     }
+
+    function attachDraggable(handleEl) {
+      if (!handleEl) return;
+      handleEl.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
+        if (e.target.closest('[data-dr-min]')) return;
+
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const rect = wrap.getBoundingClientRect();
+        const startRight = root.innerWidth - rect.right;
+        const startBottom = root.innerHeight - rect.bottom;
+        let dragging = false;
+        movedDuringDrag = false;
+
+        const onMove = ev => {
+          const dx = ev.clientX - startX;
+          const dy = ev.clientY - startY;
+          if (!dragging && Math.hypot(dx, dy) > 6) {
+            dragging = true;
+            movedDuringDrag = true;
+            wrap.classList.add('is-dragging');
+          }
+          if (dragging) {
+            applyPos(wrap, startRight - dx, startBottom - dy);
+          }
+        };
+
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+          window.removeEventListener('pointercancel', onUp);
+          if (dragging) {
+            wrap.classList.remove('is-dragging');
+            const finalR = parseFloat(wrap.style.right) || startRight;
+            const finalB = parseFloat(wrap.style.bottom) || startBottom;
+            savePos(finalR, finalB);
+            setTimeout(() => { movedDuringDrag = false; }, 0);
+          }
+        };
+
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      });
+    }
+
+    attachDraggable(dragLauncher);
+    attachDraggable(dragHead);
 
     function setWorking(working) {
       busy = working;
@@ -315,18 +415,21 @@
 
     showReply(WELCOME, false);
 
-    stageMin.onclick = openBox;
-    pill.onclick = openBox;
-    stageDocked.onclick = minimizeBox;
-    minBtn.onclick = minimizeBox;
-
-    wrap.querySelectorAll('[data-dr-chip]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (busy) return;
-        inputEl.value = btn.getAttribute('data-dr-chip') || '';
-        formEl.requestSubmit();
-      });
+    // Click circle / pill toggles open & close cleanly (ignored if it was a drag)
+    stageMin.addEventListener('click', () => {
+      if (movedDuringDrag) return;
+      toggleBox();
     });
+    pill.addEventListener('click', () => {
+      if (movedDuringDrag) return;
+      toggleBox();
+    });
+    stageDocked.addEventListener('click', () => {
+      if (movedDuringDrag) return;
+      minimizeBox();
+    });
+    minBtn.addEventListener('click', minimizeBox);
+
 
     inputEl.addEventListener('keydown', e => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -345,7 +448,6 @@
         return;
       }
 
-      wrap.classList.add('has-messages');
       inputEl.value = '';
       pulseStages();
       setWorking(true);
@@ -384,6 +486,12 @@
       } finally {
         setWorking(false);
         inputEl.focus();
+      }
+    });
+
+    root.addEventListener('resize', () => {
+      if (isDesktop() && wrap.style.right && wrap.style.bottom) {
+        applyPos(wrap, parseFloat(wrap.style.right), parseFloat(wrap.style.bottom));
       }
     });
   }

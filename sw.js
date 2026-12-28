@@ -1,4 +1,4 @@
-const RELEASE = '20261228-dr-citl-v16';
+const RELEASE = '20261227-wa-cancel-ui';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"
@@ -123,9 +123,6 @@ const ASSETS_TO_CACHE = [
   '/assets/course-surface-r7.css',
   '/assets/course-usability-132.css',
   '/assets/course-usability-132.js',
-  '/assets/citl-ai-agent.css',
-  '/assets/citl-ai-agent.js',
-  '/assets/dr-citl-logo.png',
 ];
 
 // 1. مرحلة التثبيت: تخزين الملفات الأساسية

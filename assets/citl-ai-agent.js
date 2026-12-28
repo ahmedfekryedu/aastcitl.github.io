@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
 
-  const V = '20261228-dr-citl-v15';
+  const V = '20261228-dr-citl-v16';
   const IMG_IDLE_GIF = '/assets/dr-citl-idle.gif?v=' + V;
   const IMG_WORK_GIF = '/assets/dr-citl-working.gif?v=' + V;
   const IMG_IDLE_WEBP = '/assets/dr-citl-idle.webp?v=' + V;
@@ -92,7 +92,7 @@
   // التفاف النص الإنجليزي/الأكواد/المواعيد داخل <bdi dir="ltr"> لمنع انقلاب الترتيب في RTL
   function appendTextWithBdi(target, text) {
     const str = String(text || '');
-    const tokenRe = /(\b[A-Z]{1,5}\s*\d{2,4}[A-Za-z]?(?:\s+Lab|\s+Hall)?\b|\b\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}\b|\bDR\.\s*CITL\b)/g;
+    const tokenRe = /(\b[A-Za-z]{1,6}\d*\/[A-Za-z0-9]+\b|\b[A-Z]{1,5}\s*\d{2,4}[A-Za-z]?(?:\s+Lab|\s+Hall)?\b|\b\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}\b|\bDR\.\s*CITL\b)/g;
     let lastIndex = 0;
     let m;
     while ((m = tokenRe.exec(str)) !== null) {
@@ -257,7 +257,8 @@
     const cardHost = document.createElement('div');
     cardHost.className = 'citl-dr-msg-card' + (opts.isError ? ' is-error' : '');
 
-    const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+    const cleanedRaw = String(rawText || '').replace(/\\times/g, '×').replace(/\\%/g, '%').replace(/\$([^$\n]{1,40})\$/g, '$1');
+    const lines = cleanedRaw.replace(/\r\n/g, '\n').split('\n');
     let i = 0;
 
     while (i < lines.length) {
@@ -681,7 +682,19 @@
         });
 
         if (res.error || res.data?.error) {
-          const friendly = sanitizeErrorText(res.data?.error || res.error?.message);
+          let detailedErr = res.data?.error || '';
+          if (!detailedErr && res.error?.context && typeof res.error.context.json === 'function') {
+            try {
+              const ctxJson = await res.error.context.json();
+              detailedErr = ctxJson?.error || '';
+            } catch {}
+          }
+          if (!detailedErr && res.error?.context?.status === 429) {
+            detailedErr = 'المساعد يشهد ضغطاً مؤقتاً حالياً. انتظر ثوانٍ قليلة ثم اضغط إعادة المحاولة.';
+          } else if (!detailedErr && res.error?.context?.status === 401) {
+            detailedErr = 'انتهت جلسة تسجيل الدخول. يرجى إعادة تسجيل الدخول والمحاولة مرة أخرى.';
+          }
+          const friendly = sanitizeErrorText(detailedErr || res.error?.message);
           replyEl.appendChild(buildAssistantCard(friendly, {
             isError: true,
             onRetry: () => sendPrompt(text, true)

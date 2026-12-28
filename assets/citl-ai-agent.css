@@ -1,4 +1,4 @@
-/* Dr. CITL Flagship Morphing Floating Assistant — AASTMT CITL Identity */
+/* DR. CITL Floating Assistant v15 — AASTMT CITL Identity (20261228-dr-citl-v15) */
 .citl-dr-root{
   --dc-navy:#2a3475;
   --dc-navy-dark:#18204d;
@@ -7,7 +7,7 @@
   --dc-gold-dark:#c98210;
   --dc-gold-soft:#fff7e6;
   --dc-line:#d9e0ee;
-  --dc-surface:#f5f7fc;
+  --dc-surface:#f3f6fc;
   --dc-text:#131c36;
   --dc-muted:#5c6a8a;
   position:fixed;
@@ -20,13 +20,18 @@
   height:102px;
   overflow:visible;
   touch-action:none;
-  transition:width .38s cubic-bezier(.22,1,.36,1),height .38s cubic-bezier(.22,1,.36,1);
+  box-sizing:border-box;
+  transition:width .34s cubic-bezier(.22,1,.36,1),height .34s cubic-bezier(.22,1,.36,1);
+}
+.citl-dr-root *,
+.citl-dr-modal-backdrop *{
+  box-sizing:border-box;
 }
 
 .citl-dr-root:not(.is-minimized){
-  width:min(360px,calc(100vw - 32px));
-  height:min(440px,calc(100vh - 115px));
-  min-height:300px;
+  width:min(440px,calc(100vw - 32px));
+  height:min(540px,calc(100vh - 108px));
+  min-height:340px;
 }
 
 @media (max-width:1023px), print{
@@ -41,7 +46,7 @@
 }
 
 /* =========================================================
-   Single Persistent Circular Avatar (Morphs & Protrudes!)
+   Single Persistent Circular Avatar (Idle ↔ Working ONLY)
    ========================================================= */
 .citl-dr-stage{
   position:absolute;
@@ -58,47 +63,38 @@
     0 0 0 4px rgba(243,166,40,0.20);
   cursor:grab;
   padding:0;
-  z-index:5;
+  z-index:6;
   touch-action:none;
   user-select:none;
   transform:translate(0,0) scale(1);
   transition:
-    transform .42s cubic-bezier(.22,1,.36,1),
-    box-shadow .34s ease,
-    border-color .28s ease;
+    transform .36s cubic-bezier(.22,1,.36,1),
+    box-shadow .3s ease,
+    border-color .25s ease;
 }
 
-/* Protruding sculpted badge pose when panel is OPEN */
 .citl-dr-root:not(.is-minimized) .citl-dr-stage{
-  transform:translate(10px,-32px) scale(1);
+  transform:translate(8px,-30px) scale(1);
   border-color:var(--dc-gold);
   box-shadow:
-    0 16px 36px rgba(16,24,60,0.38),
+    0 16px 36px rgba(16,24,60,0.36),
     0 0 0 4px #ffffff,
     0 0 0 7px rgba(243,166,40,0.34);
 }
 
 .citl-dr-stage:hover{
-  transform:translate(0,-3px) scale(1.05);
+  transform:translate(0,-3px) scale(1.04);
   box-shadow:
     0 16px 34px rgba(24,32,77,0.36),
     0 0 0 6px rgba(243,166,40,0.28);
 }
 
 .citl-dr-root:not(.is-minimized) .citl-dr-stage:hover{
-  transform:translate(10px,-35px) scale(1.05);
-  box-shadow:
-    0 18px 40px rgba(16,24,60,0.44),
-    0 0 0 4px #ffffff,
-    0 0 0 8px rgba(243,166,40,0.42);
+  transform:translate(8px,-33px) scale(1.04);
 }
 
-.citl-dr-stage:active{
-  transform:translate(0,0) scale(.94);
-}
-.citl-dr-root:not(.is-minimized) .citl-dr-stage:active{
-  transform:translate(10px,-32px) scale(.94);
-}
+.citl-dr-stage:active{transform:translate(0,0) scale(.95)}
+.citl-dr-root:not(.is-minimized) .citl-dr-stage:active{transform:translate(8px,-30px) scale(.95)}
 
 .citl-dr-stage::after{
   content:'';
@@ -107,12 +103,10 @@
   border-radius:50%;
   pointer-events:none;
   opacity:0;
-  background:radial-gradient(circle,rgba(243,166,40,0.52) 0%,rgba(243,166,40,0) 70%);
+  z-index:4;
+  background:radial-gradient(circle,rgba(243,166,40,0.48) 0%,rgba(243,166,40,0) 70%);
 }
-
-.citl-dr-stage.is-pop::after{
-  animation:citlDrRipple .52s ease-out forwards;
-}
+.citl-dr-stage.is-pop::after{animation:citlDrRipple .48s ease-out forwards}
 
 .citl-dr-root.is-working .citl-dr-stage{
   border-color:var(--dc-navy);
@@ -125,35 +119,31 @@
   width:100%;
   height:100%;
   object-fit:cover;
-  object-position:center 15%;
   background:#ffffff;
-  transition:opacity .3s ease,transform .3s ease;
-  will-change:opacity,transform;
+  transition:opacity .22s ease;
   user-select:none;
   pointer-events:none;
 }
 
 .citl-dr-frame--idle{
+  z-index:1;
   opacity:1;
-  animation:citlDrIdleBreathe 4.6s ease-in-out infinite;
+  object-position:center 15%;
 }
 .citl-dr-root.is-working .citl-dr-frame--idle{
   opacity:0;
-  animation-play-state:paused;
 }
 
 .citl-dr-frame--working{
+  z-index:2;
   opacity:0;
   object-position:center 22%;
-  animation:citlDrTypingLoop .95s ease-in-out infinite;
-  animation-play-state:paused;
 }
 .citl-dr-root.is-working .citl-dr-frame--working{
   opacity:1;
-  animation-play-state:running;
 }
 
-/* Name Pill underneath the circle ONLY when minimized */
+/* Name Pill underneath circle ONLY when minimized (NO green dot) */
 .citl-dr-name-pill{
   position:absolute;
   top:82px;
@@ -172,13 +162,12 @@
   letter-spacing:.5px;
   direction:ltr;
   cursor:grab;
-  z-index:4;
+  z-index:5;
   user-select:none;
   touch-action:none;
   opacity:1;
-  transition:opacity .22s ease,transform .26s cubic-bezier(.22,1,.36,1);
+  transition:opacity .22s ease,transform .24s cubic-bezier(.22,1,.36,1);
 }
-
 .citl-dr-root:not(.is-minimized) .citl-dr-name-pill{
   opacity:0;
   transform:translateX(50%) translateY(-10px) scale(.7);
@@ -186,7 +175,7 @@
 }
 
 /* =========================================================
-   Attached Executive Chat Panel (Unfurls Smoothly Behind Avatar)
+   Attached Executive Chat Panel
    ========================================================= */
 .citl-dr-box{
   position:absolute;
@@ -206,12 +195,11 @@
   transform:translateY(0) scale(1);
   visibility:visible;
   transition:
-    opacity .28s ease,
-    transform .38s cubic-bezier(.22,1,.36,1),
-    visibility .3s ease;
+    opacity .26s ease,
+    transform .34s cubic-bezier(.22,1,.36,1),
+    visibility .28s ease;
   z-index:2;
 }
-
 .citl-dr-root.is-minimized .citl-dr-box{
   opacity:0;
   transform:translateY(8px) scale(.18);
@@ -219,15 +207,15 @@
   pointer-events:none;
 }
 
-/* Sculpted Header with Breathing Room for Protruding Circle */
+/* Header with clear padding so protruding circle NEVER overlaps title */
 .citl-dr-box-head{
   flex:0 0 auto;
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:8px;
-  padding:10px 84px 10px 11px;
-  min-height:54px;
+  padding:10px 94px 10px 12px;
+  min-height:56px;
   background:linear-gradient(135deg,var(--dc-navy) 0%,var(--dc-navy-dark) 100%);
   color:#fff;
   border-bottom:2.5px solid var(--dc-gold);
@@ -269,7 +257,7 @@
 
 .citl-dr-head-title span{
   font-size:10.5px;
-  color:rgba(255,255,255,0.82);
+  color:rgba(255,255,255,0.84);
   font-weight:600;
   white-space:nowrap;
   overflow:hidden;
@@ -283,6 +271,25 @@
   flex:0 0 auto;
 }
 
+.citl-dr-new-btn{
+  border:1px solid rgba(255,255,255,0.28);
+  background:rgba(255,255,255,0.14);
+  color:#fff;
+  font-family:'Cairo',Tahoma,Arial,sans-serif;
+  font-size:10.5px;
+  font-weight:700;
+  height:28px;
+  padding:0 9px;
+  border-radius:8px;
+  cursor:pointer;
+  transition:background .16s ease,color .16s ease;
+}
+.citl-dr-new-btn:hover{
+  background:var(--dc-gold);
+  color:var(--dc-navy-dark);
+  border-color:var(--dc-gold);
+}
+
 .citl-dr-head-link{
   text-decoration:none;
   font-size:11px;
@@ -290,7 +297,7 @@
   color:var(--dc-navy-dark);
   background:var(--dc-gold);
   border-radius:8px;
-  padding:4px 9px;
+  padding:4px 10px;
   white-space:nowrap;
   transition:filter .18s ease,transform .18s ease;
 }
@@ -314,73 +321,159 @@
 }
 .citl-dr-min-btn:hover{
   background:rgba(255,255,255,0.28);
-  transform:scale(1.06);
+  transform:scale(1.05);
 }
 
-/* Main Results & Tables Area */
+/* Cumulative Scrollable Chat Stream */
 .citl-dr-reply{
   flex:1 1 auto;
   min-height:0;
-  padding:11px 12px;
+  padding:12px;
   overflow-y:auto;
   overflow-x:hidden;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
   font-size:12.5px;
   line-height:1.7;
   color:var(--dc-text);
-  background:var(--dc-surface);
+  background:linear-gradient(180deg,#f3f6fc 0%,#eef2f9 100%);
   border-bottom:1px solid var(--dc-line);
   scrollbar-width:thin;
-  scrollbar-color:#c3cde2 transparent;
+  scrollbar-color:#b8c5df transparent;
 }
-
-.citl-dr-reply::-webkit-scrollbar{width:5px}
+.citl-dr-reply::-webkit-scrollbar{width:6px}
 .citl-dr-reply::-webkit-scrollbar-thumb{
-  background:#c3cde2;
+  background:#b8c5df;
   border-radius:999px;
 }
 
-.citl-dr-reply.is-error{
-  background:#fff5f5;
-  color:#991b1b;
+.citl-dr-user-row{
+  display:flex;
+  justify-content:flex-start;
+}
+.citl-dr-user-msg{
+  max-width:86%;
+  background:linear-gradient(135deg,var(--dc-navy) 0%,var(--dc-navy-dark) 100%);
+  color:#ffffff;
+  border-radius:14px 4px 14px 14px;
+  padding:8px 12px;
+  font-size:12.5px;
+  font-weight:600;
+  line-height:1.6;
+  border-right:3px solid var(--dc-gold);
+  box-shadow:0 4px 12px rgba(24,32,77,0.14);
+  word-break:break-word;
+}
+
+.citl-dr-msg-card{
+  background:#ffffff;
+  border:1px solid #d9e2f2;
+  border-radius:14px;
+  padding:11px 12px;
+  box-shadow:0 4px 14px rgba(24,32,77,0.06);
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  min-width:0;
+}
+.citl-dr-msg-card.is-error{
+  background:#fff6f6;
+  border-color:#f3c2c2;
+  color:#8f1d1d;
+}
+
+.citl-dr-retry-btn{
+  align-self:flex-start;
+  border:1px solid #d97777;
+  background:#ffffff;
+  color:#8f1d1d;
+  font-family:'Cairo',Tahoma,Arial,sans-serif;
+  font-size:11.5px;
+  font-weight:800;
+  padding:4px 12px;
+  border-radius:8px;
+  cursor:pointer;
+  transition:background .15s ease,color .15s ease;
+}
+.citl-dr-retry-btn:hover{
+  background:#8f1d1d;
+  color:#ffffff;
+}
+
+.citl-dr-reply h3.citl-dr-h{
+  margin:2px 0 3px;
+  font-size:12.5px;
+  font-weight:800;
+  color:#ffffff;
+  background:linear-gradient(135deg,#2a3475 0%,#18204d 100%);
+  border-right:3.5px solid #f3a628;
+  border-radius:8px;
+  padding:5px 10px;
 }
 
 .citl-dr-reply p{
-  margin:0 0 6px;
+  margin:0;
+  font-size:12.5px;
+  line-height:1.72;
+  color:#17223f;
   font-weight:600;
 }
-.citl-dr-reply p:last-child{
-  margin-bottom:0;
-}
+.citl-dr-msg-card.is-error p{color:#8f1d1d}
+
 .citl-dr-reply strong{
   color:var(--dc-navy-dark);
   font-weight:800;
 }
-.citl-dr-reply ul{
-  margin:5px 0 8px;
+
+.citl-dr-code{
+  display:inline-block;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:11px;
+  background:#eef2fa;
+  color:var(--dc-navy-dark);
+  border:1px solid #d3dced;
+  border-radius:5px;
+  padding:0 5px;
+}
+
+.citl-dr-reply ul,
+.citl-dr-reply ol.citl-dr-ol{
+  margin:2px 0;
   padding:0;
   list-style:none;
   display:flex;
   flex-direction:column;
   gap:5px;
 }
+.citl-dr-reply ol.citl-dr-ol{
+  list-style:decimal inside;
+}
 .citl-dr-reply li{
-  background:#fff;
-  border:1px solid var(--dc-line);
-  border-right:3px solid var(--dc-gold);
-  border-radius:8px;
-  padding:6px 9px;
+  background:#f8fafe;
+  border:1px solid #dde5f4;
+  border-right:3.5px solid #f3a628;
+  border-radius:9px;
+  padding:6px 10px;
   font-size:12px;
   line-height:1.6;
+  font-weight:600;
 }
 
-/* Executive Table Card + Expand Button */
+.citl-dr-divider{
+  height:1px;
+  background:linear-gradient(90deg,transparent,#cdd7eb,transparent);
+  margin:3px 0;
+}
+
+/* Responsive In-Panel Table Card */
 .citl-dr-table-card{
-  margin:6px 0 8px;
-  border-radius:10px;
-  border:1.5px solid rgba(42,52,117,0.16);
+  margin:4px 0;
+  border-radius:11px;
+  border:1.5px solid rgba(42,52,117,0.20);
   background:#fff;
   overflow:hidden;
-  box-shadow:0 3px 10px rgba(24,32,77,0.06);
+  box-shadow:0 4px 12px rgba(24,32,77,0.07);
 }
 
 .citl-dr-table-bar{
@@ -388,27 +481,24 @@
   align-items:center;
   justify-content:space-between;
   gap:6px;
-  padding:5px 8px;
-  background:var(--dc-navy-soft);
-  border-bottom:1px solid var(--dc-line);
+  padding:6px 9px;
+  background:linear-gradient(135deg,#2a3475 0%,#18204d 100%);
+  border-bottom:2px solid #f3a628;
 }
-
 .citl-dr-table-bar span{
-  font-size:10.5px;
+  color:#ffffff;
+  font-size:11px;
   font-weight:800;
-  color:var(--dc-navy);
 }
-
 .citl-dr-table-actions{
   display:flex;
   align-items:center;
   gap:5px;
 }
-
 .citl-dr-tbl-btn{
-  border:1px solid rgba(42,52,117,0.22);
-  background:#fff;
-  color:var(--dc-navy);
+  border:1px solid rgba(255,255,255,0.28);
+  background:rgba(255,255,255,0.14);
+  color:#ffffff;
   font-family:'Cairo',Tahoma,Arial,sans-serif;
   font-size:10px;
   font-weight:800;
@@ -419,52 +509,54 @@
   transition:background .15s ease,color .15s ease,border-color .15s ease;
 }
 .citl-dr-tbl-btn:hover{
-  background:var(--dc-navy);
-  color:#fff;
-  border-color:var(--dc-navy);
+  background:#f3a628;
+  color:#18204d;
+  border-color:#f3a628;
 }
 
 .citl-dr-table-wrap{
   overflow-x:auto;
-  max-height:290px;
   overflow-y:auto;
+  max-height:280px;
+  scrollbar-width:thin;
+  scrollbar-color:#9aaad0 #f1f4fb;
 }
+.citl-dr-table-wrap::-webkit-scrollbar{height:6px;width:6px}
+.citl-dr-table-wrap::-webkit-scrollbar-thumb{background:#9aaad0;border-radius:999px}
 
 .citl-dr-table{
   width:100%;
   border-collapse:collapse;
   font-size:11.5px;
-  line-height:1.5;
+  line-height:1.45;
   text-align:right;
 }
-
 .citl-dr-table thead th{
   position:sticky;
   top:0;
   z-index:2;
-  background:var(--dc-navy);
-  color:#fff;
+  background:#2a3475!important;
+  background-image:linear-gradient(180deg,#303b85 0%,#1f285f 100%)!important;
+  color:#ffffff!important;
   font-weight:800;
   padding:6px 8px;
   white-space:nowrap;
   font-size:11px;
+  border-bottom:2px solid #f3a628!important;
 }
-
 .citl-dr-table td{
   padding:6px 8px;
   border-top:1px solid var(--dc-line);
-  color:var(--dc-text);
+  color:#141f3b;
   vertical-align:top;
   font-weight:600;
+  word-break:break-word;
 }
-
-.citl-dr-table tr:nth-child(even) td{
-  background:#f8fafe;
+.citl-dr-table td.is-nowrap{
+  white-space:nowrap;
 }
-
-.citl-dr-table tr:hover td{
-  background:var(--dc-gold-soft);
-}
+.citl-dr-table tr:nth-child(even) td{background:#f7f9fd}
+.citl-dr-table tr:hover td{background:var(--dc-gold-soft)}
 
 /* Working Indicator Strip */
 .citl-dr-searching{
@@ -472,7 +564,7 @@
   display:none;
   align-items:center;
   gap:7px;
-  padding:5px 11px;
+  padding:5px 12px;
   font-size:11px;
   font-weight:700;
   color:var(--dc-navy);
@@ -492,24 +584,28 @@
 .citl-dr-dots i:nth-child(2){animation-delay:.16s}
 .citl-dr-dots i:nth-child(3){animation-delay:.32s}
 
-/* Clean Free-Typing Input Bar */
+/* Clean RTL Input Bar (zero first-character clipping) */
 .citl-dr-form{
   flex:0 0 auto;
   display:flex;
   align-items:center;
-  gap:6px;
-  padding:8px 10px;
+  gap:7px;
+  padding:8px 11px;
   background:#fff;
 }
 
 .citl-dr-input{
   flex:1;
-  min-height:36px;
-  max-height:72px;
+  min-width:0;
+  min-height:38px;
+  max-height:76px;
   resize:none;
+  direction:rtl;
+  text-align:right;
+  text-indent:0;
   border:1.5px solid var(--dc-line);
   border-radius:10px;
-  padding:7px 11px;
+  padding:7px 12px;
   font-family:'Cairo',Tahoma,Arial,sans-serif;
   font-size:12.5px;
   font-weight:600;
@@ -526,14 +622,15 @@
 }
 
 .citl-dr-send{
+  flex:0 0 auto;
   border:0;
   background:linear-gradient(135deg,var(--dc-navy) 0%,var(--dc-navy-dark) 100%);
   color:#fff;
   font-family:'Cairo',Tahoma,Arial,sans-serif;
   font-weight:800;
   font-size:12px;
-  padding:0 14px;
-  height:36px;
+  padding:0 15px;
+  height:38px;
   border-radius:10px;
   cursor:pointer;
   transition:transform .15s ease,box-shadow .15s ease,background .15s ease;
@@ -561,7 +658,6 @@
   font-family:'Cairo',Tahoma,Arial,sans-serif;
   animation:citlDrFadeIn .18s ease-out;
 }
-
 .citl-dr-modal{
   width:min(1120px,95vw);
   max-height:88vh;
@@ -574,26 +670,25 @@
   overflow:hidden;
   animation:citlDrModalIn .22s cubic-bezier(.22,1,.36,1);
 }
-
-.citl-dr-modal-head{
+.citl-dr-modal-backdrop .citl-dr-modal-head{
   flex:0 0 auto;
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:12px;
   padding:13px 18px;
-  background:linear-gradient(135deg,var(--dc-navy) 0%,var(--dc-navy-dark) 100%);
-  color:#fff;
-  border-bottom:3px solid var(--dc-gold);
+  background:
+    repeating-linear-gradient(125deg,rgba(255,255,255,0.045) 0 18px,transparent 18px 46px),
+    linear-gradient(135deg,#2a3475 0%,#18204d 100%)!important;
+  color:#ffffff!important;
+  border-bottom:3px solid #f3a628!important;
 }
-
 .citl-dr-modal-title-wrap{
   display:flex;
   align-items:center;
   gap:10px;
   min-width:0;
 }
-
 .citl-dr-modal-title-wrap img{
   width:28px;
   height:24px;
@@ -603,40 +698,28 @@
   padding:2px;
   flex:0 0 auto;
 }
-
 .citl-dr-modal-title-text{
   display:flex;
   flex-direction:column;
   line-height:1.25;
 }
+.citl-dr-modal-title-text strong{font-size:15px;font-weight:800;color:#fff}
+.citl-dr-modal-title-text span{font-size:11px;color:rgba(255,255,255,0.82);font-weight:600}
 
-.citl-dr-modal-title-text strong{
-  font-size:15px;
-  font-weight:800;
-  color:#fff;
-}
-
-.citl-dr-modal-title-text span{
-  font-size:11px;
-  color:rgba(255,255,255,0.8);
-  font-weight:600;
-}
-
-.citl-dr-modal-toolbar{
+.citl-dr-modal-backdrop .citl-dr-modal-toolbar{
   flex:0 0 auto;
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:10px;
   padding:10px 18px;
-  background:#f4f7fc;
-  border-bottom:1px solid var(--dc-line);
+  background:linear-gradient(180deg,#e9eef8 0%,#eef3fb 100%)!important;
+  border-bottom:1.5px solid #cbd6ec!important;
   flex-wrap:wrap;
 }
-
 .citl-dr-modal-search{
   flex:1 1 220px;
-  max-width:340px;
+  max-width:360px;
   height:36px;
   border:1.5px solid var(--dc-line);
   border-radius:10px;
@@ -647,30 +730,21 @@
   color:var(--dc-text);
   background:#fff;
   outline:none;
-  transition:border-color .16s ease,box-shadow .16s ease;
 }
 .citl-dr-modal-search:focus{
   border-color:var(--dc-navy);
   box-shadow:0 0 0 3px rgba(42,52,117,0.10);
 }
-
-.citl-dr-modal-stats{
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
-
-.citl-dr-modal-badge{
-  font-size:11.5px;
-  font-weight:800;
-  color:var(--dc-navy);
-  background:#fff;
-  border:1px solid rgba(42,52,117,0.18);
+.citl-dr-modal-backdrop .citl-dr-modal-badge{
+  background:#2a3475!important;
+  color:#ffffff!important;
+  border:1px solid #f3a628!important;
   border-radius:999px;
   padding:4px 12px;
+  font-size:11.5px;
+  font-weight:800;
   white-space:nowrap;
 }
-
 .citl-dr-modal-close{
   display:inline-flex;
   align-items:center;
@@ -685,69 +759,43 @@
   font-size:19px;
   font-weight:700;
   line-height:1;
-  transition:background .16s ease,transform .16s ease;
 }
-.citl-dr-modal-close:hover{
-  background:rgba(239,68,68,0.85);
-  transform:scale(1.06);
-}
+.citl-dr-modal-close:hover{background:rgba(239,68,68,0.85)}
 
-.citl-dr-modal-body{
+.citl-dr-modal-backdrop .citl-dr-modal-body{
   flex:1 1 auto;
   min-height:0;
   padding:16px 18px 18px;
   overflow:auto;
-  background:#f8fafe;
-  scrollbar-width:thin;
-  scrollbar-color:#b6c3de transparent;
+  background:#eef2f9!important;
 }
-
-.citl-dr-modal-table-shell{
+.citl-dr-modal-backdrop .citl-dr-modal-table-shell{
   background:#fff;
-  border:1px solid #d5deef;
+  border:1.5px solid #b9c6e2!important;
   border-radius:12px;
   overflow:auto;
   max-height:100%;
-  box-shadow:0 6px 20px rgba(24,32,77,0.06);
+  box-shadow:0 10px 26px rgba(24,32,77,0.10)!important;
 }
-
-.citl-dr-modal-body .citl-dr-table{
-  width:100%;
-  border-collapse:separate;
-  border-spacing:0;
+.citl-dr-modal-backdrop .citl-dr-table{
   font-size:13.5px;
   line-height:1.6;
 }
-
-.citl-dr-modal-body .citl-dr-table thead th{
-  position:sticky;
-  top:0;
-  z-index:3;
-  background:var(--dc-navy);
-  color:#fff;
-  font-size:12.5px;
-  font-weight:800;
+.citl-dr-modal-backdrop .citl-dr-table thead th{
   padding:12px 15px;
-  border-bottom:2.5px solid var(--dc-gold);
+  font-size:12.5px;
+  border-bottom:2.5px solid #f3a628!important;
   border-left:1px solid rgba(255,255,255,0.12);
-  white-space:nowrap;
-  text-align:right;
 }
-.citl-dr-modal-body .citl-dr-table thead th:last-child{border-left:0}
-
-.citl-dr-modal-body .citl-dr-table tbody td{
+.citl-dr-modal-backdrop .citl-dr-table tbody td{
   padding:11px 15px;
   border-bottom:1px solid #e6ecf5;
   border-left:1px solid #eef2f8;
-  color:var(--dc-text);
-  font-weight:600;
-  vertical-align:middle;
+  background:#ffffff!important;
+  color:#141f3b!important;
 }
-.citl-dr-modal-body .citl-dr-table tbody td:last-child{border-left:0}
-.citl-dr-modal-body .citl-dr-table tbody tr:last-child td{border-bottom:0}
-.citl-dr-modal-body .citl-dr-table tbody tr:nth-child(even) td{background:#f7f9fd}
-.citl-dr-modal-body .citl-dr-table tbody tr:hover td{background:var(--dc-gold-soft)}
-
+.citl-dr-modal-backdrop .citl-dr-table tbody tr:nth-child(even) td{background:#f4f7fc!important}
+.citl-dr-modal-backdrop .citl-dr-table tbody tr:hover td{background:#fff6e2!important}
 .citl-dr-modal-empty{
   padding:28px;
   text-align:center;
@@ -756,176 +804,20 @@
   font-weight:700;
 }
 
-@keyframes citlDrFadeIn{
-  from{opacity:0}
-  to{opacity:1}
-}
-
-@keyframes citlDrIdleBreathe{
-  0%,100%{transform:translateY(0) scale(1)}
-  50%{transform:translateY(-2px) scale(1.03)}
-}
-
-@keyframes citlDrTypingLoop{
-  0%,100%{transform:translateY(0) scale(1.01)}
-  25%{transform:translateY(-1.5px) scale(1.035)}
-  50%{transform:translateY(.5px) scale(1.02)}
-  75%{transform:translateY(-1.2px) scale(1.035)}
-}
-
+@keyframes citlDrFadeIn{from{opacity:0}to{opacity:1}}
 @keyframes citlDrWorkPulse{
   0%,100%{box-shadow:0 12px 30px rgba(42,52,117,0.34),0 0 0 4px #ffffff,0 0 0 7px rgba(243,166,40,0.32)}
   50%{box-shadow:0 16px 38px rgba(42,52,117,0.46),0 0 0 4px #ffffff,0 0 0 11px rgba(243,166,40,0.14)}
 }
-
 @keyframes citlDrRipple{
   0%{opacity:.9;transform:scale(.4)}
   100%{opacity:0;transform:scale(1.65)}
 }
-
 @keyframes citlDrDotBounce{
   0%,80%,100%{transform:translateY(0);opacity:.45}
   40%{transform:translateY(-4px);opacity:1}
 }
-
 @keyframes citlDrModalIn{
   from{opacity:0;transform:scale(.94) translateY(10px)}
   to{opacity:1;transform:scale(1) translateY(0)}
-}
-
-/* === v13 Upgrade: AASTMT CITL Metallic Navy Identity & Executive Reply Cards === */
-.citl-dr-reply{
-  background:linear-gradient(180deg,#f3f6fc 0%,#eef2f9 100%)!important;
-  padding:12px!important;
-}
-
-.citl-dr-msg-card{
-  background:#ffffff;
-  border:1px solid #d9e2f2;
-  border-radius:14px;
-  padding:11px 12px;
-  box-shadow:0 4px 14px rgba(24,32,77,0.06);
-  display:flex;
-  flex-direction:column;
-  gap:7px;
-}
-
-.citl-dr-reply h3.citl-dr-h{
-  margin:2px 0 4px!important;
-  font-size:12.5px!important;
-  font-weight:800!important;
-  color:#ffffff!important;
-  background:linear-gradient(135deg,#2a3475 0%,#18204d 100%)!important;
-  border-right:3.5px solid #f3a628!important;
-  border-radius:8px;
-  padding:5px 10px;
-}
-
-.citl-dr-reply p{
-  margin:0!important;
-  font-size:12.5px;
-  line-height:1.72;
-  color:#17223f;
-}
-
-.citl-dr-reply ul{
-  margin:2px 0!important;
-  gap:6px!important;
-}
-
-.citl-dr-reply li{
-  background:#f8fafe!important;
-  border:1px solid #dde5f4!important;
-  border-right:3.5px solid #f3a628!important;
-  border-radius:10px!important;
-  padding:7px 10px!important;
-  box-shadow:0 2px 6px rgba(24,32,77,0.03);
-}
-
-.citl-dr-divider{
-  height:1px;
-  background:linear-gradient(90deg,transparent,#cdd7eb,transparent);
-  margin:4px 0;
-}
-
-.citl-dr-table-card{
-  border:1.5px solid rgba(42,52,117,0.22)!important;
-  border-radius:12px!important;
-  box-shadow:0 6px 16px rgba(24,32,77,0.08)!important;
-}
-
-.citl-dr-table-bar{
-  background:linear-gradient(135deg,#2a3475 0%,#18204d 100%)!important;
-  border-bottom:2px solid #f3a628!important;
-  padding:7px 10px!important;
-}
-
-.citl-dr-table-bar span{
-  color:#ffffff!important;
-  font-size:11px!important;
-}
-
-.citl-dr-tbl-btn{
-  background:rgba(255,255,255,0.14)!important;
-  color:#ffffff!important;
-  border:1px solid rgba(255,255,255,0.28)!important;
-}
-.citl-dr-tbl-btn:hover{
-  background:#f3a628!important;
-  color:#18204d!important;
-  border-color:#f3a628!important;
-}
-
-/* Modal Header & Floating Table Header — Force CITL Metallic Navy (beats global Tailwind CSS) */
-.citl-dr-modal-backdrop .citl-dr-modal-head{
-  background:
-    repeating-linear-gradient(125deg,rgba(255,255,255,0.045) 0 18px,transparent 18px 46px),
-    linear-gradient(135deg,#2a3475 0%,#18204d 100%)!important;
-  border-bottom:3px solid #f3a628!important;
-  color:#ffffff!important;
-}
-
-.citl-dr-modal-backdrop .citl-dr-modal-toolbar{
-  background:linear-gradient(180deg,#e9eef8 0%,#eef3fb 100%)!important;
-  border-bottom:1.5px solid #cbd6ec!important;
-}
-
-.citl-dr-modal-backdrop .citl-dr-modal-badge{
-  background:#2a3475!important;
-  color:#ffffff!important;
-  border:1px solid #f3a628!important;
-}
-
-.citl-dr-modal-backdrop .citl-dr-modal-body{
-  background:#eef2f9!important;
-}
-
-.citl-dr-modal-backdrop .citl-dr-modal-table-shell{
-  border:1.5px solid #b9c6e2!important;
-  box-shadow:0 10px 26px rgba(24,32,77,0.10)!important;
-}
-
-.citl-dr-modal-backdrop .citl-dr-table thead,
-.citl-dr-modal-backdrop .citl-dr-table thead tr,
-.citl-dr-modal-backdrop .citl-dr-table thead th,
-.citl-dr-table thead th{
-  background:#2a3475!important;
-  background-image:linear-gradient(180deg,#303b85 0%,#1f285f 100%)!important;
-  color:#ffffff!important;
-  border-bottom:2.5px solid #f3a628!important;
-  text-shadow:0 1px 1px rgba(0,0,0,0.18);
-  opacity:1!important;
-}
-
-.citl-dr-modal-backdrop .citl-dr-table tbody td{
-  background:#ffffff!important;
-  color:#141f3b!important;
-}
-
-.citl-dr-modal-backdrop .citl-dr-table tbody tr:nth-child(even) td{
-  background:#f4f7fc!important;
-}
-
-.citl-dr-modal-backdrop .citl-dr-table tbody tr:hover td{
-  background:#fff6e2!important;
 }

@@ -1,4 +1,4 @@
-const RELEASE = '20261227-dr-citl-v14';
+const RELEASE = '20261228-dr-citl-v15';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"
@@ -125,8 +125,6 @@ const ASSETS_TO_CACHE = [
   '/assets/course-usability-132.js',
   '/assets/citl-ai-agent.css',
   '/assets/citl-ai-agent.js',
-  '/assets/dr-citl-idle.webp',
-  '/assets/dr-citl-working.webp',
   '/assets/dr-citl-logo.png',
 ];
 

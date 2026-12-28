@@ -1,16 +1,16 @@
 (function (root) {
   'use strict';
 
-  const V = '20261227-dr-citl-v14';
+  const V = '20261228-dr-citl-v15';
   const IMG_IDLE_GIF = '/assets/dr-citl-idle.gif?v=' + V;
   const IMG_WORK_GIF = '/assets/dr-citl-working.gif?v=' + V;
   const IMG_IDLE_WEBP = '/assets/dr-citl-idle.webp?v=' + V;
   const IMG_WORK_WEBP = '/assets/dr-citl-working.webp?v=' + V;
   const IMG_LOGO = '/assets/dr-citl-logo.png?v=' + V;
   const SCHEDULE_URL = '/schedules/index.html';
-  const STORAGE_KEY = 'citl_dr_citl_history_v1';
+  const STORAGE_KEY = 'citl_dr_citl_history_v2';
   const POS_KEY = 'citl_dr_citl_pos_v2';
-  const WELCOME = 'أهلاً بك! أنا **DR. CITL**. اكتب سؤالك لعرض النتائج هنا.';
+  const WELCOME = 'أهلاً بك! أنا **DR. CITL**. اكتب سؤالك عن الجداول، القاعات، الحجوزات، الامتحانات، الحضور، أو واتساب.';
 
   function isDesktop() {
     return root.innerWidth >= 1024;
@@ -20,7 +20,7 @@
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed.slice(-10) : [];
+      return Array.isArray(parsed) ? parsed.slice(-20) : [];
     } catch {
       return [];
     }
@@ -28,7 +28,13 @@
 
   function saveHistory(list) {
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(-10)));
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(list.slice(-20)));
+    } catch {}
+  }
+
+  function clearHistoryStorage() {
+    try {
+      sessionStorage.removeItem(STORAGE_KEY);
     } catch {}
   }
 
@@ -53,9 +59,9 @@
   function clampPos(el, right, bottom) {
     const pad = 12;
     const isMin = el.classList.contains('is-minimized');
-    const w = isMin ? 78 : Math.min(360, root.innerWidth - 32);
-    const h = isMin ? 102 : Math.min(440, root.innerHeight - 115);
-    const topPad = isMin ? pad : 42;
+    const w = isMin ? 82 : Math.min(440, root.innerWidth - 32);
+    const h = isMin ? 106 : Math.min(540, root.innerHeight - 108);
+    const topPad = isMin ? pad : 46;
     const maxR = Math.max(pad, root.innerWidth - w - pad);
     const maxB = Math.max(pad, root.innerHeight - h - topPad);
     return {
@@ -83,14 +89,47 @@
     return 18;
   }
 
+  // التفاف النص الإنجليزي/الأكواد/المواعيد داخل <bdi dir="ltr"> لمنع انقلاب الترتيب في RTL
+  function appendTextWithBdi(target, text) {
+    const str = String(text || '');
+    const tokenRe = /(\b[A-Z]{1,5}\s*\d{2,4}[A-Za-z]?(?:\s+Lab|\s+Hall)?\b|\b\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}\b|\bDR\.\s*CITL\b)/g;
+    let lastIndex = 0;
+    let m;
+    while ((m = tokenRe.exec(str)) !== null) {
+      if (m.index > lastIndex) {
+        target.appendChild(document.createTextNode(str.slice(lastIndex, m.index)));
+      }
+      const bdi = document.createElement('bdi');
+      bdi.dir = 'ltr';
+      bdi.textContent = m[0];
+      target.appendChild(bdi);
+      lastIndex = tokenRe.lastIndex;
+    }
+    if (lastIndex < str.length) {
+      target.appendChild(document.createTextNode(str.slice(lastIndex)));
+    }
+  }
+
   function appendInline(target, text) {
-    String(text || '').split(/(\*\*[^*]+\*\*)/g).forEach(part => {
+    const parts = String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g);
+    parts.forEach(part => {
+      if (!part) return;
       if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
         const strong = document.createElement('strong');
-        strong.textContent = part.slice(2, -2);
+        appendTextWithBdi(strong, part.slice(2, -2));
         target.appendChild(strong);
-      } else if (part) {
-        target.appendChild(document.createTextNode(part));
+      } else if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+        const code = document.createElement('code');
+        code.className = 'citl-dr-code';
+        code.dir = 'ltr';
+        code.textContent = part.slice(1, -1);
+        target.appendChild(code);
+      } else if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+        const em = document.createElement('em');
+        appendTextWithBdi(em, part.slice(1, -1));
+        target.appendChild(em);
+      } else {
+        appendTextWithBdi(target, part);
       }
     });
   }
@@ -198,9 +237,10 @@
       if (/مادة|مقرر|المادة|المقرر|course/.test(s)) return 1;
       if (/قاعة|معمل|القاعة|المعمل|مكان|room|lab/.test(s)) return 2;
       if (/وقت|توقيت|ساعة|موعد|time|slot/.test(s)) return 3;
-      if (/يوم|تاريخ|التاريخ|day|date/.test(s)) return 4;
-      if (/سبب|الإجراء|إجراء|reason|action/.test(s)) return 5;
-      return 6;
+      if (/حالة|state|status/.test(s)) return 4;
+      if (/يوم|تاريخ|التاريخ|day|date/.test(s)) return 5;
+      if (/سبب|الإجراء|إجراء|reason|action/.test(s)) return 6;
+      return 7;
     };
     const indexed = headers.map((h, i) => ({ h, i, score: scoreCol(h) }));
     const hasInstructor = indexed.some(x => x.score === 0);
@@ -212,11 +252,11 @@
     };
   }
 
-  function renderSafeFormatted(container, rawText) {
-    container.textContent = '';
+  function buildAssistantCard(rawText, options) {
+    const opts = options || {};
     const cardHost = document.createElement('div');
-    cardHost.className = 'citl-dr-msg-card';
-    container.appendChild(cardHost);
+    cardHost.className = 'citl-dr-msg-card' + (opts.isError ? ' is-error' : '');
+
     const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
     let i = 0;
 
@@ -224,6 +264,7 @@
       const trimmed = lines[i].trim();
       if (!trimmed) { i++; continue; }
 
+      // Markdown table
       if (trimmed.includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1])) {
         const headers = parseTableRow(trimmed);
         i += 2;
@@ -249,12 +290,12 @@
         const expandBtn = document.createElement('button');
         expandBtn.type = 'button';
         expandBtn.className = 'citl-dr-tbl-btn';
-        expandBtn.textContent = 'تكبير الجدول ⤢';
+        expandBtn.textContent = 'تكبير ⤢';
 
         const pageLink = document.createElement('a');
         pageLink.className = 'citl-dr-tbl-btn';
         pageLink.href = SCHEDULE_URL;
-        pageLink.textContent = 'صفحة الجدول ↗';
+        pageLink.textContent = 'الجداول ↗';
 
         actions.appendChild(expandBtn);
         actions.appendChild(pageLink);
@@ -280,7 +321,11 @@
           const tr = document.createElement('tr');
           ordHeaders.forEach((_, idx) => {
             const td = document.createElement('td');
-            appendInline(td, r[idx] || '');
+            const val = r[idx] || '';
+            if (/\d{1,2}:\d{2}\s*[-–]\s*\d{1,2}:\d{2}/.test(val)) {
+              td.className = 'is-nowrap';
+            }
+            appendInline(td, val);
             tr.appendChild(td);
           });
           tbody.appendChild(tr);
@@ -296,8 +341,8 @@
         continue;
       }
 
-      const bulletMatch = trimmed.match(/^(?:[-•▪*])\s+(.+)$/);
-      if (bulletMatch) {
+      // Unordered list
+      if (/^(?:[-•▪*])\s+(.+)$/.test(trimmed)) {
         const ul = document.createElement('ul');
         while (i < lines.length) {
           const bm = lines[i].trim().match(/^(?:[-•▪*])\s+(.+)$/);
@@ -308,6 +353,22 @@
           i++;
         }
         cardHost.appendChild(ul);
+        continue;
+      }
+
+      // Ordered list
+      if (/^\d+[.)]\s+(.+)$/.test(trimmed)) {
+        const ol = document.createElement('ol');
+        ol.className = 'citl-dr-ol';
+        while (i < lines.length) {
+          const om = lines[i].trim().match(/^\d+[.)]\s+(.+)$/);
+          if (!om) break;
+          const li = document.createElement('li');
+          appendInline(li, om[1]);
+          ol.appendChild(li);
+          i++;
+        }
+        cardHost.appendChild(ol);
         continue;
       }
 
@@ -334,6 +395,27 @@
       cardHost.appendChild(p);
       i++;
     }
+
+    if (opts.isError && typeof opts.onRetry === 'function') {
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'citl-dr-retry-btn';
+      retryBtn.textContent = 'إعادة المحاولة ↻';
+      retryBtn.onclick = opts.onRetry;
+      cardHost.appendChild(retryBtn);
+    }
+
+    return cardHost;
+  }
+
+  function buildUserBubble(text) {
+    const row = document.createElement('div');
+    row.className = 'citl-dr-user-row';
+    const bubble = document.createElement('div');
+    bubble.className = 'citl-dr-user-msg';
+    appendTextWithBdi(bubble, text);
+    row.appendChild(bubble);
+    return row;
   }
 
   function applyImgWithFallback(imgEl, gifUrl, webpUrl) {
@@ -344,11 +426,30 @@
     };
   }
 
+  function sanitizeErrorText(raw) {
+    const msg = String(raw || '').trim();
+    if (!msg) return 'تعذر تجهيز الرد مؤقتاً. من فضلك اضغط إعادة المحاولة.';
+    if (/429|rate.?limit|ضغط/i.test(msg)) {
+      return 'المساعد يشهد ضغطاً مؤقتاً حالياً. انتظر ثوانٍ قليلة ثم اضغط إعادة المحاولة.';
+    }
+    if (/401|jwt|session|auth|تسجيل الدخول/i.test(msg)) {
+      return 'انتهت جلسة تسجيل الدخول. يرجى إعادة تسجيل الدخول والمحاولة مرة أخرى.';
+    }
+    if (/non-2xx|500|502|503|504|fetch|network|not found|404|Failed to send/i.test(msg)) {
+      return 'تعذر الاتصال بخادم المساعد مؤقتاً. جرب إعادة المحاولة بعد لحظات.';
+    }
+    return msg.length > 180 ? 'تعذر تجهيز الرد مؤقتاً. جرب إعادة المحاولة.' : msg;
+  }
+
   function mount() {
     if (!isDesktop()) return;
     if (document.getElementById('citl-dr-root')) return;
 
-    const history = loadHistory();
+    // Preload Working GIF immediately so state switch is instant
+    const preloadWork = new Image();
+    preloadWork.src = IMG_WORK_GIF;
+
+    let history = loadHistory();
     let busy = false;
     let movedDuringDrag = false;
     let userDragged = false;
@@ -359,7 +460,6 @@
     wrap.dir = 'rtl';
     wrap.setAttribute('aria-label', 'المساعد الذكي DR. CITL');
 
-    // ONE persistent circular avatar + morphing executive panel behind it
     wrap.innerHTML =
       `<button type="button" class="citl-dr-stage" data-dr-stage title="اضغط للفتح أو الإغلاق · اسحب لتغيير المكان" aria-label="DR. CITL">` +
         `<img class="citl-dr-frame citl-dr-frame--idle" data-dr-img-idle alt="DR. CITL" draggable="false">` +
@@ -376,16 +476,17 @@
             `<span data-dr-state>المساعد الذكي للنظام</span>` +
           `</div>` +
           `<div class="citl-dr-head-actions">` +
+            `<button type="button" class="citl-dr-new-btn" data-dr-new title="بدء محادثة جديدة" aria-label="محادثة جديدة">جديدة</button>` +
             `<button type="button" class="citl-dr-min-btn" data-dr-min title="إخفاء" aria-label="إخفاء">—</button>` +
           `</div>` +
         `</div>` +
-        `<div class="citl-dr-reply" data-dr-reply role="status" aria-live="polite"></div>` +
+        `<div class="citl-dr-reply" data-dr-reply role="log" aria-live="polite"></div>` +
         `<div class="citl-dr-searching" data-dr-searching>` +
           `<span class="citl-dr-dots" aria-hidden="true"><i></i><i></i><i></i></span>` +
-          `<span>جاري البحث…</span>` +
+          `<span>يكتب ويبحث في البيانات…</span>` +
         `</div>` +
         `<form class="citl-dr-form" data-dr-form>` +
-          `<textarea class="citl-dr-input" data-dr-input rows="1" placeholder="اكتب سؤالك هنا…" aria-label="اكتب أمرك أو سؤالك"></textarea>` +
+          `<textarea class="citl-dr-input" data-dr-input rows="1" dir="rtl" placeholder="اكتب سؤالك هنا…" aria-label="اكتب أمرك أو سؤالك"></textarea>` +
           `<button type="submit" class="citl-dr-send" data-dr-send>إرسال</button>` +
         `</form>` +
       `</div>`;
@@ -425,7 +526,26 @@
     const formEl = wrap.querySelector('[data-dr-form]');
     const inputEl = wrap.querySelector('[data-dr-input]');
     const sendBtn = wrap.querySelector('[data-dr-send]');
+    const newBtn = wrap.querySelector('[data-dr-new]');
     const minBtn = wrap.querySelector('[data-dr-min]');
+
+    function scrollBottom() {
+      replyEl.scrollTop = replyEl.scrollHeight;
+    }
+
+    function renderInitialThread() {
+      replyEl.textContent = '';
+      replyEl.appendChild(buildAssistantCard(WELCOME, { isError: false }));
+      history.forEach(item => {
+        if (!item || !item.content) return;
+        if (item.role === 'user') {
+          replyEl.appendChild(buildUserBubble(item.content));
+        } else if (item.role === 'assistant') {
+          replyEl.appendChild(buildAssistantCard(item.content, { isError: false }));
+        }
+      });
+      scrollBottom();
+    }
 
     function pulseStage() {
       stage.classList.remove('is-pop');
@@ -443,7 +563,10 @@
         syncFooterPosition();
       }
       if (willOpen) {
-        setTimeout(() => inputEl.focus(), 220);
+        setTimeout(() => {
+          scrollBottom();
+          inputEl.focus();
+        }, 200);
       }
     }
 
@@ -461,7 +584,7 @@
       if (!handleEl) return;
       handleEl.addEventListener('pointerdown', e => {
         if (e.button !== 0 && e.pointerType === 'mouse') return;
-        if (e.target.closest('[data-dr-min]')) return;
+        if (e.target.closest('[data-dr-min], [data-dr-new]')) return;
 
         const startX = e.clientX;
         const startY = e.clientY;
@@ -515,42 +638,23 @@
       sendBtn.disabled = working;
     }
 
-    function showReply(text, isError) {
-      replyEl.classList.toggle('is-error', Boolean(isError));
-      renderSafeFormatted(replyEl, text);
-      replyEl.scrollTop = 0;
-    }
-
-    showReply(WELCOME, false);
-
-    stage.addEventListener('click', () => {
-      if (movedDuringDrag) return;
-      toggleBox();
-    });
-    pill.addEventListener('click', () => {
-      if (movedDuringDrag) return;
-      toggleBox();
-    });
-    minBtn.addEventListener('click', minimizeBox);
-
-    inputEl.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        formEl.requestSubmit();
-      }
-    });
-
-    formEl.addEventListener('submit', async e => {
-      e.preventDefault();
-      const text = String(inputEl.value || '').trim();
+    async function sendPrompt(text, skipUserBubble) {
       if (!text || busy) return;
 
+      if (!skipUserBubble) {
+        replyEl.appendChild(buildUserBubble(text));
+        scrollBottom();
+      }
+
       if (!root.sb?.functions?.invoke) {
-        showReply('تعذر الاتصال بخادم النظام في هذه الصفحة. تأكد من تسجيل الدخول.', true);
+        replyEl.appendChild(buildAssistantCard('تعذر الاتصال بخادم النظام في هذه الصفحة. تأكد من تسجيل الدخول.', {
+          isError: true,
+          onRetry: () => sendPrompt(text, true)
+        }));
+        scrollBottom();
         return;
       }
 
-      inputEl.value = '';
       pulseStage();
       setWorking(true);
 
@@ -558,9 +662,14 @@
         const sessRes = await root.sb.auth?.getSession?.();
         const token = sessRes?.data?.session?.access_token;
         if (!token) {
-          showReply('انتهت جلسة تسجيل الدخول. أعد تسجيل الدخول وحاول مرة أخرى.', true);
+          replyEl.appendChild(buildAssistantCard('انتهت جلسة تسجيل الدخول. أعد تسجيل الدخول وحاول مرة أخرى.', {
+            isError: true,
+            onRetry: () => sendPrompt(text, true)
+          }));
+          scrollBottom();
           return;
         }
+
         const res = await root.sb.functions.invoke('citl-ai-agent', {
           body: {
             message: text,
@@ -572,23 +681,62 @@
         });
 
         if (res.error || res.data?.error) {
-          let errText = res.data?.error || res.error?.message || 'حدث خطأ أثناء تنفيذ الطلب.';
-          if (/not found|404|Failed to send a request/i.test(errText)) {
-            errText = 'تعذر الوصول لدالة Supabase (citl-ai-agent).';
-          }
-          showReply(errText, true);
+          const friendly = sanitizeErrorText(res.data?.error || res.error?.message);
+          replyEl.appendChild(buildAssistantCard(friendly, {
+            isError: true,
+            onRetry: () => sendPrompt(text, true)
+          }));
         } else {
           const reply = res.data?.reply || 'لم أتمكن من تجهيز رد الآن.';
-          showReply(reply, false);
+          replyEl.appendChild(buildAssistantCard(reply, { isError: false }));
           history.push({ role: 'user', content: text }, { role: 'assistant', content: reply });
           saveHistory(history);
         }
-      } catch {
-        showReply('تعذر الوصول للخدمة حاليًا. حاول مرة أخرى بعد قليل.', true);
+        scrollBottom();
+      } catch (err) {
+        replyEl.appendChild(buildAssistantCard(sanitizeErrorText(err?.message), {
+          isError: true,
+          onRetry: () => sendPrompt(text, true)
+        }));
+        scrollBottom();
       } finally {
         setWorking(false);
         inputEl.focus();
       }
+    }
+
+    renderInitialThread();
+
+    stage.addEventListener('click', () => {
+      if (movedDuringDrag) return;
+      toggleBox();
+    });
+    pill.addEventListener('click', () => {
+      if (movedDuringDrag) return;
+      toggleBox();
+    });
+    minBtn.addEventListener('click', minimizeBox);
+    newBtn.addEventListener('click', () => {
+      if (busy) return;
+      history = [];
+      clearHistoryStorage();
+      renderInitialThread();
+      inputEl.focus();
+    });
+
+    inputEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        formEl.requestSubmit();
+      }
+    });
+
+    formEl.addEventListener('submit', e => {
+      e.preventDefault();
+      const text = String(inputEl.value || '').trim();
+      if (!text || busy) return;
+      inputEl.value = '';
+      sendPrompt(text, false);
     });
   }
 

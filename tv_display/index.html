@@ -1665,7 +1665,18 @@ function tvIsLectureStillVisible(item) {
         }
 
 // دالة موحدة لتحديث ورسم محتوى وسرعة شريط الأخبار والتعليمات بالثواني والـ Slider
-function applyNewsTickerDOM(newsData) { window.CITLTicker.apply(newsData,isExamMode?'exam_news_config':'news_config'); }
+function setTickerMode(examActive) {
+    const tickerHeader = document.querySelector('footer > div.w-full > div:first-child');
+    if (!tickerHeader) return;
+    if (examActive) {
+        tickerHeader.innerHTML = '<i class="fas fa-exclamation-triangle ml-2 animate-pulse"></i> تعليمات اللجان';
+        tickerHeader.className = 'bg-red-600 text-white h-full px-5 flex items-center justify-center text-sm font-black z-30 shrink-0 shadow-2xl relative transition-colors';
+    } else {
+        tickerHeader.innerHTML = '<i class="fas fa-bullhorn ml-2 animate-pulse"></i> آخر التحديثات';
+        tickerHeader.className = 'bg-[#F3A628] text-[#2A3475] h-full px-5 flex items-center justify-center text-sm font-black z-30 shrink-0 shadow-2xl relative transition-colors';
+    }
+}
+function applyNewsTickerDOM(newsData) { window.CITLTicker.apply(newsData,(isExamMode||tvExamsEnabled)?'exam_news_config':'news_config'); }
 
 let studyRetryTimer=null,studyRetryCount=0;
 async function fetchData() {
@@ -1717,12 +1728,7 @@ async function fetchData() {
     if (examsRes.data && examsRes.data.length > 0) {
         isExamMode = true;
         
-        // تحويل شريط الأخبار لتعليمات الامتحانات الديناميكية من الداشبورد
-        const tickerHeader = document.querySelector('footer > div.w-full > div:first-child');
-        if (tickerHeader) {
-            tickerHeader.innerHTML = '<i class="fas fa-exclamation-triangle ml-2 animate-pulse"></i> تعليمات اللجان';
-            tickerHeader.className = 'bg-red-600 text-white h-full px-5 flex items-center justify-center text-sm font-black z-30 shrink-0 shadow-2xl relative transition-colors';
-        }
+        setTickerMode(true);
         
         if (newsRes && newsRes.data && newsRes.data.setting_value) {
             applyNewsTickerDOM(newsRes.data.setting_value);
@@ -1839,12 +1845,7 @@ async function fetchData() {
     } else {
         isExamMode = false; // نرجع للجداول العادية
         
-        // إرجاع شريط الأخبار لطبيعته والأخبار العامة الديناميكية
-        const tickerHeader = document.querySelector('footer > div.w-full > div:first-child');
-        if (tickerHeader && tickerHeader.classList.contains('bg-red-600')) {
-            tickerHeader.innerHTML = '<i class="fas fa-bullhorn ml-2 animate-pulse"></i> آخر التحديثات';
-            tickerHeader.className = 'bg-[#F3A628] text-[#2A3475] h-full px-5 flex items-center justify-center text-sm font-black z-30 shrink-0 shadow-2xl relative transition-colors';
-        }
+        setTickerMode(!!tvExamsEnabled);
         
         if (newsRes && newsRes.data && newsRes.data.setting_value) {
             applyNewsTickerDOM(newsRes.data.setting_value);
@@ -1963,7 +1964,7 @@ function formatPeriodTime(timeStr) {
 }
 
 function showExamPage(pageIndex) {
-    updateHeaderTitle('لوحة إعلانات لجان الامتحانات النهائية');
+    updateHeaderTitle('شاشة جداول الامتحانات اليومية');
     const container = document.getElementById('content-container');
     
     // سحب بيانات الصفحة الحالية
@@ -2872,6 +2873,19 @@ let currentStatus = `
             )
             .subscribe();
         supabase
+            .channel('public:exam_schedule')
+            .on(
+                'postgres_changes',
+                { event: '*', schema: 'public', table: 'exam_schedule' },
+                async (payload) => {
+                    console.log('🔔 تحديث لحظي في جدول الامتحانات:', payload);
+                    currentMasterIndex = 0;
+                    await fetchData();
+                    startSlideshow();
+                }
+            )
+            .subscribe();
+        supabase
             .channel('tv-display-config-realtime')
             .on(
                 'postgres_changes',
@@ -2881,13 +2895,14 @@ let currentStatus = `
                     table: 'site_settings',
                     filter: `setting_key=eq.${TV_DISPLAY_CONFIG_KEY}`
                 },
-                (payload) => {
+                async (payload) => {
                     if (!payload.new || !payload.new.setting_value) return;
 
                     applyTvDisplayConfig(payload.new.setting_value);
+                    setTickerMode(!!tvExamsEnabled);
 
                     currentMasterIndex = 0;
-                    fetchData();
+                    await fetchData();
                     startSlideshow();
 
                     console.log('تم تحديث إعدادات شاشة العرض لحظيًا');
@@ -3022,7 +3037,7 @@ setInterval(syncDashboardData, 60000);
 // ==========================================
 // 🚀 تحديث لحظي فوري لشريط الشاشة المزدوج
 // ==========================================
-document.addEventListener('DOMContentLoaded', () => window.CITLTicker.watch(supabase,()=>isExamMode?'exam_news_config':'news_config'));
+document.addEventListener('DOMContentLoaded', () => window.CITLTicker.watch(supabase,()=>(isExamMode||tvExamsEnabled)?'exam_news_config':'news_config'));
 // معادلة تحويل قيمة الشريط (0-100) إلى ثواني (60s - 5s)
 // كل ما الرقم يزيد (سرعة)، الوقت يقل (ثواني)
 function calculateDuration(sliderVal) {

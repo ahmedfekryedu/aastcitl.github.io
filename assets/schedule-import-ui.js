@@ -1,7 +1,7 @@
 (function(root){
  'use strict';
  const M=root.CITLScheduleImport,$=id=>document.getElementById(id);
- let client,snapshot,initialLoad=true,rows=[],busy=false,page=0,pdfResult=null,conversion=null,pendingPayload=null;
+ let client,snapshot,initialLoad=true,rows=[],busy=false,page=0,selectedExamDate='',pdfResult=null,conversion=null,pendingPayload=null;
  const message=(text,error=false)=>{$('schedule-import-status').textContent=text;$('schedule-import-status').className=error?'warning':'summary-box';};
  const urlKind=new URLSearchParams(location.search).get('kind'),lockedKind=(urlKind==='study'||urlKind==='exam')?urlKind:null;
  const kind=()=>lockedKind||$('schedule-kind').value;
@@ -11,7 +11,7 @@
  }
  const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
  function download(name,data){const a=el('a','');a.href=URL.createObjectURL(new Blob([data],{type:'application/json;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
- function reset(){if(conversion)conversion.abort();rows=[];page=0;pdfResult=null;$('schedule-pdf-review').hidden=true;$('schedule-file').value='';$('schedule-preview').replaceChildren();$('schedule-publish').disabled=true;message('اختر الترم وتاريخ البداية ثم ملف الجداول.');}
+ function reset(){if(conversion)conversion.abort();rows=[];page=0;selectedExamDate='';pdfResult=null;$('schedule-pdf-review').hidden=true;$('schedule-file').value='';$('schedule-preview').replaceChildren();$('schedule-publish').disabled=true;message('اختر الترم وتاريخ البداية ثم ملف الجداول.');}
  function dates(){
   const t=snapshot?.terms.find(t=>t.id===$('schedule-term').value);
   for(const k of ['name','starts_on']){$('schedule-'+k).value=t?.[k]||'';$('schedule-'+k).readOnly=!!t;}
@@ -42,14 +42,30 @@
   finally{if(root.parent!==root)root.parent.postMessage({type:'citl-schedules-ready'},location.origin);}
  }
  function preview(){
-  const box=$('schedule-preview');box.replaceChildren();const table=el('table',''),tr=el('tr','');
+  const box=$('schedule-preview');box.replaceChildren();
+  let viewRows=rows;
+  if(kind()==='exam'&&rows.length){
+   const counts=new Map();for(const r of rows)counts.set(r.exam_date,(counts.get(r.exam_date)||0)+1);
+   const examDates=[...counts.keys()].sort();
+   const filterBar=el('div','');filterBar.className='actions';filterBar.style.marginBottom='10px';
+   const allBtn=el('button',`الكل (${rows.length})`);allBtn.type='button';allBtn.className=selectedExamDate?'secondary':'primary';
+   allBtn.onclick=()=>{selectedExamDate='';page=0;preview();};filterBar.append(allBtn);
+   examDates.forEach(d=>{
+    let label=d;try{label=new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long'})+' '+d;}catch(_){}
+    const b=el('button',`${label} (${counts.get(d)})`);b.type='button';b.className=selectedExamDate===d?'primary':'secondary';
+    b.onclick=()=>{selectedExamDate=d;page=0;preview();};filterBar.append(b);
+   });
+   box.append(filterBar);
+   if(selectedExamDate)viewRows=rows.filter(r=>r.exam_date===selectedExamDate);
+  }
+  const table=el('table',''),tr=el('tr','');
   ['#','المادة','المحاضر','القاعة',kind()==='study'?'اليوم والتوقيت':'التاريخ والتوقيت'].forEach(x=>tr.append(el('th',x)));table.append(tr);
-  rows.slice(page*50,page*50+50).forEach((r,j)=>{
+  viewRows.slice(page*50,page*50+50).forEach((r,j)=>{
    const row=el('tr','');[page*50+j+1,r.course_name,r.instructor,r.room_name,kind()==='study'?`${M.ar[M.days.indexOf(r.day_of_week)]} • ${r.time_slot}`:`${r.exam_date} • ${r.start_time} – ${r.end_time}`].forEach(v=>row.append(el('td',v)));
    table.append(row);
   });box.append(table);
   const controls=el('div','');controls.className='actions';const prev=el('button','السابق'),next=el('button','التالي');for(const b of [prev,next]){b.className='secondary';b.type='button';}
-  prev.disabled=page===0;next.disabled=(page+1)*50>=rows.length;prev.onclick=()=>{page--;preview();};next.onclick=()=>{page++;preview();};controls.append(prev,el('span',`صفحة ${page+1} / ${Math.ceil(rows.length/50)}`),next);box.append(controls);summary();
+  prev.disabled=page===0;next.disabled=(page+1)*50>=viewRows.length;prev.onclick=()=>{page--;preview();};next.onclick=()=>{page++;preview();};controls.append(prev,el('span',`صفحة ${page+1} / ${Math.max(1,Math.ceil(viewRows.length/50))}`),next);box.append(controls);summary();
  }
  function summary(){
   const change=M.changes(snapshot[kind()].rows,rows,kind(),$('schedule-term').value);

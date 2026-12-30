@@ -1954,7 +1954,7 @@ function renderMasterSlide(index, preserveMedia = false) {
         updateHeaderTitle('شاشة جداول الامتحانات اليومية');
         const container = document.getElementById('content-container');
         if (container && !container.querySelector('.exam-empty')) {
-            container.innerHTML = '<section class="room-card study-screen exam-empty"><h2>لا توجد لجان امتحانات اليوم</h2></section>';
+            container.innerHTML = '<section class="room-card study-screen study-empty exam-empty"><h2>لا توجد لجان امتحانات اليوم</h2></section>';
         }
         currentSlideDurationMs = window.tvExamDurationMs || 15000;
         window.CITLTVMedia.releasePrevious();
@@ -2893,7 +2893,7 @@ let currentStatus = `
                     console.log('🔔 تحديث لحظي في جدول الامتحانات:', payload);
                     currentMasterIndex = 0;
                     await fetchData();
-                    showSlide(0);
+                    renderMasterSlide(0);
                     startSlideshow();
                 }
             )
@@ -2916,7 +2916,7 @@ let currentStatus = `
 
                     currentMasterIndex = 0;
                     await fetchData();
-                    showSlide(0);
+                    renderMasterSlide(0);
                     startSlideshow();
 
                     console.log('تم تحديث إعدادات شاشة العرض لحظيًا');

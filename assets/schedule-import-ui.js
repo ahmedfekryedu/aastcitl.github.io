@@ -15,13 +15,8 @@
   const t=snapshot?.terms.find(t=>t.id===$('schedule-term').value);
   for(const k of ['name','starts_on']){$('schedule-'+k).value=t?.[k]||'';$('schedule-'+k).readOnly=!!t;}
   $('schedule-term').disabled=$('schedule-operation').value==='new';
-  const isExam=kind()==='exam';
-  $('schedule-exam-options').hidden=!isExam;
-  $('schedule-operation-help').textContent=isExam
-   ?(t?'وضع الامتحانات: استبدال جدول الامتحانات فقط (exam_schedule) للترم المختار دون المساس بجدول الدراسة أو الحضور أو التقارير.':'إضافة ترم جديد لجدول الامتحانات: حدد البداية وارفع جميع أيام الامتحانات معًا في دفعة واحدة.')
-   :(t?'تحديث جدول الدراسة: استبدال الجدول الدراسي فقط للترم المختار مع الاحتفاظ بكود الترم وحسابات الأعضاء وروابط الأسماء والتقارير.':'إضافة ترم جديد: حدد البداية. الأعضاء الذين تظل أسماؤهم موجودة يحتفظون بالربط دون طلب جديد.');
-  $('schedule-clear').disabled=!t||busy;
-  $('schedule-publish').textContent=isExam?'نشر جدول الامتحانات':(t?'تحديث جدول الترم':'رفع الجدول');
+  $('schedule-operation-help').textContent=t?'تحديث نفس الترم: استبدال الجداول بالملف الجديد مع الاحتفاظ بكود الترم وحسابات الأعضاء وروابط الأسماء والتقارير.':'إضافة ترم جديد: حدد البداية. الأعضاء الذين تظل أسماؤهم موجودة يحتفظون بالربط دون طلب جديد.';
+  $('schedule-clear').disabled=!t||busy;$('schedule-publish').textContent=t?'تحديث جدول الترم':'رفع الجدول';
  }
  async function load(){
   try{
@@ -56,10 +51,8 @@
   prev.disabled=page===0;next.disabled=(page+1)*50>=rows.length;prev.onclick=()=>{page--;preview();};next.onclick=()=>{page++;preview();};controls.append(prev,el('span',`صفحة ${page+1} / ${Math.ceil(rows.length/50)}`),next);box.append(controls);summary();
  }
  function summary(){
-  const isExam=kind()==='exam',change=M.changes(snapshot[kind()].rows,rows,kind(),$('schedule-term').value);
-  const skippedNote=pdfResult&&pdfResult.skipped?` تنبيه: ${pdfResult.skipped} سطر متخطى (راجع تفاصيل التحويل).`:'';
-  const actionLabel=isExam?'نشر جدول الامتحانات':'رفع الجدول';
-  message(`${rows.length} صف جاهز للمعاينة — ${change.retained} دون تغيير، ${change.added} جديد أو معدل، ${change.removed} صف سيُستبدل أو يُزال من ${isExam?'جدول الامتحانات':'الجدول الدراسي'} لهذا الترم.${skippedNote} اضغط ${actionLabel} لتأكيد النشر.`,!!(pdfResult&&pdfResult.skipped));
+  const change=M.changes(snapshot[kind()].rows,rows,kind(),$('schedule-term').value);
+  message(`${rows.length} صف جاهز للمعاينة — ${change.retained} دون تغيير، ${change.added} جديد أو معدل، ${change.removed} صف سيُستبدل أو يُزال من الجدول الحالي. اضغط رفع الجدول لتأكيد النشر. التحديث لا يكرر الحصص ولا يمسح الحضور السابق.`);
   $('schedule-publish').disabled=!rows.length||busy;
  }
  function term(){const selected=snapshot?.terms.find(t=>t.id===$('schedule-term').value);return {id:selected?.id||null,name:$('schedule-name').value,starts_on:$('schedule-starts_on').value,ends_on:selected?.ends_on||null};}
@@ -136,10 +129,9 @@
      if(controller.signal.aborted)return;pdfResult=result;rows=M.parse(result.sql,'sql',kind());
      if(rows.length!==result.count)throw Error('عدد الصفوف لا يطابق تقرير المحرك؛ لم يُعتمد الملف');
      $('schedule-pdf-review').hidden=false;
-     const report=result.reports['validation_report.txt']||'';
-     const hasIssues=!!result.skipped||(report&&!report.includes('No structural validation issues detected.'));
-     $('schedule-pdf-result').textContent=`استُخرج ${result.count} صف؛ ${result.skipped} سطر متخطى.`+(hasIssues?' راجع تقرير التحويل أدناه للتأكد من السطور المتخطية أو الملاحظات قبل النشر.':' يمكنك مراجعة الجدول أدناه قبل النشر.');
-     if(hasIssues)$('schedule-pdf-review').open=true;
+     $('schedule-pdf-result').textContent=`استُخرج ${result.count} صف؛ ${result.skipped} سطر متخطى. يمكنك مراجعة الجدول أدناه قبل النشر.`;
+     if(result.skipped)throw Error('يوجد سطور لم يقرأها محرك البرنامج؛ راجع التقرير وأصلح الملف قبل النشر');
+     const report=result.reports['validation_report.txt'];if(report&&!report.includes('No structural validation issues detected.'))throw Error('محرك البرنامج أبلغ عن مشكلات في البيانات؛ راجع تقرير التحويل قبل الرفع');
     }else{
      if(files.length!==1)throw Error('اختر ملف SQL أو CSV أو JSON واحدًا');const f=files[0];if(f.size>12*1024*1024)throw Error('الحد الأقصى 12 MB');rows=M.parse(await f.text(),f.name.split('.').pop().toLowerCase(),kind());
     }

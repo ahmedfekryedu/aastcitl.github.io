@@ -90,10 +90,9 @@
     return JSON.stringify(keys.map(k=>String(row[k]??'')));
   }
   function changes(existing,incoming,kind,termId){
-    const scoped=termId?existing.filter(r=>r.term_id===termId):existing;
-    const pool=new Map();for(const r of scoped){const k=identity(r,kind);pool.set(k,(pool.get(k)||0)+1);}
+    const pool=new Map();for(const r of existing)if(termId&&r.term_id===termId){const k=identity(r,kind);pool.set(k,(pool.get(k)||0)+1);}
     let retained=0;for(const r of incoming){const k=identity(r,kind);if(pool.get(k)>0){retained++;pool.set(k,pool.get(k)-1);}}
-    return {retained,added:incoming.length-retained,removed:scoped.length-retained};
+    return {retained,added:incoming.length-retained,removed:existing.length-retained};
   }
   function parse(text,extension,kind){text=text.replace(/^\uFEFF/,'');let rows;
     if(extension==='json'){const value=JSON.parse(text);rows=Array.isArray(value)?value:value.rows;}

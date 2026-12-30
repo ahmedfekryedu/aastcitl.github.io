@@ -1699,7 +1699,8 @@ async function fetchData() {
     
     // سحب الامتحانات
     let examsQuery = null;
-    if (tvExamsEnabled && CITLDisplayDates.allows(window.tvExamDisplayWindow,studyDay.date)) {
+    const isTestExamDate = !!(window.tvTestExamDate && window.tvTestExamDate.trim() !== '');
+    if (tvExamsEnabled && (isTestExamDate || CITLDisplayDates.allows(window.tvExamDisplayWindow,studyDay.date))) {
         examsQuery = supabase.from('exam_schedule').select('*').eq('exam_date', todayStr).order('start_time');
     }
 
@@ -1948,7 +1949,7 @@ function renderMasterSlide(index, preserveMedia = false) {
         return;
     }
 
-    if(window.CITLTVStudy.snapshot()[index]?.kind!=='poster')updateHeaderTitle('شاشة الجداول الدراسية اليومية');
+    if(window.CITLTVStudy.snapshot()[index]?.kind!=='poster')updateHeaderTitle(tvExamsEnabled?'شاشة جداول الامتحانات اليومية':'شاشة الجداول الدراسية اليومية');
     currentSlideDurationMs = window.CITLTVStudy.render(index, document.getElementById('content-container'), roomDurationMs, posterDurationMs, showPoster);
     window.CITLTVMedia.releasePrevious();
 }

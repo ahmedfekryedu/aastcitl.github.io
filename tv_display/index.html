@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta name="citl-release" content="20261018-r6.9.1.8">
+<meta name="citl-release" content="20261230-r7.4.1-exam-clean">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>كلية النقل الدولي واللوجستيات - CITL Smart System</title>
@@ -1692,17 +1692,17 @@ async function fetchData() {
         examsQuery = supabase.from('exam_schedule').select('*').eq('exam_date', todayStr).order('start_time');
     }
 
-    // تحديد كرت ومفتاح الشريط المطلوب جلبه ذكياً قبل الاستعلام
-    const targetNewsKey = (tvExamsEnabled && todayStr) ? 'exam_news_config' : 'news_config';
-
-    const [scheduleRes, actionsRes, bookingsRes, postersRes, examsRes, newsRes] = await Promise.all([
+    const [scheduleRes, actionsRes, bookingsRes, postersRes, examsRes, newsRowsRes] = await Promise.all([
         window.CITLStudy.loadAll(supabase).then(rows => { acceptRoomCatalog(window.CITLTVRooms.names(rows)); return {data:rows.filter(row => window.CITLStudy.day(row) === todayNameEn)}; }).catch(error => ({error})),
         supabase.rpc('citl_tv_schedule_actions', { p_date: studyDay.date }).then(r => ({ data: Array.isArray(r.data) ? r.data : [] })).catch(() => ({ data: [] })),
         supabase.rpc('citl_tv_room_bookings', { p_date: studyDay.date }).then(r => ({ data: Array.isArray(r.data) ? r.data : [] })).catch(() => ({ data: [] })),
         supabase.from('tv_posters').select('*').eq('is_active', true).order('display_order', { ascending: true }),
         examsQuery ? examsQuery : Promise.resolve({ data: [] }),
-        supabase.from('site_settings').select('setting_value').eq('setting_key', targetNewsKey).maybeSingle()
+        supabase.from('site_settings').select('setting_key, setting_value').in('setting_key', ['news_config', 'exam_news_config'])
     ]);
+    const newsMap = new Map((newsRowsRes?.data || []).map(r => [r.setting_key, r.setting_value]));
+    const hasExamsToday = Array.isArray(examsRes?.data) && examsRes.data.length > 0;
+    const newsRes = { data: { setting_value: newsMap.get(hasExamsToday ? 'exam_news_config' : 'news_config') || null } };
     if (Array.isArray(scheduleRes.data)) {
         if (Array.isArray(actionsRes.data) && actionsRes.data.length) {
             scheduleRes.data = window.CITLStudy.applyActions(scheduleRes.data, actionsRes.data, studyDay.date);

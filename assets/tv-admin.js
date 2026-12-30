@@ -106,7 +106,7 @@ async function loadTvDisplayConfig() {
         
         const config = data && data.setting_value ? data.setting_value : null;
         tvRoomWindows=config?.studyRoomWindows||{};tvExamWindow=config?.examDisplayWindow||{};
-        if(!document.getElementById('tv-exam-date-from'))document.getElementById('tv-rooms-selection-grid')?.insertAdjacentHTML('afterend',CITLDisplayDates.fields('tv-exam-date','فترة عرض جداول الامتحانات'));
+        if(!document.getElementById('tv-exam-date-from')){const host=document.getElementById('tv-exam-window-host');if(host)host.innerHTML=CITLDisplayDates.fields('tv-exam-date','فترة عرض جداول الامتحانات');else document.getElementById('tv-rooms-selection-grid')?.insertAdjacentHTML('afterend',CITLDisplayDates.fields('tv-exam-date','فترة عرض جداول الامتحانات'));}
         CITLDisplayDates.fill('tv-exam-date',tvExamWindow);
         window.CITLStudySettings.populate(config || {});
         if (config) {

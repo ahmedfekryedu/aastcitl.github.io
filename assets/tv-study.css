@@ -257,7 +257,8 @@ body.tv-display-page .study-screen::before,body.tv-display-page .study-screen::a
 
 /* Commit ready slides without fading through an empty frame. */
 body.tv-display-page #content-container .room-card,
-body.tv-display-page #content-container .stagger-row{animation:none!important;transition:none!important}
+body.tv-display-page #content-container .fade-in-up,
+body.tv-display-page #content-container .stagger-row{animation:none!important;transition:none!important;opacity:1!important;transform:none!important}
 
 /* CRITICAL FOR SAMSUNG TV:
    Keep the body's portrait rotation and remove compositing hacks ONLY from

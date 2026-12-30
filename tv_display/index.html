@@ -463,10 +463,10 @@ body.tv-display-page > footer .text-white\/10 { color: rgba(255,255,255,0.18) !i
 .settings-modal .bg-\[\#2A3475\] { background: linear-gradient(135deg, var(--citl-navy-3), var(--citl-navy)) !important; }
 .room-checkbox:checked + div { background-color: var(--citl-navy) !important; border-color: var(--citl-navy) !important; color: white !important; }
 
-.fade-in-up { animation: fadeInUp 0.45s cubic-bezier(0.2,0.8,0.2,1) forwards; opacity: 0; transform: translateY(14px); }
-@keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
-.stagger-row { opacity: 0; animation: slideInRight 0.30s ease-out forwards; }
-@keyframes slideInRight { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: translateX(0); } }
+.fade-in-up { animation: fadeInUp 0.45s cubic-bezier(0.2,0.8,0.2,1) forwards; opacity: 1; transform: none; }
+@keyframes fadeInUp { from { opacity: 0.99; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.stagger-row { opacity: 1; animation: slideInRight 0.30s ease-out forwards; }
+@keyframes slideInRight { from { opacity: 0.99; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
 
 /* Portrait TV */
 @media (orientation: portrait) {
@@ -1168,7 +1168,7 @@ body.tv-display-page .schedule-instructor {
     outline: none !important;
 }
 </style>
-<link rel="stylesheet" href="/assets/tv-study.css?v=20261122-tv-pro10">
+<link rel="stylesheet" href="/assets/tv-study.css?v=20261230-exams-tv-split-v10">
 <script src="/assets/read-timeout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/study-model.js?v=20261202-tv-bookings-v2"></script>
 <script src="/vendor/qrcode-1.5.4.min.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-audio.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/tv-display-dates.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-room-catalog.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/video-layout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-media-player.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-study.js?v=20261202-tv-bookings-v2"></script>
@@ -2893,7 +2893,6 @@ let currentStatus = `
                     console.log('🔔 تحديث لحظي في جدول الامتحانات:', payload);
                     currentMasterIndex = 0;
                     await fetchData();
-                    renderMasterSlide(0);
                     startSlideshow();
                 }
             )
@@ -2916,7 +2915,6 @@ let currentStatus = `
 
                     currentMasterIndex = 0;
                     await fetchData();
-                    renderMasterSlide(0);
                     startSlideshow();
 
                     console.log('تم تحديث إعدادات شاشة العرض لحظيًا');

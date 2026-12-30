@@ -178,8 +178,23 @@
             try {
                 const now = new Date();
                 let todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(now);
-                
-                dateLabel.innerHTML = `<span class="text-[11px] font-black text-[#2A3475] mb-0.5 drop-shadow-sm">${new Date(todayStr).toLocaleDateString('ar-EG', { weekday: 'long' })}</span><span class="text-[10px] font-english font-bold text-[#2A3475]/90 bg-white/30 px-2 py-0.5 rounded shadow-sm">${new Date(todayStr).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>`;
+
+                // قراءة تاريخ العرض التجريبي من إعدادات شاشة العرض (إن وُجد)
+                try {
+                    const { data: cfgRow } = await supabaseClient
+                        .from('site_settings')
+                        .select('setting_value')
+                        .eq('setting_key', 'tv_display_config')
+                        .maybeSingle();
+                    const testDate = String(cfgRow?.setting_value?.testExamDate || '').trim();
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(testDate)) {
+                        todayStr = testDate;
+                        console.log('🚨 وضع التجربة مفعل في صفحة Today: يتم عرض امتحانات يوم', todayStr);
+                    }
+                } catch (_) {}
+
+                const displayDate = new Date(todayStr + 'T12:00:00');
+                dateLabel.innerHTML = `<span class="text-[11px] font-black text-[#2A3475] mb-0.5 drop-shadow-sm">${displayDate.toLocaleDateString('ar-EG', { weekday: 'long' })}</span><span class="text-[10px] font-english font-bold text-[#2A3475]/90 bg-white/30 px-2 py-0.5 rounded shadow-sm">${displayDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>`;
 
                 const { data: exams, error } = await supabaseClient
                     .from('exam_schedule')

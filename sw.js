@@ -1,4 +1,4 @@
-const RELEASE = '20261230-exams-tv-split-v10';
+const RELEASE = '20261230-exams-tv-split-v11';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

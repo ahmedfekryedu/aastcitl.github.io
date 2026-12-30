@@ -1726,6 +1726,7 @@ async function fetchData() {
 
     if (studyDay.date !== window.CITLStudy.cairo().date) { tvRefreshQueued = true; return; }
     // 🔥 تفعيل وضع الامتحانات (بنظام ترحيل الفترات الكاملة ككتلة واحدة في الآخر)
+    if (tvExamsEnabled) console.log('📋 نتيجة جلب الامتحانات ليوم', todayStr, '→', examsRes.data?.length || 0, examsRes.error || '');
     if (examsRes.data && examsRes.data.length > 0) {
         isExamMode = true;
         
@@ -1949,7 +1950,17 @@ function renderMasterSlide(index, preserveMedia = false) {
         return;
     }
 
-    if(window.CITLTVStudy.snapshot()[index]?.kind!=='poster')updateHeaderTitle(tvExamsEnabled?'شاشة جداول الامتحانات اليومية':'شاشة الجداول الدراسية اليومية');
+    if (tvExamsEnabled && !isExamMode) {
+        updateHeaderTitle('شاشة جداول الامتحانات اليومية');
+        const container = document.getElementById('content-container');
+        if (container && !container.querySelector('.exam-empty')) {
+            container.innerHTML = '<section class="room-card study-screen exam-empty"><h2>لا توجد لجان امتحانات اليوم</h2></section>';
+        }
+        currentSlideDurationMs = window.tvExamDurationMs || 15000;
+        window.CITLTVMedia.releasePrevious();
+        return;
+    }
+    if(window.CITLTVStudy.snapshot()[index]?.kind!=='poster')updateHeaderTitle('شاشة الجداول الدراسية اليومية');
     currentSlideDurationMs = window.CITLTVStudy.render(index, document.getElementById('content-container'), roomDurationMs, posterDurationMs, showPoster);
     window.CITLTVMedia.releasePrevious();
 }
@@ -2882,6 +2893,7 @@ let currentStatus = `
                     console.log('🔔 تحديث لحظي في جدول الامتحانات:', payload);
                     currentMasterIndex = 0;
                     await fetchData();
+                    showSlide(0);
                     startSlideshow();
                 }
             )
@@ -2904,6 +2916,7 @@ let currentStatus = `
 
                     currentMasterIndex = 0;
                     await fetchData();
+                    showSlide(0);
                     startSlideshow();
 
                     console.log('تم تحديث إعدادات شاشة العرض لحظيًا');

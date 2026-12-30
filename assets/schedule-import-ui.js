@@ -3,7 +3,8 @@
  const M=root.CITLScheduleImport,$=id=>document.getElementById(id);
  let client,snapshot,initialLoad=true,rows=[],busy=false,page=0,pdfResult=null,conversion=null,pendingPayload=null;
  const message=(text,error=false)=>{$('schedule-import-status').textContent=text;$('schedule-import-status').className=error?'warning':'summary-box';};
- const kind=()=>$('schedule-kind').value;
+ const urlKind=new URLSearchParams(location.search).get('kind'),lockedKind=(urlKind==='study'||urlKind==='exam')?urlKind:null;
+ const kind=()=>lockedKind||$('schedule-kind').value;
  async function api(action,payload={}){
   const {data,error}=await client.rpc('citl_schedule_admin',{p_action:action,p_payload:payload});
   if(error){if(['PGRST202','42883'].includes(error.code))throw Error('طبّق تحديثات إدارة الجداول في Supabase ثم حدّث الصفحة');if(/requires a WHERE clause/i.test(error.message||''))throw Error('رفضت قاعدة البيانات أمر تحديث أو حذف بلا شرط. يلزم إصلاح مزامنة المقررات بالتحديث R6.9.2، وليس إعادة تشغيل ملف حذف قديم. لم تُعتمد العملية.');if(error.code==='23503'&&/schedule_report_batch_items/.test(error.message||''))throw Error('يلزم تطبيق ملف 202609210005_schedule_report_history_fix.sql لحفظ التقارير قبل مسح الجدول. لم تُعتمد العملية.');throw Object.assign(Error(error.message||'تعذر حفظ الجدول'),{code:error.code});}return data;
@@ -16,7 +17,7 @@
   for(const k of ['name','starts_on']){$('schedule-'+k).value=t?.[k]||'';$('schedule-'+k).readOnly=!!t;}
   $('schedule-term').disabled=$('schedule-operation').value==='new';
   $('schedule-operation-help').textContent=t?'تحديث نفس الترم: استبدال الجداول بالملف الجديد مع الاحتفاظ بكود الترم وحسابات الأعضاء وروابط الأسماء والتقارير.':'إضافة ترم جديد: حدد البداية. الأعضاء الذين تظل أسماؤهم موجودة يحتفظون بالربط دون طلب جديد.';
-  $('schedule-clear').disabled=!t||busy;$('schedule-publish').textContent=t?'تحديث جدول الترم':'رفع الجدول';
+  $('schedule-clear').disabled=!t||busy||lockedKind==='exam';$('schedule-publish').textContent=lockedKind==='exam'?(t?'تحديث جدول الامتحانات':'رفع جدول الامتحانات'):(t?'تحديث جدول الترم':'رفع الجدول');
  }
  async function load(){
   try{
@@ -25,9 +26,9 @@
    select.value=snapshot.terms.some(t=>t.id===selected)?selected:initialLoad?(snapshot.terms.find(t=>t.is_active)?.id||snapshot.terms[0]?.id||''):'';
    if(initialLoad){$('schedule-operation').value=select.value?'update':'new';initialLoad=false;}
    if($('schedule-operation').value==='new')select.value='';dates();
-   $('schedule-current').textContent=`الموجود حاليًا: ${snapshot.study.rows.length} حصة دراسية، ${snapshot.exam.rows.length} امتحان. رفع ملف جديد يحدّث جدول النوع المختار، مع حفظ التقارير والحضور والإجراءات السابقة ومراجعاتها المعلقة.`;
+   $('schedule-current').textContent=lockedKind==='exam'?`الموجود حاليًا في جدول الامتحانات: ${snapshot.exam.rows.length} امتحان. رفع ملف جديد يحدّث جدول الامتحانات فقط دون المساس بالجدول الدراسي أو الحضور.`:lockedKind==='study'?`الموجود حاليًا في الجدول الدراسي: ${snapshot.study.rows.length} حصة دراسية. رفع ملف جديد يحدّث الجدول الدراسي فقط مع حفظ التقارير والحضور والإجراءات السابقة ومراجعاتها المعلقة.`:`الموجود حاليًا: ${snapshot.study.rows.length} حصة دراسية، ${snapshot.exam.rows.length} امتحان. رفع ملف جديد يحدّث جدول النوع المختار، مع حفظ التقارير والحضور والإجراءات السابقة ومراجعاتها المعلقة.`;
    renderPauses();
-   const box=$('schedule-archives');box.replaceChildren();snapshot.archives.forEach(a=>{
+   const box=$('schedule-archives');box.replaceChildren();const visibleArchives=lockedKind?snapshot.archives.filter(a=>a.kind===lockedKind):snapshot.archives;visibleArchives.forEach(a=>{
     const button=el('button',`${a.kind==='study'?'دراسة':'امتحانات'} — ${a.row_count} صف — ${new Date(a.archived_at).toLocaleString('ar-EG')}`);button.type='button';button.className='secondary';
     button.onclick=async()=>{button.disabled=true;try{download(`CITL-${a.kind}-${a.id}.json`,JSON.stringify(await api('archive',{id:a.id}),null,2));}catch(e){message(e.message,true);}finally{button.disabled=false;}};
     const item=el('div','');item.className='schedule-archive-item';
@@ -35,7 +36,7 @@
     remove.setAttribute('aria-label',`حذف نسخة ${a.kind==='study'?'الدراسة':'الامتحانات'} بتاريخ ${new Date(a.archived_at).toLocaleString('ar-EG')}`);
     remove.onclick=()=>confirmArchiveDelete(a);item.append(button,remove);box.append(item);
    });
-   if(!snapshot.archives.length)box.append(el('p','لا توجد نسخ أرشيفية.'));
+   if(!visibleArchives.length)box.append(el('p','لا توجد نسخ أرشيفية.'));
    $('schedule-file').disabled=false;dates();return true;
   }catch(e){snapshot=null;$('schedule-file').disabled=true;$('schedule-clear').disabled=true;$('schedule-publish').disabled=true;message(e.message,true);return false;}
   finally{if(root.parent!==root)root.parent.postMessage({type:'citl-schedules-ready'},location.origin);}
@@ -96,7 +97,7 @@
    if(action!=='archive.delete'){localStorage.setItem('citl-schedule-update',String(Date.now()));root.dispatchEvent(new Event('citl-schedule-update'));}
   }
   catch(e){const network=e.name==='TypeError'||e.name==='AbortError'||/fetch|network|timeout|timed out|انقطع|اتصال/i.test(e.message||'');message(e.message+(network?' — حدّث البيانات للتأكد من نتيجة العملية قبل إعادة المحاولة.':''),true);}
-  finally{busy=false;button.disabled=false;button.textContent='تأكيد العملية';$('schedule-confirm-cancel').disabled=false;$('schedule-confirm').close();$('schedule-clear').disabled=!snapshot?.terms.some(t=>t.id===$('schedule-term').value);}
+  finally{busy=false;button.disabled=false;button.textContent='تأكيد العملية';$('schedule-confirm-cancel').disabled=false;$('schedule-confirm').close();$('schedule-clear').disabled=lockedKind==='exam'||!snapshot?.terms.some(t=>t.id===$('schedule-term').value);}
  }
  function confirmArchiveDelete(archive){
   if(busy||conversion||!snapshot)return;
@@ -113,7 +114,30 @@
   const card=el('div','');card.className='card';card.append(el('span',`${p.reason} • ${p.starts_on} ← ${p.ends_on} • ${p.is_active?'مفعّل':'غير مفعّل'}`));
   const toggle=el('button',p.is_active?'إلغاء الإيقاف':'تفعيل الإيقاف');toggle.className='secondary';toggle.type='button';toggle.onclick=()=>confirmPause({...p,is_active:!p.is_active});card.append(toggle);box.append(card);
  });}
- function init(sb){client=sb;
+ function applyLockedMode(){
+  if(!lockedKind)return;
+  $('schedule-kind').value=lockedKind;
+  const wrap=$('schedule-kind-wrap');if(wrap)wrap.hidden=true;
+  const title=$('schedule-section-title'),desc=$('schedule-section-desc'),help=$('schedule-file-help'),archiveTitle=$('schedule-archive-title');
+  if(lockedKind==='exam'){
+   if(title)title.textContent='إدارة جداول الامتحانات';
+   if(desc)desc.textContent='اختر الترم ثم ارفع ملف جدول الامتحانات (SQL أو PDF أو CSV أو JSON). لا يؤثر هذا القسم على الجدول الدراسي أو سجل الحضور.';
+   if(help)help.textContent='يقبل ملفات INSERT إلى جدول exam_schedule فقط، أو ملفات PDF لامتحانات السنة المحددة.';
+   if(archiveTitle)archiveTitle.textContent='أرشيف جداول الامتحانات — تنزيل أو حذف نهائي';
+   $('schedule-exam-options').hidden=false;
+   $('schedule-pause-section').hidden=false;
+   $('schedule-clear').hidden=true;
+  }else{
+   if(title)title.textContent='إدارة الجداول الدراسية';
+   if(desc)desc.textContent='اختر ترمًا أو أضف ترمًا جديدًا، وحدد البداية وارفع ملف الجداول الدراسية (academic_schedule). لتحديث نفس الترم اختره وارفع الملف المعدّل.';
+   if(help)help.textContent='يقبل ملفات INSERT إلى جدول academic_schedule فقط، أو ملف PDF واحد للجدول الدراسي.';
+   if(archiveTitle)archiveTitle.textContent='أرشيف الجداول الدراسية — تنزيل أو حذف نهائي';
+   $('schedule-exam-options').hidden=true;
+   $('schedule-pause-section').hidden=true;
+   $('schedule-clear').hidden=false;
+  }
+ }
+ function init(sb){client=sb;applyLockedMode();
   $('schedule-kind').onchange=()=>{if(conversion)conversion.abort();reset();dates();$('schedule-exam-options').hidden=kind()!=='exam';};
   $('schedule-operation').onchange=()=>{reset();if($('schedule-operation').value==='new')$('schedule-term').value='';else $('schedule-term').value=snapshot?.terms.find(t=>t.is_active)?.id||snapshot?.terms[0]?.id||'';dates();};
   $('schedule-term').onchange=()=>{dates();if(rows.length)summary();};
@@ -137,7 +161,7 @@
     }
     page=0;preview();
    }catch(e){rows=[];message(e.message,true);$('schedule-preview').replaceChildren();}
-   finally{if(conversion===controller){conversion=null;$('schedule-cancel-conversion').hidden=true;for(const id of ['schedule-operation','schedule-kind','schedule-term','schedule-name','schedule-starts_on','schedule-exam-year','schedule-reload','schedule-file'])$(id).disabled=false;$('schedule-clear').disabled=!snapshot?.terms.some(t=>t.id===$('schedule-term').value);$('schedule-term').disabled=$('schedule-operation').value==='new';}}
+   finally{if(conversion===controller){conversion=null;$('schedule-cancel-conversion').hidden=true;for(const id of ['schedule-operation','schedule-kind','schedule-term','schedule-name','schedule-starts_on','schedule-exam-year','schedule-reload','schedule-file'])$(id).disabled=false;$('schedule-clear').disabled=lockedKind==='exam'||!snapshot?.terms.some(t=>t.id===$('schedule-term').value);$('schedule-term').disabled=$('schedule-operation').value==='new';}}
   };
   $('schedule-cancel-conversion').onclick=()=>conversion?.abort();
   $('schedule-download-sql').onclick=()=>pdfResult&&download(`CITL-${kind()}-extracted.sql`,pdfResult.sql);

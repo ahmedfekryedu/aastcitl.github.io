@@ -31,18 +31,18 @@
       }
       const m=/^[A-Za-z_][A-Za-z_0-9$]*|^-?\d+(?:\.\d+)?/.exec(text.slice(i));
       if(m){tokens.push({type:/^-?\d/.test(m[0])?'number':'word',value:m[0]});i+=m[0].length;continue;}
-      if('(),;.[]:'.includes(text[i])){tokens.push({type:'symbol',value:text[i++]});continue;}
+      if('(),;.[]:=<>!'.includes(text[i])){tokens.push({type:'symbol',value:text[i++]});continue;}
       throw Error('صيغة SQL غير مدعومة؛ استخدم INSERT VALUES أو قالب CSV');
     }
     let pos=0;const rows=[],target=kind==='study'?'academic_schedule':'exam_schedule';
     const peek=()=>tokens[pos]?.value.toLowerCase(),take=()=>{if(!tokens[pos])throw Error('ملف SQL غير مكتمل');return tokens[pos++];};
     const expect=v=>{if(peek()!==v)throw Error(`صيغة SQL: متوقع ${v}`);return take();};
-    function table(){let t=take().value;if(peek()==='.'){if(t.toLowerCase()!=='public')throw Error('اسم schema غير مدعوم');take();t=take().value;}if(t!==target)throw Error('الملف يحتوي جدولًا مختلفًا عن نوع الاستيراد المختار');}
+    function table(){let t=take().value;if(peek()==='.'){if(t.toLowerCase()!=='public')throw Error('اسم schema غير مدعوم');take();t=take().value;}if(t!==target)throw Error(`الملف يستهدف الجدول «${t}» بينما القسم المفتوح يقبل «${target}» فقط`);}
     while(pos<tokens.length){
       if(peek()===';'){take();continue;}
       if(['begin','commit'].includes(peek())){take();expect(';');continue;}
       if(peek()==='truncate'){take();if(peek()==='table')take();table();while(['restart','identity','cascade'].includes(peek()))take();expect(';');continue;}
-      if(peek()==='delete'){take();expect('from');table();expect(';');continue;}
+      if(peek()==='delete'){take();expect('from');table();while(pos<tokens.length&&peek()!==';')take();expect(';');continue;}
       expect('insert');expect('into');table();expect('(');const columns=[];
       do{if(peek()===',')take();const t=take();if(t.type!=='word'||columns.includes(t.value))throw Error('أعمدة SQL غير صالحة');columns.push(t.value);}while(peek()===',');expect(')');expect('values');
       do{
@@ -90,9 +90,10 @@
     return JSON.stringify(keys.map(k=>String(row[k]??'')));
   }
   function changes(existing,incoming,kind,termId){
-    const pool=new Map();for(const r of existing)if(termId&&r.term_id===termId){const k=identity(r,kind);pool.set(k,(pool.get(k)||0)+1);}
+    const scoped=termId?existing.filter(r=>r.term_id===termId):existing;
+    const pool=new Map();for(const r of scoped){const k=identity(r,kind);pool.set(k,(pool.get(k)||0)+1);}
     let retained=0;for(const r of incoming){const k=identity(r,kind);if(pool.get(k)>0){retained++;pool.set(k,pool.get(k)-1);}}
-    return {retained,added:incoming.length-retained,removed:existing.length-retained};
+    return {retained,added:incoming.length-retained,removed:scoped.length-retained};
   }
   function parse(text,extension,kind){text=text.replace(/^\uFEFF/,'');let rows;
     if(extension==='json'){const value=JSON.parse(text);rows=Array.isArray(value)?value:value.rows;}

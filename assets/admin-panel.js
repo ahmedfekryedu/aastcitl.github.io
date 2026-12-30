@@ -84,6 +84,7 @@ function switchAdminTab(tabName) {
     if(tabName==='rooms')window.CITLRoomAvailability?.config();
     if(tabName==='announcements'){window.CITLAnnouncements?.mount();window.CITLAnnouncements?.load();}
     if(tabName==='term-schedules')window.CITLLoadTermAdmin?.();
+    if(tabName==='term-exams')window.CITLLoadExamAdmin?.();
     if(tabName==='registration-codes')window.CITLFacultyAdmin?.loadCodes();
     if (tabName === 'activity-history') window.CITLAdminAccess?.loadHistory();
     if (tabName === 'academic-actions') window.CITLOversight?.loadWorkboard();

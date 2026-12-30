@@ -44,17 +44,17 @@
 
 
     <section id="tab-schedules" class="panel">
-      <h1>إدارة الجداول</h1><p>اختر ترمًا أو أضف ترمًا جديدًا، وحدد البداية وارفع ملف الجداول. لتحديث نفس الترم اختره وارفع الملف المعدّل.</p>
+      <h1 id="schedule-section-title">إدارة الجداول</h1><p id="schedule-section-desc">اختر ترمًا أو أضف ترمًا جديدًا، وحدد البداية وارفع ملف الجداول. لتحديث نفس الترم اختره وارفع الملف المعدّل.</p>
       <div id="schedule-import-status" class="summary-box" role="status" aria-live="polite">اختر نوع الجدول والملف.</div>
       <p id="schedule-current"></p><p id="schedule-operation-help" class="summary-box"></p>
       <form id="schedule-import-form">
        <div class="grid">
-        <label>نوع الجدول<select id="schedule-kind"><option value="study">الجداول الدراسية</option><option value="exam">جداول الامتحانات</option></select></label>
+        <label id="schedule-kind-wrap">نوع الجدول<select id="schedule-kind"><option value="study">الجداول الدراسية</option><option value="exam">جداول الامتحانات</option></select></label>
         <label>العملية<select id="schedule-operation"><option value="update">تحديث جدول ترم موجود</option><option value="new">إضافة ترم جديد</option></select></label>
         <label>الترم<select id="schedule-term"><option value="">إضافة ترم جديد</option></select></label>
         <label>اسم الترم (اختياري)<input id="schedule-name" maxlength="120" placeholder="يُسمّى تلقائيًا حسب تاريخ البداية"></label>
         <label>بداية الترم<input id="schedule-starts_on" type="date" required></label>
-        <label class="wide">ملف الجداول<input id="schedule-file" type="file" accept=".pdf,.sql,.csv,.json" multiple disabled><small>اختر PDF ليتم تحويله هنا ورفع نتيجته بعد تأكيدك. يمكنك أيضًا استخدام ملف SQL الجاهز.</small></label>
+        <label class="wide">ملف الجداول<input id="schedule-file" type="file" accept=".pdf,.sql,.csv,.json" multiple disabled><small id="schedule-file-help">اختر PDF ليتم تحويله هنا ورفع نتيجته بعد تأكيدك. يمكنك أيضًا استخدام ملف SQL الجاهز.</small></label>
        </div>
        <div id="schedule-exam-options" class="grid" hidden>
         <label>سنة استخراج امتحانات PDF<input id="schedule-exam-year" type="number" min="2000" max="2100" placeholder="السنة المكتوبة في الجدول"></label>
@@ -68,7 +68,7 @@
       <details class="schedule-section" id="schedule-pause-section"><summary>إيقاف الدراسة أثناء الامتحانات (اختياري)</summary><p>خلال الفترة تتوقف المحاضرات في الشاشة والحجز والحضور، وتعود تلقائيًا بعدها. الجدول يظل محفوظًا.</p>
       <form id="schedule-pause-form" class="grid"><label>من<input id="schedule-pause-from" type="date" required></label><label>إلى<input id="schedule-pause-to" type="date" required></label><label>السبب<input id="schedule-pause-reason" value="فترة الامتحانات" maxlength="120" required></label><button class="primary">مراجعة إيقاف الدراسة</button></form>
       <div id="schedule-pauses" class="cards"></div></details>
-      <details class="schedule-section" id="schedule-archive-section"><summary>أرشيف الجداول — تنزيل أو حذف نهائي</summary><p>آخر ٣٠ نسخة: اضغط النسخة لتنزيلها، أو احذفها نهائيًا بعد التأكيد. حذف الأرشيف لا يحذف الجدول الحالي أو الحضور أو رموز QR.</p><div id="schedule-archives" class="actions"></div></details>
+      <details class="schedule-section" id="schedule-archive-section"><summary id="schedule-archive-title">أرشيف الجداول — تنزيل أو حذف نهائي</summary><p>آخر ٣٠ نسخة: اضغط النسخة لتنزيلها، أو احذفها نهائيًا بعد التأكيد. حذف الأرشيف لا يحذف الجدول الحالي أو الحضور أو رموز QR.</p><div id="schedule-archives" class="actions"></div></details>
     </section>
     <dialog id="schedule-confirm" aria-labelledby="schedule-confirm-title">
       <div class="schedule-dialog-head"><h2 id="schedule-confirm-title">تأكيد تغيير الجدول</h2></div>

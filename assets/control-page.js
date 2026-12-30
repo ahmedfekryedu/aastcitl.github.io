@@ -4,7 +4,7 @@
  function navigate(tab,options={}){
   if(active)return false;
   const url=new URL('/dashboard/control.html',location.origin);
-  const previous=new URLSearchParams(location.search),aliases={structure:'directory',services:'service-availability',activity:'activity-history',approvals:'academic-review',academic:'academic-actions',profile:'profile','term-schedules':'term-schedules'};
+  const previous=new URLSearchParams(location.search),aliases={structure:'directory',services:'service-availability',activity:'activity-history',approvals:'academic-review',academic:'academic-actions',profile:'profile','term-schedules':'term-schedules','term-exams':'term-exams'};
   url.searchParams.set('tab',(!tab||tab==='users')&&aliases[previous.get('open')]|| (typeof tab==='string'?tab:'users'));
   for(const key of ['request','action','term','department','broadcast','swap'])if(previous.get(key))url.searchParams.set(key,previous.get(key));
   for(const key of ['request','action','term','meeting'])if(options[key])url.searchParams.set(key,options[key]);

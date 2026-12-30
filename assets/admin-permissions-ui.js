@@ -16,7 +16,7 @@
     if (permissions.full(current()) || tab === 'profile') return true;
     if (tab === 'users') return can('can_manage_users') || can('can_manage_registration_codes');
     if (tab === 'meetings') return can('can_approve') || can('can_delete');
-    const module={'registration-codes':'can_manage_registration_codes',directory:'can_manage_structure','term-schedules':'can_manage_schedules',settings:'can_manage_settings',rooms:'can_manage_rooms',news:'can_manage_news',reports:'can_view_reports'};
+    const module={'registration-codes':'can_manage_registration_codes',directory:'can_manage_structure','term-schedules':'can_manage_schedules','term-exams':'can_manage_schedules',settings:'can_manage_settings',rooms:'can_manage_rooms',news:'can_manage_news',reports:'can_view_reports'};
     if(module[tab])return can(module[tab]);
     return false;
   }
@@ -28,7 +28,7 @@
   }
   root.addEventListener('citl-profile-loaded',refreshTabs);
   // Order shared static and lazily mounted tabs without changing their permissions.
-  const tabOrder=['users','directory','settings','meetings','rooms','news','term-schedules','announcements','whatsapp','academic-review','academic-actions','activity-history','room-monitor','my-bookings'];
+  const tabOrder=['users','directory','settings','meetings','rooms','news','term-schedules','term-exams','announcements','whatsapp','academic-review','academic-actions','activity-history','room-monitor','my-bookings'];
   function orderTabs(){
     const parent=document.querySelector('#admin-panel-modal .admin-tab')?.parentElement;if(!parent)return;
     const tabs=[...parent.children].filter(e=>e.classList.contains('admin-tab'));
@@ -58,7 +58,7 @@
     root.updateSidebarProfile?.();
     const modal=document.getElementById('admin-panel-modal');root.CITLFacultyAdmin?.mountCodes(modal,modal?.querySelector('.admin-tab[data-tab=profile]'));
     document.querySelectorAll('.admin-tab').forEach(tab => { tab.style.display = tabAllowed(tab.dataset.tab) ? 'flex' : 'none'; });
-    const preferred=(typeof args[0]==='string'&&tabAllowed(args[0])?args[0]:null)||['users','meetings','term-schedules','rooms','room-monitor','directory','news','settings','reports','registration-codes'].find(tabAllowed)||'profile';
+    const preferred=(typeof args[0]==='string'&&tabAllowed(args[0])?args[0]:null)||['users','meetings','term-schedules','term-exams','rooms','room-monitor','directory','news','settings','reports','registration-codes'].find(tabAllowed)||'profile';
     root.switchAdminTab(preferred);
     document.getElementById('admin-panel-modal')?.classList.add('show');
     root.CITLOversight?.mountAdmin();

@@ -1,4 +1,4 @@
-const RELEASE = '20261227-wa-cancel-ui';
+const RELEASE = '20261230-r7.4.0-exam-fix';
 const CACHE_NAME = 'citl-smart-interface-' + RELEASE;
 
 // 2. قائمة الملفات المحدثة بالمسارات الجديدة "النظيفة"

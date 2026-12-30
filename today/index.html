@@ -38,8 +38,8 @@
         
         /* تأثير النبض للامتحان الشغال الآن */
         .live-exam-glow {
-            box-shadow: 0 0 15px rgba(34, 197, 94, 0.25);
-            border-color: #4ade80 !important;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.22);
+            border-color: #f87171 !important;
         }
         .live-dot { animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite; }
     </style>
@@ -143,19 +143,25 @@
                 return { 
                     type: 'ended', 
                     cardClass: 'opacity-60 grayscale-[40%] bg-gray-100', 
-                    badge: `<span class="bg-gray-200 text-gray-500 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-gray-300 shadow-sm"><i class="fas fa-check-double ml-1"></i>انتهى</span>` 
+                    badge: `<span class="bg-gray-200 text-gray-500 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-gray-300 shadow-sm"><i class="fas fa-check-circle ml-1"></i>انتهى</span>` 
                 };
             } else if (currentMins >= startMins && currentMins < endMins) {
                 return { 
                     type: 'now', 
                     cardClass: 'live-exam-glow bg-white relative', 
-                    badge: `<span class="bg-green-100 text-green-800 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-green-300 shadow-sm flex items-center gap-1.5"><span class="relative flex h-2 w-2"><span class="live-dot absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-green-600"></span></span>جاري الآن</span>` 
+                    badge: `<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px] font-black absolute top-2 left-2 z-10 border border-red-300 shadow-sm animate-pulse flex items-center gap-1.5"><span class="relative flex h-2 w-2"><span class="live-dot absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span></span>جاري الآن</span>` 
+                };
+            } else if (startMins > currentMins && startMins - currentMins <= 30) {
+                return { 
+                    type: 'upcoming', 
+                    cardClass: 'bg-white', 
+                    badge: `<span class="bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-yellow-300 shadow-sm"><i class="fas fa-hourglass-half ml-1"></i>يبدأ قريباً</span>` 
                 };
             } else {
                 return { 
                     type: 'upcoming', 
                     cardClass: 'bg-white', 
-                    badge: `<span class="bg-blue-50 text-blue-600 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-blue-200 shadow-sm"><i class="fas fa-hourglass-half ml-1"></i>قريباً</span>` 
+                    badge: `<span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-blue-300 shadow-sm"><i class="fas fa-clock ml-1"></i>قادم</span>` 
                 };
             }
         }
@@ -186,7 +192,23 @@
                         .select('setting_value')
                         .eq('setting_key', 'tv_display_config')
                         .maybeSingle();
-                    const testDate = String(cfgRow?.setting_value?.testExamDate || '').trim();
+                    const cfg = cfgRow?.setting_value || {};
+                    if (cfg.examsEnabled === false) {
+                        const displayDate = new Date(todayStr + 'T12:00:00');
+                        dateLabel.innerHTML = `<span class="text-[11px] font-black text-[#2A3475] mb-0.5 drop-shadow-sm">${displayDate.toLocaleDateString('ar-EG', { weekday: 'long' })}</span><span class="text-[10px] font-english font-bold text-[#2A3475]/90 bg-white/30 px-2 py-0.5 rounded shadow-sm">${displayDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>`;
+                        loader.style.display = 'none';
+                        container.style.display = 'block';
+                        container.innerHTML = `
+                            <div class="bg-white rounded-2xl p-6 text-center shadow-sm border border-gray-100 mt-2">
+                                <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-3 text-gray-300">
+                                    <i class="fas fa-calendar-check text-3xl"></i>
+                                </div>
+                                <h3 class="text-base font-black text-[#2A3475] mb-1">لا توجد لجان امتحانات اليوم</h3>
+                                <p class="text-[11px] text-gray-500 font-bold">نتمنى لكم التوفيق والنجاح!</p>
+                            </div>`;
+                        return;
+                    }
+                    const testDate = String(cfg.testExamDate || '').trim();
                     if (/^\d{4}-\d{2}-\d{2}$/.test(testDate)) {
                         todayStr = testDate;
                         console.log('🚨 وضع التجربة مفعل في صفحة Today: يتم عرض امتحانات يوم', todayStr);
@@ -313,7 +335,7 @@ const [sH, sM] = sampleExam.start_time.split(':').map(Number);
                                     <div class="w-[85px] flex flex-col items-center justify-center p-2 shrink-0 relative overflow-hidden bg-gray-50/50">
                                         <i class="fas fa-door-open text-gray-200 absolute -right-1 -top-1 text-4xl opacity-50"></i>
                                         <span class="text-[9px] font-bold text-gray-500 mb-1 relative z-10">قاعة / لجنة</span>
-                                        <span class="text-[17px] font-black ${status.type === 'ended' ? 'text-gray-500' : 'text-green-600'} font-english text-center relative z-10 drop-shadow-sm">${exam.room_name}</span>
+                                        <span class="text-[17px] font-black ${status.type === 'ended' ? 'text-gray-400 line-through' : (status.type === 'now' ? 'text-red-700' : 'text-green-600')} font-english text-center relative z-10 drop-shadow-sm">${exam.room_name}</span>
                                     </div>
                                 </div>
                         `;
@@ -329,6 +351,26 @@ const [sH, sM] = sampleExam.start_time.split(':').map(Number);
 
         fetchTodayExams();
         setInterval(fetchTodayExams, 60000);
+
+        // تحديث لحظي عند إيقاف/تفعيل وضع الامتحانات أو تغيير تاريخ التجربة أو تعديل اللجان
+        supabaseClient
+            .channel('today-config-realtime')
+            .on('postgres_changes', {
+                event: '*',
+                schema: 'public',
+                table: 'site_settings',
+                filter: 'setting_key=eq.tv_display_config'
+            }, () => fetchTodayExams())
+            .subscribe();
+
+        supabaseClient
+            .channel('today-exams-realtime')
+            .on('postgres_changes', {
+                event: '*',
+                schema: 'public',
+                table: 'exam_schedule'
+            }, () => fetchTodayExams())
+            .subscribe();
 
         // منع فتح أدوات المطور (الكونسول) عبر اختصارات لوحة المفاتيح
         document.onkeydown = function(e) {

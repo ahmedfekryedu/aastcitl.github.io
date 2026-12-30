@@ -50,10 +50,10 @@
       <form id="schedule-import-form">
        <div class="grid">
         <label id="schedule-kind-wrap">نوع الجدول<select id="schedule-kind"><option value="study">الجداول الدراسية</option><option value="exam">جداول الامتحانات</option></select></label>
-        <label>العملية<select id="schedule-operation"><option value="update">تحديث جدول ترم موجود</option><option value="new">إضافة ترم جديد</option></select></label>
+        <label id="schedule-operation-wrap">العملية<select id="schedule-operation"><option value="update">تحديث جدول ترم موجود</option><option value="new">إضافة ترم جديد</option></select></label>
         <label>الترم<select id="schedule-term"><option value="">إضافة ترم جديد</option></select></label>
-        <label>اسم الترم (اختياري)<input id="schedule-name" maxlength="120" placeholder="يُسمّى تلقائيًا حسب تاريخ البداية"></label>
-        <label>بداية الترم<input id="schedule-starts_on" type="date" required></label>
+        <label id="schedule-name-wrap">اسم الترم (اختياري)<input id="schedule-name" maxlength="120" placeholder="يُسمّى تلقائيًا حسب تاريخ البداية"></label>
+        <label id="schedule-starts-wrap">بداية الترم<input id="schedule-starts_on" type="date" required></label>
         <label class="wide">ملف الجداول<input id="schedule-file" type="file" accept=".pdf,.sql,.csv,.json" multiple disabled><small id="schedule-file-help">اختر PDF ليتم تحويله هنا ورفع نتيجته بعد تأكيدك. يمكنك أيضًا استخدام ملف SQL الجاهز.</small></label>
        </div>
        <div id="schedule-exam-options" class="grid" hidden>
@@ -68,6 +68,7 @@
       <details class="schedule-section" id="schedule-pause-section"><summary>إيقاف الدراسة أثناء الامتحانات (اختياري)</summary><p>خلال الفترة تتوقف المحاضرات في الشاشة والحجز والحضور، وتعود تلقائيًا بعدها. الجدول يظل محفوظًا.</p>
       <form id="schedule-pause-form" class="grid"><label>من<input id="schedule-pause-from" type="date" required></label><label>إلى<input id="schedule-pause-to" type="date" required></label><label>السبب<input id="schedule-pause-reason" value="فترة الامتحانات" maxlength="120" required></label><button class="primary">مراجعة إيقاف الدراسة</button></form>
       <div id="schedule-pauses" class="cards"></div></details>
+      <section id="schedule-live-record" class="schedule-section" hidden></section>
       <details class="schedule-section" id="schedule-archive-section"><summary id="schedule-archive-title">أرشيف الجداول — تنزيل أو حذف نهائي</summary><p>آخر ٣٠ نسخة: اضغط النسخة لتنزيلها، أو احذفها نهائيًا بعد التأكيد. حذف الأرشيف لا يحذف الجدول الحالي أو الحضور أو رموز QR.</p><div id="schedule-archives" class="actions"></div></details>
     </section>
     <dialog id="schedule-confirm" aria-labelledby="schedule-confirm-title">
@@ -112,7 +113,7 @@
 <script src="/assets/auth-client.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/vendor/qrcode-1.5.4.min.js?v=20261028-r7.3.3.8-wa-ui"></script>
   <script src="/assets/read-timeout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/data-client.js?v=20261028-r7.3.3.8-wa-ui"></script>
   <script src="/assets/pdf-schedule.js?v=20261028-r7.3.3.8-wa-ui"></script>
-  <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-model.js?v=20261230-exams-tv-split"></script><script src="/assets/schedule-import-ui.js?attendance_r3=20261105&v=20261230-exams-tv-split"></script>
+  <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-model.js?v=20261230-exams-tv-split-v4"></script><script src="/assets/schedule-import-ui.js?attendance_r3=20261105&v=20261230-exams-tv-split-v4"></script>
   <script src="/presence.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/management/management.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </body></html>

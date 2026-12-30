@@ -10,13 +10,56 @@
   if(error){if(['PGRST202','42883'].includes(error.code))throw Error('طبّق تحديثات إدارة الجداول في Supabase ثم حدّث الصفحة');if(/requires a WHERE clause/i.test(error.message||''))throw Error('رفضت قاعدة البيانات أمر تحديث أو حذف بلا شرط. يلزم إصلاح مزامنة المقررات بالتحديث R6.9.2، وليس إعادة تشغيل ملف حذف قديم. لم تُعتمد العملية.');if(error.code==='23503'&&/schedule_report_batch_items/.test(error.message||''))throw Error('يلزم تطبيق ملف 202609210005_schedule_report_history_fix.sql لحفظ التقارير قبل مسح الجدول. لم تُعتمد العملية.');throw Object.assign(Error(error.message||'تعذر حفظ الجدول'),{code:error.code});}return data;
  }
  const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n;};
- function download(name,data){const a=el('a','');a.href=URL.createObjectURL(new Blob([data],{type:'application/json;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+ function download(name,data,type='application/json;charset=utf-8'){const a=el('a','');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+ function sqlEscape(v){if(v===null||v===undefined||v==='')return 'NULL';return "'"+String(v).replace(/'/g,"''")+"'";}
+ function rowsToExamSql(list){
+  const cols=['course_name','course_code','course_language','academic_level','group_number','student_count','instructor','room_name','exam_date','start_time','end_time'];
+  const header='INSERT INTO public.exam_schedule ('+cols.join(', ')+') VALUES\n';
+  return header+list.map(r=>'('+cols.map(c=>sqlEscape(r[c])).join(', ')+')').join(',\n')+';\n';
+ }
+ function renderLiveRecord(){
+  const box=$('schedule-live-record');if(!box||!snapshot)return;
+  const k=kind(),list=snapshot[k]?.rows||[];
+  box.replaceChildren();
+  if(!list.length){box.hidden=true;return;}
+  box.hidden=false;
+  const h=el('h3',k==='exam'?`السجل المرفوع حاليًا في قاعدة البيانات (${list.length} امتحان)`:`السجل المرفوع حاليًا في قاعدة البيانات (${list.length} حصة دراسية)`);
+  h.style.margin='0 0 8px';box.append(h);
+  const actions=el('div','');actions.className='actions';actions.style.marginBottom='10px';
+  const dlJson=el('button','تحميل الجدول الحالي (JSON)');dlJson.type='button';dlJson.className='secondary';
+  dlJson.onclick=()=>download(`CITL-${k}-current.json`,JSON.stringify(list,null,2));
+  actions.append(dlJson);
+  if(k==='exam'){
+   const dlSql=el('button','تحميل الجدول الحالي (SQL)');dlSql.type='button';dlSql.className='secondary';
+   dlSql.onclick=()=>download('CITL-exam-current.sql',rowsToExamSql(list),'text/sql;charset=utf-8');
+   const delAll=el('button','حذف جدول الامتحانات بالكامل');delAll.type='button';delAll.className='danger';
+   delAll.onclick=()=>confirmExamDelete(null,list.length);
+   actions.append(dlSql,delAll);
+  }
+  box.append(actions);
+  if(k==='exam'){
+   const counts=new Map();for(const r of list)counts.set(r.exam_date,(counts.get(r.exam_date)||0)+1);
+   const grid=el('div','');grid.className='cards';
+   [...counts.keys()].sort().forEach(d=>{
+    let dayName='';try{dayName=new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long'})+' • ';}catch(_){}
+    const card=el('div','');card.className='card';
+    const delDay=el('button','حذف اليوم');delDay.type='button';delDay.className='danger';
+    delDay.style.cssText='padding:4px 10px;font-size:12px;margin-top:6px;';
+    delDay.onclick=()=>confirmExamDelete(d,counts.get(d));
+    card.append(el('span',`${dayName}${d}`),el('strong',`${counts.get(d)} لجنة`),delDay);
+    grid.append(card);
+   });
+   box.append(grid);
+   const note=el('p','الحذف هنا يمسح من جدول الامتحانات (exam_schedule) فقط ولا يؤثر على الجدول الدراسي أو الترم أو الحضور.');
+   note.style.cssText='font-size:12px;color:#475569;margin-top:8px;';box.append(note);
+  }
+ }
  function reset(){if(conversion)conversion.abort();rows=[];page=0;selectedExamDate='';pdfResult=null;$('schedule-pdf-review').hidden=true;$('schedule-file').value='';$('schedule-preview').replaceChildren();$('schedule-publish').disabled=true;message('اختر الترم وتاريخ البداية ثم ملف الجداول.');}
  function dates(){
   const t=snapshot?.terms.find(t=>t.id===$('schedule-term').value);
   for(const k of ['name','starts_on']){$('schedule-'+k).value=t?.[k]||'';$('schedule-'+k).readOnly=!!t;}
   $('schedule-term').disabled=$('schedule-operation').value==='new';
-  $('schedule-operation-help').textContent=t?'تحديث نفس الترم: استبدال الجداول بالملف الجديد مع الاحتفاظ بكود الترم وحسابات الأعضاء وروابط الأسماء والتقارير.':'إضافة ترم جديد: حدد البداية. الأعضاء الذين تظل أسماؤهم موجودة يحتفظون بالربط دون طلب جديد.';
+  if(lockedKind==='exam'){$('schedule-starts_on').required=false;$('schedule-operation-help').textContent='';}else{$('schedule-starts_on').required=true;$('schedule-operation-help').textContent=t?'تحديث نفس الترم: استبدال الجداول بالملف الجديد مع الاحتفاظ بكود الترم وحسابات الأعضاء وروابط الأسماء والتقارير.':'إضافة ترم جديد: حدد البداية. الأعضاء الذين تظل أسماؤهم موجودة يحتفظون بالربط دون طلب جديد.';}
   $('schedule-clear').disabled=!t||busy||lockedKind==='exam';$('schedule-publish').textContent=lockedKind==='exam'?(t?'تحديث جدول الامتحانات':'رفع جدول الامتحانات'):(t?'تحديث جدول الترم':'رفع الجدول');
  }
  async function load(){
@@ -27,7 +70,7 @@
    if(initialLoad){$('schedule-operation').value=select.value?'update':'new';initialLoad=false;}
    if($('schedule-operation').value==='new')select.value='';dates();
    $('schedule-current').textContent=lockedKind==='exam'?`الموجود حاليًا في جدول الامتحانات: ${snapshot.exam.rows.length} امتحان. رفع ملف جديد يحدّث جدول الامتحانات فقط دون المساس بالجدول الدراسي أو الحضور.`:lockedKind==='study'?`الموجود حاليًا في الجدول الدراسي: ${snapshot.study.rows.length} حصة دراسية. رفع ملف جديد يحدّث الجدول الدراسي فقط مع حفظ التقارير والحضور والإجراءات السابقة ومراجعاتها المعلقة.`:`الموجود حاليًا: ${snapshot.study.rows.length} حصة دراسية، ${snapshot.exam.rows.length} امتحان. رفع ملف جديد يحدّث جدول النوع المختار، مع حفظ التقارير والحضور والإجراءات السابقة ومراجعاتها المعلقة.`;
-   renderPauses();
+   renderPauses();renderLiveRecord();
    const box=$('schedule-archives');box.replaceChildren();const visibleArchives=lockedKind?snapshot.archives.filter(a=>a.kind===lockedKind):snapshot.archives;visibleArchives.forEach(a=>{
     const button=el('button',`${a.kind==='study'?'دراسة':'امتحانات'} — ${a.row_count} صف — ${new Date(a.archived_at).toLocaleString('ar-EG')}`);button.type='button';button.className='secondary';
     button.onclick=async()=>{button.disabled=true;try{download(`CITL-${a.kind}-${a.id}.json`,JSON.stringify(await api('archive',{id:a.id}),null,2));}catch(e){message(e.message,true);}finally{button.disabled=false;}};
@@ -98,22 +141,44 @@
   d.showModal();
  }
  async function save(){
-  if(busy)return;busy=true;const button=$('schedule-confirm-save');button.disabled=true;button.textContent='جارٍ الحفظ…';$('schedule-confirm-cancel').disabled=true;
+  if(busy)return;busy=true;const button=$('schedule-confirm-save'),textEl=$('schedule-confirm-text');
+  button.disabled=true;button.textContent='جارٍ الرفع والحفظ…';$('schedule-confirm-cancel').disabled=true;
+  const started=Date.now(),origText=textEl.textContent,rowTotal=pendingPayload?.rows?.length||0;
+  const timer=setInterval(()=>{
+   const secs=Math.floor((Date.now()-started)/1000);
+   const extra=secs>=20?' — ما زلنا ننتظر رد Supabase، لا تضغط حفظ مرة أخرى.':'';
+   textEl.textContent=(rowTotal?`⏳ جارٍ رفع وحفظ ${rowTotal} صف في قاعدة البيانات… (${secs} ث)`:`⏳ جارٍ تنفيذ العملية… (${secs} ث)`)+extra;
+  },1000);
   // Capture all reviewed values before the request. Never automatically retry a mutation.
   const action=$('schedule-confirm').dataset.action,payload=pendingPayload;
   try{
-   const result=await api(action,payload);
+   let result;
+   if(action==='exam.delete'){
+    const {data,error}=await client.rpc('citl_exam_schedule_delete',{p_exam_date:payload.exam_date,p_confirm:payload.confirm});
+    if(error){if(['PGRST202','42883'].includes(error.code))throw Error('شغّل ملف add_exam_schedule_delete_rpc.sql مرة واحدة في Supabase SQL Editor لتفعيل حذف الامتحانات المستقل.');throw Object.assign(Error(error.message||'تعذر حذف جدول الامتحانات'),{code:error.code});}
+    result=data;
+   }else result=await api(action,payload);
+   clearInterval(timer);
    if(action==='replace')$('schedule-operation').value='update';
    if(action==='term.delete')$('schedule-operation').value='new';
    if(action==='replace'){$('schedule-term').add(new Option('',result.term_id));$('schedule-term').value=result.term_id;}
    if(action==='term.delete')$('schedule-term').value='';
    if(action!=='archive.delete')reset();const refreshed=await load();
    if(!refreshed){message('تمت العملية، لكن تعذر تحديث القائمة الآن. اضغط تحديث القائمة؛ لا تعِد الحفظ أو الحذف.',true);return;}
-   message(action==='archive.delete'?'تم حذف نسخة الأرشيف المحددة نهائيًا.':action==='term.delete'?'تم حذف الترم المحدد وجداوله وإزالته من القائمة. تقارير الحضور محفوظة.':action==='pause.save'?'تم تحديث فترة إيقاف الدراسة.':`تم الحفظ بنجاح: ${result.count} صف. الجدول متاح الآن في النظام.`);
+   message(action==='exam.delete'?`✅ تم حذف ${result?.deleted??0} لجنة من جدول الامتحانات فقط${payload?.exam_date?' ليوم '+payload.exam_date:''}.`:action==='archive.delete'?'تم حذف نسخة الأرشيف المحددة نهائيًا.':action==='term.delete'?'تم حذف الترم المحدد وجداوله وإزالته من القائمة. تقارير الحضور محفوظة.':action==='pause.save'?'تم تحديث فترة إيقاف الدراسة.':`✅ تم الرفع والتحميل بنجاح: ${result.count} صف محفوظة الآن في السجل وجاهزة للعرض.`);
    if(action!=='archive.delete'){localStorage.setItem('citl-schedule-update',String(Date.now()));root.dispatchEvent(new Event('citl-schedule-update'));}
   }
-  catch(e){const network=e.name==='TypeError'||e.name==='AbortError'||/fetch|network|timeout|timed out|انقطع|اتصال/i.test(e.message||'');message(e.message+(network?' — حدّث البيانات للتأكد من نتيجة العملية قبل إعادة المحاولة.':''),true);}
-  finally{busy=false;button.disabled=false;button.textContent='تأكيد العملية';$('schedule-confirm-cancel').disabled=false;$('schedule-confirm').close();$('schedule-clear').disabled=lockedKind==='exam'||!snapshot?.terms.some(t=>t.id===$('schedule-term').value);}
+  catch(e){clearInterval(timer);textEl.textContent=origText;const network=e.name==='TypeError'||e.name==='AbortError'||/fetch|network|timeout|timed out|انقطع|اتصال/i.test(e.message||'');message(e.message+(network?' — حدّث البيانات للتأكد من نتيجة العملية قبل إعادة المحاولة.':''),true);}
+  finally{clearInterval(timer);busy=false;button.disabled=false;button.textContent='تأكيد العملية';$('schedule-confirm-cancel').disabled=false;$('schedule-confirm').close();$('schedule-clear').disabled=lockedKind==='exam'||!snapshot?.terms.some(t=>t.id===$('schedule-term').value);}
+ }
+ function confirmExamDelete(examDate,rowCount){
+  if(busy||conversion||!snapshot)return;
+  pendingPayload={exam_date:examDate||null,confirm:'CONFIRM'};
+  $('schedule-confirm').dataset.action='exam.delete';
+  $('schedule-confirm-text').textContent=examDate
+   ?`حذف نهائي لجميع لجان يوم ${examDate} (${rowCount} لجنة) من جدول الامتحانات (exam_schedule) فقط. لن يتأثر الجدول الدراسي أو بقية أيام الامتحانات أو سجل الحضور.`
+   :`حذف نهائي لجميع صفوف جدول الامتحانات الحالي (${rowCount} لجنة) من exam_schedule فقط. لن يتأثر الجدول الدراسي أو الترم أو سجل الحضور أو الأرشيف.`;
+  $('schedule-confirm').showModal();
  }
  function confirmArchiveDelete(archive){
   if(busy||conversion||!snapshot)return;
@@ -140,6 +205,8 @@
    if(desc)desc.textContent='اختر الترم ثم ارفع ملف جدول الامتحانات (SQL أو PDF أو CSV أو JSON). لا يؤثر هذا القسم على الجدول الدراسي أو سجل الحضور.';
    if(help)help.textContent='يقبل ملفات INSERT إلى جدول exam_schedule فقط، أو ملفات PDF لامتحانات السنة المحددة.';
    if(archiveTitle)archiveTitle.textContent='أرشيف جداول الامتحانات — تنزيل أو حذف نهائي';
+   for(const id of ['schedule-operation-wrap','schedule-name-wrap','schedule-starts-wrap','schedule-operation-help']){const el=$(id);if(el)el.hidden=true;}
+   $('schedule-operation').value='update';
    $('schedule-exam-options').hidden=false;
    $('schedule-pause-section').hidden=false;
    $('schedule-clear').hidden=true;
@@ -154,7 +221,7 @@
   }
  }
  function init(sb){client=sb;applyLockedMode();
-  $('schedule-kind').onchange=()=>{if(conversion)conversion.abort();reset();dates();$('schedule-exam-options').hidden=kind()!=='exam';};
+  $('schedule-kind').onchange=()=>{if(conversion)conversion.abort();reset();dates();renderLiveRecord();$('schedule-exam-options').hidden=kind()!=='exam';};
   $('schedule-operation').onchange=()=>{reset();if($('schedule-operation').value==='new')$('schedule-term').value='';else $('schedule-term').value=snapshot?.terms.find(t=>t.is_active)?.id||snapshot?.terms[0]?.id||'';dates();};
   $('schedule-term').onchange=()=>{dates();if(rows.length)summary();};
   $('schedule-file').onchange=async()=>{

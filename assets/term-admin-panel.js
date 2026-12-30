@@ -35,7 +35,7 @@
  function start(){
   if(root.CITLServices?.decision('schedule_admin')?.allowed===false){root.CITLServices.enter('schedule_admin');return;}
   clearTimeout(timer);placeholder.innerHTML=skeleton;placeholder.hidden=false;frame.style.visibility='hidden';content.setAttribute('aria-busy','true');
-  frame.src='/management/?embedded=1&manage=schedules&v=20261013-r6.8.10#schedules';
+  frame.src='/management/?embedded=1&manage=schedules&v=20261230-r7.4.0-exam-fix#schedules';
   timer=setTimeout(()=>{
    content.setAttribute('aria-busy','false');placeholder.replaceChildren();
    const text=document.createElement('p');text.textContent='تعذر تحميل إدارة الجداول الآن.';

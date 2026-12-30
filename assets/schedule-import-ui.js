@@ -182,6 +182,37 @@
     const {data,error}=await client.rpc('citl_exam_schedule_delete',{p_exam_date:payload.exam_date,p_confirm:payload.confirm}).abortSignal(controller.signal);
     if(error){if(['PGRST202','42883'].includes(error.code))throw Error('شغّل ملف add_exam_schedule_delete_rpc.sql مرة واحدة في Supabase SQL Editor لتفعيل حذف الامتحانات المستقل.');throw Object.assign(Error(error.message||'تعذر حذف جدول الامتحانات'),{code:error.code});}
     result=data;
+   }else if(action==='replace'&&payload?.kind==='exam'){
+    clearInterval(timer);clearTimeout(timeoutId);
+    const allRows=payload.rows||[],CHUNK=50,totalChunks=Math.ceil(allRows.length/CHUNK);
+    let uploaded=0;
+    for(let i=0;i<totalChunks;i++){
+     if(controller.signal.aborted)throw new DOMException('aborted','AbortError');
+     const slice=allRows.slice(i*CHUNK,(i+1)*CHUNK);
+     const chunkTimeout=setTimeout(()=>controller.abort(new Error('timeout')),25000);
+     try{
+      if(pLabel)pLabel.textContent=`جارٍ رفع الدفعة ${i+1} / ${totalChunks} (${uploaded} / ${allRows.length} صف)…`;
+      const {data,error}=await client.rpc('citl_exam_schedule_upload_chunk',{
+       p_term_id:payload.term?.id||null,
+       p_rows:slice,
+       p_clear_first:i===0,
+       p_confirm:'CONFIRM'
+      }).abortSignal(controller.signal);
+      if(error){
+       if(['PGRST202','42883'].includes(error.code))throw Error('شغّل ملف add_exam_schedule_upload_chunk_rpc.sql مرة واحدة في Supabase SQL Editor لتفعيل الرفع السريع على دفعات.');
+       throw Object.assign(Error(error.message||'تعذر رفع دفعة الامتحانات'),{code:error.code});
+      }
+      uploaded+=(data?.inserted??slice.length);
+      const realPct=Math.round((uploaded/Math.max(1,allRows.length))*100);
+      if(pBar)pBar.style.width=Math.min(100,realPct)+'%';
+      if(pLabel)pLabel.textContent=`تم رفع ${uploaded} / ${allRows.length} صف (دفعة ${i+1} / ${totalChunks}) — ${realPct}%`;
+     }finally{clearTimeout(chunkTimeout);}
+    }
+    if(payload.pause?.is_active&&payload.pause.starts_on&&payload.pause.ends_on){
+     try{await api('pause.save',{pause:{starts_on:payload.pause.starts_on,ends_on:payload.pause.ends_on,reason:'فترة الامتحانات',is_active:true},confirm:'CONFIRM'});}
+     catch(pe){console.warn('Pause save warning:',pe);}
+    }
+    result={count:uploaded,term_id:payload.term?.id||''};
    }else{
     const {data,error}=await client.rpc('citl_schedule_admin',{p_action:action,p_payload:payload}).abortSignal(controller.signal);
     if(error){if(['PGRST202','42883'].includes(error.code))throw Error('طبّق تحديثات إدارة الجداول في Supabase ثم حدّث الصفحة');if(/requires a WHERE clause/i.test(error.message||''))throw Error('رفضت قاعدة البيانات أمر تحديث أو حذف بلا شرط.');if(error.code==='23503'&&/schedule_report_batch_items/.test(error.message||''))throw Error('يلزم تطبيق ملف 202609210005_schedule_report_history_fix.sql لحفظ التقارير قبل مسح الجدول.');throw Object.assign(Error(error.message||'تعذر حفظ الجدول'),{code:error.code});}
@@ -189,10 +220,10 @@
    }
    clearInterval(timer);clearTimeout(timeoutId);
    if(pBar){pBar.style.width='100%';pBar.style.background='#16a34a';}
-   if(pLabel)pLabel.textContent='تم الحفظ بنجاح — جارٍ تحديث القائمة…';
+   if(pLabel)pLabel.textContent=`✅ تم رفع ${result?.count??result?.deleted??0} صف بنجاح — جارٍ تحديث القائمة…`;
    if(action==='replace')$('schedule-operation').value='update';
    if(action==='term.delete')$('schedule-operation').value='new';
-   if(action==='replace'){$('schedule-term').add(new Option('',result.term_id));$('schedule-term').value=result.term_id;}
+   if(action==='replace'&&result.term_id){if(![...$('schedule-term').options].some(o=>o.value===result.term_id))$('schedule-term').add(new Option('',result.term_id));$('schedule-term').value=result.term_id;}
    if(action==='term.delete')$('schedule-term').value='';
    if(action!=='archive.delete')reset();const refreshed=await load();
    if(!refreshed){message('تمت العملية، لكن تعذر تحديث القائمة الآن. اضغط تحديث القائمة؛ لا تعِد الحفظ أو الحذف.',true);return;}

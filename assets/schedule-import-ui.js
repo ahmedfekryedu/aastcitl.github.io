@@ -14,7 +14,7 @@
  function reset(){if(conversion)conversion.abort();rows=[];page=0;pdfResult=null;$('schedule-pdf-review').hidden=true;$('schedule-file').value='';$('schedule-preview').replaceChildren();$('schedule-publish').disabled=true;message(isExam()?'ارفع ملفات PDF لجميع أيام الامتحانات معًا أو ملف SQL واحد مجمّع.':'اختر الترم وتاريخ البداية ثم ملف الجداول.');}
  function applyModeUI(){
   const exam=isExam();
-  document.querySelectorAll('[data-study-only]').forEach(n=>{n.hidden=exam;});
+  document.querySelectorAll('[data-study-only]').forEach(n=>{n.hidden=exam;});if($('schedule-starts_on'))$('schedule-starts_on').required=!exam;
   $('schedule-exam-options').hidden=!exam;
   $('schedule-clear').hidden=exam;
   const title=$('schedule-page-title'),subtitle=$('schedule-page-subtitle'),fileLabel=$('schedule-file-label'),fileHelp=$('schedule-file-help');

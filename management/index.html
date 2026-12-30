@@ -3,7 +3,7 @@
 <head>
 <script>document.documentElement.classList.add("citl-auth-checking");</script>
 <style>html.citl-auth-checking body>*:not(script):not(#citl-connection-recovery){visibility:hidden!important;pointer-events:none!important}</style>
-<meta name="citl-release" content="20261230-r7.4.2-exam-submit-fix">
+<meta name="citl-release" content="20261018-r6.9.1.8">
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="same-origin">
   <title>متابعة الحضور والانصراف | CITL</title>
@@ -44,20 +44,20 @@
 
 
     <section id="tab-schedules" class="panel">
-      <h1 id="schedule-page-title">إدارة الجداول</h1><p id="schedule-page-subtitle">اختر نوع الجدول أولًا: الجدول الدراسي أو جدول الامتحانات.</p>
+      <h1>إدارة الجداول</h1><p>اختر ترمًا أو أضف ترمًا جديدًا، وحدد البداية وارفع ملف الجداول. لتحديث نفس الترم اختره وارفع الملف المعدّل.</p>
       <div id="schedule-import-status" class="summary-box" role="status" aria-live="polite">اختر نوع الجدول والملف.</div>
       <p id="schedule-current"></p><p id="schedule-operation-help" class="summary-box"></p>
-      <form id="schedule-import-form" novalidate>
+      <form id="schedule-import-form">
        <div class="grid">
         <label>نوع الجدول<select id="schedule-kind"><option value="study">الجداول الدراسية</option><option value="exam">جداول الامتحانات</option></select></label>
-        <label data-study-only>العملية<select id="schedule-operation"><option value="update">تحديث جدول ترم موجود</option><option value="new">إضافة ترم جديد</option></select></label>
-        <label data-study-only>الترم<select id="schedule-term"><option value="">إضافة ترم جديد</option></select></label>
-        <label data-study-only>اسم الترم (اختياري)<input id="schedule-name" maxlength="120" placeholder="يُسمّى تلقائيًا حسب تاريخ البداية"></label>
-        <label data-study-only>بداية الترم<input id="schedule-starts_on" type="date" required></label>
-        <label class="wide"><span id="schedule-file-label">ملف الجداول</span><input id="schedule-file" type="file" accept=".pdf,.sql,.csv,.json" multiple disabled><small id="schedule-file-help">اختر PDF ليتم تحويله هنا ورفع نتيجته بعد تأكيدك. يمكنك أيضًا استخدام ملف SQL الجاهز.</small></label>
+        <label>العملية<select id="schedule-operation"><option value="update">تحديث جدول ترم موجود</option><option value="new">إضافة ترم جديد</option></select></label>
+        <label>الترم<select id="schedule-term"><option value="">إضافة ترم جديد</option></select></label>
+        <label>اسم الترم (اختياري)<input id="schedule-name" maxlength="120" placeholder="يُسمّى تلقائيًا حسب تاريخ البداية"></label>
+        <label>بداية الترم<input id="schedule-starts_on" type="date" required></label>
+        <label class="wide">ملف الجداول<input id="schedule-file" type="file" accept=".pdf,.sql,.csv,.json" multiple disabled><small>اختر PDF ليتم تحويله هنا ورفع نتيجته بعد تأكيدك. يمكنك أيضًا استخدام ملف SQL الجاهز.</small></label>
        </div>
        <div id="schedule-exam-options" class="grid" hidden>
-        <label>سنة استخراج امتحانات PDF (للملفات PDF فقط)<input id="schedule-exam-year" type="number" min="2000" max="2100" placeholder="مثال: 2027"></label>
+        <label>سنة استخراج امتحانات PDF<input id="schedule-exam-year" type="number" min="2000" max="2100" placeholder="السنة المكتوبة في الجدول"></label>
         <label class="check"><input id="schedule-exam-pause" type="checkbox"> إيقاف الدراسة خلال الامتحانات عند الحفظ</label>
         <label>بداية الامتحانات<input id="schedule-exam-from" type="date"></label><label>نهاية الامتحانات<input id="schedule-exam-to" type="date"></label>
        </div>
@@ -111,8 +111,8 @@
   <script src="/vendor/supabase-js-2.45.4.min.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/auth-client.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/vendor/qrcode-1.5.4.min.js?v=20261028-r7.3.3.8-wa-ui"></script>
   <script src="/assets/read-timeout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/data-client.js?v=20261028-r7.3.3.8-wa-ui"></script>
-  <script src="/assets/pdf-schedule.js?v=20261230-r7.4.2-exam-submit-fix"></script>
-  <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-model.js?v=20261230-r7.4.2-exam-submit-fix"></script><script src="/assets/schedule-import-ui.js?v=20261230-r7.4.2-exam-submit-fix"></script>
+  <script src="/assets/pdf-schedule.js?v=20261028-r7.3.3.8-wa-ui"></script>
+  <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-ui.js?attendance_r3=20261105&v=20261028-r7.3.3.8-wa-ui"></script>
   <script src="/presence.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/management/management.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </body></html>

@@ -27,6 +27,9 @@
     clearInterval(state.timer);
     document.removeEventListener('visibilitychange', state.onVisibility);
     timerByContainer.delete(container);
+    if (state.containerStyle !== null && state.containerStyle !== undefined) container.style.cssText = state.containerStyle;
+    const main = container.closest && container.closest('main');
+    if (main && state.mainStyle !== null && state.mainStyle !== undefined) main.style.cssText = state.mainStyle;
   }
 
   function unit(key, label, digitSize, digitWidth, labelSize) {
@@ -49,7 +52,7 @@
     return '<div data-countdown-subjects style="width:100%;max-width:' + (tv ? '980px' : '430px') + ';margin:0 auto">' +
       '<div style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:' + (tv ? 'clamp(15px,1.5vw,26px)' : '12px') + ';font-weight:800;color:#F3A628">' +
         '<span style="display:inline-block;width:' + (tv ? '34px' : '22px') + ';height:2px;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628)"></span>' +
-        'مواد امتحانات اليوم' +
+        'مواد اختبارات اليوم' +
         '<span style="display:inline-block;width:' + (tv ? '34px' : '22px') + ';height:2px;border-radius:99px;background:linear-gradient(90deg,#F3A628,transparent)"></span>' +
       '</div>' +
       '<div data-countdown-subject style="margin-top:' + (tv ? '14px' : '10px') + ';min-height:' + (tv ? '1.5em' : '1.6em') + ';font-size:' + (tv ? 'clamp(24px,2.6vw,46px)' : '19px') + ';line-height:1.5;font-weight:900;color:#fff;transition:opacity .45s ease,transform .45s ease"></div>' +
@@ -61,7 +64,7 @@
     const card = document.createElement('section');
     card.className = 'citl-exam-countdown';
     card.setAttribute('dir', 'rtl');
-    card.setAttribute('aria-label', 'العد التنازلي لظهور جدول الامتحانات');
+    card.setAttribute('aria-label', 'العد التنازلي لظهور جدول الاختبارات');
     card.style.cssText = [
       'box-sizing:border-box', 'width:100%', 'height:100%', 'min-height:0',
       'display:flex', 'flex-direction:column', 'justify-content:center', 'align-items:center',
@@ -77,7 +80,7 @@
     card.innerHTML =
       '<div style="font-size:clamp(15px,1.5vw,24px);font-weight:800;letter-spacing:.14em;color:#F3A628">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</div>' +
       '<p style="margin:0;font-size:clamp(18px,1.9vw,34px);font-weight:700;color:#c6d2f2">كلية النقل الدولي واللوجستيات</p>' +
-      '<h2 style="margin:0;font-size:clamp(40px,4.6vw,84px);line-height:1.25;font-weight:900;color:#fff;text-shadow:0 6px 28px rgba(0,0,0,.35)">جدول لجان الامتحانات</h2>' +
+      '<h2 style="margin:0;font-size:clamp(40px,4.6vw,84px);line-height:1.25;font-weight:900;color:#fff;text-shadow:0 6px 28px rgba(0,0,0,.35)">جدول لجان الاختبارات</h2>' +
       '<div style="width:min(88%,760px);height:4px;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628,#ffe08a,#F3A628,transparent)"></div>' +
       digitRow('clamp(64px,7.5vw,132px)', 'clamp(120px,13vw,220px)', 'clamp(16px,1.5vw,26px)', 'clamp(10px,1.4vw,24px)') +
       (subjects && subjects.length ? subjectBlock(true) : '') +
@@ -85,11 +88,11 @@
       '<p style="margin:0;font-size:clamp(15px,1.5vw,26px);font-weight:600;color:#9fb0d8">سيظهر الجدول تلقائيًا عند حلول الموعد دون الحاجة لتحديث الصفحة</p>' +
       '<div style="display:flex;align-items:center;gap:clamp(14px,1.8vw,30px);margin-top:clamp(4px,1vh,14px)">' +
         '<div style="background:#fff;border-radius:20px;padding:10px;box-shadow:0 14px 36px rgba(0,0,0,.35);line-height:0">' +
-          '<img src="/tv_display/qr.png" alt="امسح الرمز لفتح صفحة جدول لجان الامتحانات على هاتفك" style="width:clamp(104px,10vw,168px);height:auto;display:block">' +
+          '<img src="/tv_display/qr.png" alt="امسح الرمز لفتح صفحة جدول لجان الاختبارات على هاتفك" style="width:clamp(104px,10vw,168px);height:auto;display:block">' +
         '</div>' +
         '<div style="text-align:right">' +
           '<div style="font-size:clamp(19px,2vw,34px);font-weight:900;color:#fff">امسح الرمز بكاميرا هاتفك</div>' +
-          '<div style="margin-top:4px;font-size:clamp(14px,1.4vw,24px);font-weight:600;color:#c6d2f2">لعرض جدول لجان الامتحانات على هاتفك فور ظهوره</div>' +
+          '<div style="margin-top:4px;font-size:clamp(14px,1.4vw,24px);font-weight:600;color:#c6d2f2">لعرض جدول لجان الاختبارات على هاتفك فور ظهوره</div>' +
         '</div>' +
       '</div>';
     return card;
@@ -99,10 +102,11 @@
     const card = document.createElement('section');
     card.className = 'citl-exam-countdown';
     card.setAttribute('dir', 'rtl');
-    card.setAttribute('aria-label', 'العد التنازلي لظهور جدول الامتحانات');
+    card.setAttribute('aria-label', 'العد التنازلي لظهور جدول الاختبارات');
     card.style.cssText = [
-      'box-sizing:border-box', 'width:100%', 'max-width:430px', 'margin:8px auto 0',
-      'padding:26px 16px 22px', 'border-radius:28px', 'text-align:center',
+      'box-sizing:border-box', 'width:100%', 'height:100%', 'min-height:0',
+      'display:flex', 'flex-direction:column', 'justify-content:center', 'align-items:center',
+      'gap:16px', 'padding:22px 16px', 'border-radius:28px', 'text-align:center',
       'font-family:Cairo,sans-serif', 'color:#fff',
       'background:radial-gradient(420px 240px at 85% -10%,rgba(243,166,40,.22),transparent 60%),' +
       'linear-gradient(160deg,#232c63 0%,#171f47 60%,#11183a 100%)',
@@ -110,15 +114,15 @@
       'overflow:hidden'
     ].join(';');
     card.innerHTML =
-      '<h2 style="margin:0 0 6px;font-size:23px;line-height:1.4;font-weight:900;color:#fff">جدول لجان الامتحانات</h2>' +
-      '<p style="margin:0;font-size:13px;font-weight:600;color:#c6d2f2">سيظهر الجدول الساعة ٨:٣٠ صباحًا بتوقيت القاهرة</p>' +
-      '<div style="margin:18px auto 0">' +
+      '<h2 style="margin:0;font-size:25px;line-height:1.4;font-weight:900;color:#fff">جدول لجان الاختبارات</h2>' +
+      '<p style="margin:0;font-size:13.5px;font-weight:600;color:#c6d2f2">سيظهر الجدول الساعة ٨:٣٠ صباحًا بتوقيت القاهرة</p>' +
+      '<div style="margin:0 auto">' +
         digitRow('clamp(34px,10vw,48px)', 'clamp(72px,21vw,98px)', '12px', '8px') +
       '</div>' +
-      (subjects && subjects.length ? '<div style="margin-top:18px">' + subjectBlock(false) + '</div>' : '') +
-      '<div style="width:72%;height:3px;margin:20px auto 0;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628,#ffe08a,#F3A628,transparent)"></div>' +
-      '<p style="margin:14px 0 0;font-size:12.5px;font-weight:700;color:#dbe4ff">سيظهر الجدول تلقائيًا عند حلول الموعد</p>' +
-      '<p style="margin:5px 0 0;font-size:11px;font-weight:600;color:#93a5cf">اترك الصفحة مفتوحة وسيظهر الجدول من تلقاء نفسه</p>';
+      (subjects && subjects.length ? '<div style="width:100%">' + subjectBlock(false) + '</div>' : '') +
+      '<div style="width:72%;height:3px;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628,#ffe08a,#F3A628,transparent)"></div>' +
+      '<p style="margin:0;font-size:13px;font-weight:700;color:#dbe4ff">سيظهر الجدول تلقائيًا عند حلول الموعد</p>' +
+      '<p style="margin:0;font-size:11px;font-weight:600;color:#93a5cf">اترك الصفحة مفتوحة وسيظهر الجدول من تلقاء نفسه</p>';
     return card;
   }
 
@@ -136,9 +140,23 @@
 
     const subjects = Array.isArray(options.subjects) ? options.subjects : [];
     const card = options.variant === 'tv' ? buildTvCard(subjects) : buildMobileCard(subjects);
+    const containerStyle = container.style.cssText;
+    const main = container.closest && container.closest('main');
+    const mainStyle = main ? main.style.cssText : null;
+    if (options.variant !== 'tv' && main) {
+      main.style.display = 'flex';
+      main.style.flexDirection = 'column';
+      main.style.paddingTop = '16px';
+      main.style.paddingBottom = '16px';
+      container.style.display = 'flex';
+      container.style.flexDirection = 'column';
+      container.style.flex = '1 1 auto';
+      container.style.minHeight = '0';
+      container.style.paddingBottom = '0';
+    }
     container.replaceChildren(card);
 
-    state = { card: card, onReady: options.onReady, subjects: subjects, subjectIndex: 0, subjectShownAt: 0, subjectSwapAt: 0, timer: null, onVisibility: null, tick: null };
+    state = { card: card, onReady: options.onReady, subjects: subjects, subjectIndex: 0, subjectShownAt: 0, subjectSwapAt: 0, timer: null, onVisibility: null, tick: null, containerStyle: containerStyle, mainStyle: mainStyle };
     function tickSubjects(now) {
       const holder = card.querySelector('[data-countdown-subject]');
       if (!holder || !state.subjects.length) return;

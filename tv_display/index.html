@@ -1178,7 +1178,7 @@ body.tv-display-page .schedule-instructor {
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui">
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r3"></script>
+<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r4"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="tv-display-page low-power tv-rotate-cw flex flex-col h-screen">
@@ -1195,9 +1195,8 @@ body.tv-display-page .schedule-instructor {
                 </div>
             </div>
                         <div>
-                <p class="text-gold text-sm font-bold tracking-widest" style="margin:0 0 2px">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</p>
-                <p class="text-white/80 text-base font-semibold" style="margin:0 0 2px">كلية النقل الدولي واللوجستيات</p>
-                <h1 id="main-header-title" class="text-3xl font-black tracking-wide text-white drop-shadow-md transition-all duration-300" style="margin:0">شاشة الجداول الدراسية اليومية</h1>
+                <h1 id="main-header-title" class="text-3xl font-black tracking-wide text-white drop-shadow-md transition-all duration-300">شاشة الجداول الدراسية اليومية</h1>
+                <p class="text-gold text-lg font-medium tracking-widest mt-1 font-english uppercase">COLLEGE OF INTERNATIONAL TRANSPORT & LOGISTICS</p>
             </div>
         </div>
         <div dir="ltr" class="text-left flex flex-col items-start">
@@ -1342,7 +1341,7 @@ body.tv-display-page .schedule-instructor {
 
 // 🖼️ ميكروسكوب البوسترات والأنباء اللحظية
         let tvPosters = [];                 // مصفوفة البوسترات الجاية من الـ View
-        // 🔥 متغيرات وضع الامتحانات (نظام اليوم بيومه)
+        // 🔥 متغيرات وضع الاختبارات (نظام اليوم بيومه)
         let examPages = [];
         const EXAMS_PER_PAGE = 7; 
         let isExamMode = false;
@@ -1407,7 +1406,7 @@ function applyTvDisplayConfig(config) {
     window.tvTestExamDate = safeConfig.testExamDate || '';
     window.tvExamDisplayWindow=safeConfig.examDisplayWindow||{};
     
-    // 🔥 استقبال توقيت الامتحانات المستقل (15 ثانية افتراضياً لو مش موجود)
+    // 🔥 استقبال توقيت الاختبارات المستقل (15 ثانية افتراضياً لو مش موجود)
     const examSeconds = clampTvSeconds(safeConfig.examSlideDurationSeconds || 15);
     window.tvExamDurationMs = examSeconds * 1000;
     
@@ -1613,7 +1612,7 @@ function tvIsLectureStillVisible(item) {
                 const config = JSON.parse(cached); // فك التشفير ووضعه في متغير
                 applyTvDisplayConfig(config); // تشغيل الإعدادات العادية
                 
-                // 🔥 قراءة أمر تفعيل الامتحانات من لوحة التحكم
+                // 🔥 قراءة أمر تفعيل الاختبارات من لوحة التحكم
                 if (config.examsEnabled !== undefined) {
                     tvExamsEnabled = config.examsEnabled;
                 }
@@ -1741,10 +1740,10 @@ async function fetchData() {
     // 2. 🔥 تفعيل وضع التجربة
     if (window.tvTestExamDate && window.tvTestExamDate.trim() !== '') {
         todayStr = window.tvTestExamDate;
-        console.log('🚨 وضع التجربة مفعل: يتم عرض امتحانات يوم', todayStr);
+        console.log('🚨 وضع التجربة مفعل: يتم عرض اختبارات يوم', todayStr);
     }
     
-    // سحب الامتحانات
+    // سحب الاختبارات
     let examsQuery = null;
     const isTestExamDate = !!(window.tvTestExamDate && window.tvTestExamDate.trim() !== '');
     if (tvExamsEnabled && (isTestExamDate || CITLDisplayDates.allows(window.tvExamDisplayWindow,studyDay.date))) {
@@ -1772,8 +1771,8 @@ async function fetchData() {
     }
 
     if (studyDay.date !== window.CITLStudy.cairo().date) { tvRefreshQueued = true; return; }
-    // 🔥 تفعيل وضع الامتحانات (بنظام ترحيل الفترات الكاملة ككتلة واحدة في الآخر)
-    if (tvExamsEnabled) console.log('📋 نتيجة جلب الامتحانات ليوم', todayStr, '→', examsRes.data?.length || 0, examsRes.error || '');
+    // 🔥 تفعيل وضع الاختبارات (بنظام ترحيل الفترات الكاملة ككتلة واحدة في الآخر)
+    if (tvExamsEnabled) console.log('📋 نتيجة جلب الاختبارات ليوم', todayStr, '→', examsRes.data?.length || 0, examsRes.error || '');
     if (examsRes.data && examsRes.data.length > 0) {
         isExamMode = true;
         
@@ -1792,7 +1791,7 @@ async function fetchData() {
         const examNow = new Date();
         const examCurrentMins = examNow.getHours() * 60 + examNow.getMinutes();
 
-        // 3. تجميع الامتحانات في مجموعات (الفترات الزمنية)
+        // 3. تجميع الاختبارات في مجموعات (الفترات الزمنية)
         let periodsMap = {};
         sortedExams.forEach(exam => {
             const pKey = `${exam.start_time}_${exam.end_time}`;
@@ -1958,7 +1957,7 @@ function renderMasterSlide(index, preserveMedia = false) {
         clearInterval(progressInterval);
         progressInterval = null;
         const container = document.getElementById('content-container');
-        if (container) container.textContent = 'تعذر تحميل شاشة الامتحانات، يرجى تحديث الصفحة.';
+        if (container) container.textContent = 'تعذر تحميل شاشة الاختبارات، يرجى تحديث الصفحة.';
         return;
     }
     if (isExamCountdownWaiting()) {
@@ -1968,6 +1967,7 @@ function renderMasterSlide(index, preserveMedia = false) {
         window.CITLTVMedia.cancel(true);
         stopPosterCompanionRotation();
         posterAlarm.pause(); posterAlarm.currentTime = 0;
+        updateHeaderTitle('شاشة جداول الاختبارات اليومية');
         showExamCountdownUntilOpen();
         return;
     }
@@ -2010,7 +2010,7 @@ function renderMasterSlide(index, preserveMedia = false) {
     displayedPoster = null;
     window.CITLTVMedia.cancel(isExamMode || !postersEnabled);
     posterAlarm.pause(); posterAlarm.currentTime = 0;
-    // 🔥 عرض امتحانات اليوم فقط وتثبيت الشريحة للوقت المستقل من الداشبورد
+    // 🔥 عرض اختبارات اليوم فقط وتثبيت الشريحة للوقت المستقل من الداشبورد
     if (isExamMode) {
         if (examPages.length === 0) return;
         // استخدام الوقت المستقل (أو 15 ثانية كاحتياطي)
@@ -2021,10 +2021,10 @@ function renderMasterSlide(index, preserveMedia = false) {
     }
 
     if (tvExamsEnabled && !isExamMode) {
-        updateHeaderTitle('شاشة جداول الامتحانات اليومية');
+        updateHeaderTitle('شاشة جداول الاختبارات اليومية');
         const container = document.getElementById('content-container');
         if (container && !container.querySelector('.exam-empty')) {
-            container.innerHTML = '<section class="room-card study-screen study-empty exam-empty"><h2>لا توجد لجان امتحانات اليوم</h2></section>';
+            container.innerHTML = '<section class="room-card study-screen study-empty exam-empty"><h2>لا توجد لجان اختبارات اليوم</h2></section>';
         }
         currentSlideDurationMs = window.tvExamDurationMs || 15000;
         window.CITLTVMedia.releasePrevious();
@@ -2052,7 +2052,7 @@ function formatPeriodTime(timeStr) {
 }
 
 function showExamPage(pageIndex) {
-    updateHeaderTitle('شاشة جداول الامتحانات اليومية');
+    updateHeaderTitle('شاشة جداول الاختبارات اليومية');
     const container = document.getElementById('content-container');
     
     // سحب بيانات الصفحة الحالية
@@ -2101,7 +2101,7 @@ const paginationHtml = pageData.totalPages > 1
                 </div>
             `;
         } 
-        // 🔥 لجنة الامتحان
+        // 🔥 لجنة الاختبار
         else {
             const exam = item.exam;
             examRowCounter++; 
@@ -2213,7 +2213,7 @@ const paginationHtml = pageData.totalPages > 1
                     </div>
                     <div>
                         <div class="exam-pro-kicker"><i class="fas fa-clipboard-check"></i> جدول اللجان الرسمي</div>
-                        <h2 class="exam-pro-title">جداول امتحانات اليوم الكاملة</h2>
+                        <h2 class="exam-pro-title">جداول اختبارات اليوم الكاملة</h2>
                         <div class="exam-pro-date">
                             <i class="fas fa-calendar-day"></i>
                             <span>يوم ${formattedDate}</span>
@@ -2229,9 +2229,9 @@ const paginationHtml = pageData.totalPages > 1
                 <div class="exam-pro-table-head shrink-0 flex items-center justify-between text-sm font-black tracking-wide">
                     <div class="w-[8%] text-center">الفرقة</div>
                     <div class="w-[34%] text-right px-3"><i class="fas fa-book-open"></i> المقرر الدراسي</div>
-                    <div class="w-[18%] text-center px-3"><i class="far fa-clock"></i> توقيت الامتحان</div>
+                    <div class="w-[18%] text-center px-3"><i class="far fa-clock"></i> توقيت الاختبار</div>
                     <div class="w-[22%] text-right px-3"><i class="fas fa-user-tie"></i> أستاذ المادة</div>
-                    <div class="w-[18%] text-center"><i class="fas fa-door-open"></i> لجنة الامتحان</div>
+                    <div class="w-[18%] text-center"><i class="fas fa-door-open"></i> لجنة الاختبار</div>
                 </div>
                 
                 <div class="flex-1 flex flex-col gap-2 min-h-0 pb-1">
@@ -2974,7 +2974,7 @@ let currentStatus = `
                 'postgres_changes',
                 { event: '*', schema: 'public', table: 'exam_schedule' },
                 async (payload) => {
-                    console.log('🔔 تحديث لحظي في جدول الامتحانات:', payload);
+                    console.log('🔔 تحديث لحظي في جدول الاختبارات:', payload);
                     currentMasterIndex = 0;
                     await fetchData();
                     startSlideshow();
@@ -3049,7 +3049,7 @@ if ('serviceWorker' in navigator) {
   
 async function syncDashboardData() {
     // ---------------------------------------------------------
-    // 1. تحديث شريط الأخبار الذكي (عام / امتحانات) بناءً على المود النشط
+    // 1. تحديث شريط الأخبار الذكي (عام / اختبارات) بناءً على المود النشط
     // ---------------------------------------------------------
     const newsEl = document.getElementById('news-ticker-content');
     if (newsEl) {

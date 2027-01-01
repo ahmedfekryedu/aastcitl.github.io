@@ -8,7 +8,7 @@
     <meta name="theme-color" content="#2A3475">
     <meta name="apple-mobile-web-app-status-bar-style" content="#2A3475">
     
-    <title>كلية النقل الدولي واللوجستيات - جدول لجان الامتحانات</title>
+    <title>كلية النقل الدولي واللوجستيات - جدول لجان الاختبارات</title>
     <link rel="stylesheet" href="/assets/tailwind-3.4.17.min.css?v=20261028-r7.3.3.8-wa-ui">
     <link rel="stylesheet" href="/assets/ui-fixes.css?v=20261028-r7.3.3.8-wa-ui">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -36,7 +36,7 @@
         .pulse-loader { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
         @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
         
-        /* تأثير النبض للامتحان الشغال الآن */
+        /* تأثير النبض للاختبار الشغال الآن */
         .live-exam-glow {
             box-shadow: 0 0 15px rgba(239, 68, 68, 0.22);
             border-color: #f87171 !important;
@@ -48,7 +48,7 @@
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui">
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r3"></script>
+<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r4"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden" oncontextmenu="return false;" oncopy="return false;" oncut="return false;" onpaste="return false;" ondragstart="return false;" ondrop="return false;">
@@ -60,17 +60,15 @@
 
         <div class="flex justify-between items-center relative z-10 gap-2">
             <div class="flex flex-col justify-center flex-1">
-                <div class="flex items-center gap-1.5 mb-1 w-fit">
-                    <i class="fas fa-university text-[#F3A628] text-[9px]"></i>
-                    <span class="text-white/90 text-[9px] font-bold tracking-wide">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</span>
+                <div class="inline-flex items-center bg-white/10 border border-white/10 rounded-full px-2 py-0.5 mb-1.5 w-fit backdrop-blur-sm shadow-sm">
+                    <span class="text-white/90 text-[8px] font-bold tracking-wide">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</span>
                 </div>
-                
-                <p class="text-[9px] text-gray-300 font-semibold tracking-wide mb-1.5">
-                    كلية النقل الدولي واللوجستيات
-                </p>
                 <h1 class="text-base font-black tracking-tight text-white leading-tight drop-shadow-md">
-                    جدول لجان الامتحانات
+                    لجان الاختبارات النهائية
                 </h1>
+                <p class="text-[10px] text-gray-300 font-semibold mt-0.5 flex items-center gap-1 opacity-90">
+                    كلية النقل الدولي واللوجستيات <span class="w-1 h-1 rounded-full bg-[#F3A628]/50 inline-block"></span> CITL
+                </p>
             </div>
             
             <div id="current-date" class="bg-gradient-to-br from-[#F3A628] to-[#d48a1b] px-3 py-1.5 rounded-2xl shadow-md flex flex-col items-center justify-center min-w-[65px] shrink-0 border border-white/20 transform hover:scale-105 transition-transform">
@@ -197,7 +195,7 @@
             if (!window.CITLExamCountdown) {
                 container.style.display = 'none';
                 loader.style.display = 'block';
-                loader.textContent = 'تعذر تحميل شاشة الامتحانات، يرجى تحديث الصفحة.';
+                loader.textContent = 'تعذر تحميل شاشة الاختبارات، يرجى تحديث الصفحة.';
                 return;
             }
             // Keep an existing countdown visible during refresh; hide old schedules.
@@ -232,7 +230,7 @@
                                 <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-3 text-gray-300">
                                     <i class="fas fa-calendar-check text-3xl"></i>
                                 </div>
-                                <h3 class="text-base font-black text-[#2A3475] mb-1">لا توجد لجان امتحانات اليوم</h3>
+                                <h3 class="text-base font-black text-[#2A3475] mb-1">لا توجد لجان اختبارات اليوم</h3>
                                 <p class="text-[11px] text-gray-500 font-bold">نتمنى لكم التوفيق والنجاح!</p>
                             </div>`;
                         return;
@@ -240,7 +238,7 @@
                     const testDate = String(cfg.testExamDate || '').trim();
                     if (/^\d{4}-\d{2}-\d{2}$/.test(testDate)) {
                         todayStr = testDate;
-                        console.log('🚨 وضع التجربة مفعل في صفحة Today: يتم عرض امتحانات يوم', todayStr);
+                        console.log('🚨 وضع التجربة مفعل في صفحة Today: يتم عرض اختبارات يوم', todayStr);
                     }
                 } catch (_) {}
 
@@ -279,7 +277,7 @@
                             <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-3 text-gray-300">
                                 <i class="fas fa-calendar-check text-3xl"></i>
                             </div>
-                            <h3 class="text-base font-black text-[#2A3475] mb-1">لا توجد لجان امتحانات اليوم</h3>
+                            <h3 class="text-base font-black text-[#2A3475] mb-1">لا توجد لجان اختبارات اليوم</h3>
                             <p class="text-[11px] text-gray-500 font-bold">نتمنى لكم التوفيق والنجاح!</p>
                         </div>`;
                     return;
@@ -405,7 +403,7 @@ const [sH, sM] = sampleExam.start_time.split(':').map(Number);
             previousWaiting = waiting;
         }, 1000);
 
-        // تحديث لحظي عند إيقاف/تفعيل وضع الامتحانات أو تغيير تاريخ التجربة أو تعديل اللجان
+        // تحديث لحظي عند إيقاف/تفعيل وضع الاختبارات أو تغيير تاريخ التجربة أو تعديل اللجان
         supabaseClient
             .channel('today-config-realtime')
             .on('postgres_changes', {

@@ -177,10 +177,36 @@
             return `${hours}:${mins} ${ampm}`;
         }
 
+        let todayFetchGeneration = 0;
+
+        function clearTodayCountdown(container) {
+            if (window.CITLExamCountdown && typeof window.CITLExamCountdown.clear === 'function') {
+                window.CITLExamCountdown.clear(container);
+            }
+        }
+
         async function fetchTodayExams() {
+            const fetchGeneration = ++todayFetchGeneration;
             const container = document.getElementById('exams-container');
             const loader = document.getElementById('loader');
             const dateLabel = document.getElementById('current-date');
+
+            const isCurrentFetch = () => fetchGeneration === todayFetchGeneration;
+
+            // Fail closed if the shared display gate is temporarily unavailable.
+            if (!window.CITLExamCountdown) {
+                container.style.display = 'none';
+                loader.style.display = 'block';
+                loader.textContent = 'تعذر تحميل شاشة الامتحانات، يرجى تحديث الصفحة.';
+                return;
+            }
+            // Keep an existing countdown visible during refresh; hide old schedules.
+            const keepCountdown = window.CITLExamCountdown.isWaiting() && container.querySelector('.citl-exam-countdown');
+            if (!keepCountdown) {
+                clearTodayCountdown(container);
+                container.style.display = 'none';
+                loader.style.display = 'block';
+            }
 
             try {
                 const now = new Date();
@@ -195,6 +221,8 @@
                         .maybeSingle();
                     const cfg = cfgRow?.setting_value || {};
                     if (cfg.examsEnabled === false) {
+                        if (!isCurrentFetch()) return;
+                        clearTodayCountdown(container);
                         const displayDate = new Date(todayStr + 'T12:00:00');
                         dateLabel.innerHTML = `<span class="text-[11px] font-black text-[#2A3475] mb-0.5 drop-shadow-sm">${displayDate.toLocaleDateString('ar-EG', { weekday: 'long' })}</span><span class="text-[10px] font-english font-bold text-[#2A3475]/90 bg-white/30 px-2 py-0.5 rounded shadow-sm">${displayDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>`;
                         loader.style.display = 'none';
@@ -216,6 +244,8 @@
                     }
                 } catch (_) {}
 
+                if (!isCurrentFetch()) return;
+
                 const displayDate = new Date(todayStr + 'T12:00:00');
                 dateLabel.innerHTML = `<span class="text-[11px] font-black text-[#2A3475] mb-0.5 drop-shadow-sm">${displayDate.toLocaleDateString('ar-EG', { weekday: 'long' })}</span><span class="text-[10px] font-english font-bold text-[#2A3475]/90 bg-white/30 px-2 py-0.5 rounded shadow-sm">${displayDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>`;
 
@@ -226,7 +256,20 @@
                     .order('start_time');
 
                 if (error) throw error;
+                if (!isCurrentFetch()) return;
                 loader.style.display = 'none';
+
+                // لا نعرض أي بيانات قبل 08:30 بتوقيت القاهرة، حتى لو تأخر رد الشبكة.
+                if (exams && exams.length && window.CITLExamCountdown.isWaiting()) {
+                    container.style.display = 'block';
+                    window.CITLExamCountdown.show(container, {
+                        variant: 'today',
+                        onReady: () => fetchTodayExams()
+                    });
+                    return;
+                }
+
+                clearTodayCountdown(container);
 
                 if (!exams || exams.length === 0) {
                     container.style.display = 'block';
@@ -352,6 +395,14 @@ const [sH, sM] = sampleExam.start_time.split(':').map(Number);
 
         fetchTodayExams();
         setInterval(fetchTodayExams, 60000);
+
+        let previousWaiting = window.CITLExamCountdown ? window.CITLExamCountdown.isWaiting() : true;
+        setInterval(() => {
+            if (!window.CITLExamCountdown) return;
+            const waiting = window.CITLExamCountdown.isWaiting();
+            if (waiting && !previousWaiting) fetchTodayExams();
+            previousWaiting = waiting;
+        }, 1000);
 
         // تحديث لحظي عند إيقاف/تفعيل وضع الامتحانات أو تغيير تاريخ التجربة أو تعديل اللجان
         supabaseClient

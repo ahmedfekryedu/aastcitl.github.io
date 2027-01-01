@@ -1178,6 +1178,7 @@ body.tv-display-page .schedule-instructor {
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui">
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
+<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="tv-display-page low-power tv-rotate-cw flex flex-col h-screen">
@@ -1347,6 +1348,7 @@ body.tv-display-page .schedule-instructor {
         let tvExamsEnabled = true; // القيمة الافتراضية
         let currentMasterIndex = 0;         // العداد الشامل المشترك (جداول + بوسترات)
         let postersEnabled = true;          // مفتاح تشغيل الإعلانات عامة
+        let examCountdownShown = false;
 
         // 🔥 قاموس الذاكرة العميقة لمنع تسريب الرامات وانهيار الشاشة أوفلاين
         let renderedPosterSignature = '', mediaProgressEpoch = 0;
@@ -1399,6 +1401,7 @@ function applyTvDisplayConfig(config) {
 
     if (safeConfig.examsEnabled !== undefined) {
         tvExamsEnabled = safeConfig.examsEnabled;
+        if (!tvExamsEnabled) clearExamCountdown();
     }
     window.tvTestExamDate = safeConfig.testExamDate || '';
     window.tvExamDisplayWindow=safeConfig.examDisplayWindow||{};
@@ -1418,6 +1421,48 @@ function applyTvDisplayConfig(config) {
     }));
     
     localStorage.setItem('tv_display_rooms', JSON.stringify(activeRooms));
+    return true;
+}
+
+function tvExamCountdownApi() {
+    return window.CITLExamCountdown && typeof window.CITLExamCountdown.isWaiting === 'function'
+        ? window.CITLExamCountdown
+        : null;
+}
+
+function isExamCountdownWaiting() {
+    const countdown = tvExamCountdownApi();
+    return Boolean(isExamMode && tvExamsEnabled && countdown && countdown.isWaiting());
+}
+
+function clearExamCountdown() {
+    const countdown = tvExamCountdownApi();
+    const container = document.getElementById('content-container');
+    if (countdown && container && typeof countdown.clear === 'function') countdown.clear(container);
+    examCountdownShown = false;
+}
+
+function showExamCountdownUntilOpen() {
+    const countdown = tvExamCountdownApi();
+    const container = document.getElementById('content-container');
+    if (!countdown || !container || typeof countdown.show !== 'function') return false;
+    if (examCountdownShown) return true;
+    examCountdownShown = true;
+    countdown.show(container, {
+        variant: 'tv',
+        onReady: () => {
+            // The shared countdown owns the Cairo clock; this callback is the single
+            // hand-off point from the waiting screen to the already-loaded exam pages.
+            examCountdownShown = false;
+            if (!isExamMode || !tvExamsEnabled) {
+                clearExamCountdown();
+                return;
+            }
+            clearExamCountdown();
+            renderMasterSlide(currentMasterIndex);
+            startSlideshow();
+        }
+    });
     return true;
 }
 
@@ -1845,6 +1890,7 @@ async function fetchData() {
         if (currentMasterIndex >= examPages.length) currentMasterIndex = 0;
         
     } else {
+        clearExamCountdown();
         isExamMode = false; // نرجع للجداول العادية
         
         setTickerMode(!!tvExamsEnabled);
@@ -1904,6 +1950,28 @@ function formatPeriodTime(timeStr) {
 
 // الدالة العقل: بتحدد السلايد الحالي قاعة ولا بوستر وتعدل الوقت بناء عليه
 function renderMasterSlide(index, preserveMedia = false) {
+    // Hard gate: while real exam pages exist but Cairo is before 08:30, no
+    // schedule/poster path may touch the content container (including refreshes).
+    if (isExamMode && tvExamsEnabled && !tvExamCountdownApi()) {
+        clearInterval(progressInterval);
+        progressInterval = null;
+        const container = document.getElementById('content-container');
+        if (container) container.textContent = 'تعذر تحميل شاشة الامتحانات، يرجى تحديث الصفحة.';
+        return;
+    }
+    if (isExamCountdownWaiting()) {
+        clearInterval(progressInterval);
+        progressInterval = null;
+        slideshowGeneration++;
+        window.CITLTVMedia.cancel(true);
+        stopPosterCompanionRotation();
+        posterAlarm.pause(); posterAlarm.currentTime = 0;
+        showExamCountdownUntilOpen();
+        return;
+    }
+    if (examCountdownShown || document.querySelector('#content-container [data-citl-exam-countdown]')) {
+        clearExamCountdown();
+    }
     if (preserveMedia && !isExamMode) {
         const snapshot = window.CITLTVStudy.snapshot();
         let page = snapshot[index];
@@ -1964,6 +2032,12 @@ function renderMasterSlide(index, preserveMedia = false) {
     currentSlideDurationMs = window.CITLTVStudy.render(index, document.getElementById('content-container'), roomDurationMs, posterDurationMs, showPoster);
     window.CITLTVMedia.releasePrevious();
 }
+
+// Hide yesterday's schedule immediately when the Cairo clock enters a new day,
+// even if the next database refresh is slow.
+setInterval(() => {
+    if (isExamCountdownWaiting() && !examCountdownShown) renderMasterSlide(currentMasterIndex);
+}, 1000);
 
 function formatPeriodTime(timeStr) {
     if (!timeStr) return '';
@@ -2175,10 +2249,18 @@ function startSlideshow() {
     let width = 0;
     let progressEpoch = mediaProgressEpoch;
     clearInterval(progressInterval);
+    if (isExamCountdownWaiting()) {
+        progressInterval = null;
+        return;
+    }
     
     // تعريف دالة الخطوة باسمها لكي يمكن إعادة تدويرها بالوقت الجديد ديناميكياً
     function step() {
         if(generation!==slideshowGeneration)return;
+        if (isExamCountdownWaiting()) {
+            renderMasterSlide(currentMasterIndex);
+            return;
+        }
         if (progressEpoch !== mediaProgressEpoch) { progressEpoch = mediaProgressEpoch; width = 0; if (bar) bar.style.transform = 'scaleX(0)'; }
         if (window.CITLTVMedia.waiting()) return;
         const videoProgress = window.CITLTVMedia.videoProgress();

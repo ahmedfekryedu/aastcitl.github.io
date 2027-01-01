@@ -59,7 +59,7 @@
         'مواد اختبارات اليوم' +
         '<span style="display:inline-block;width:' + (tv ? '34px' : '22px') + ';height:2px;border-radius:99px;background:linear-gradient(90deg,#F3A628,transparent)"></span>' +
       '</div>' +
-      '<div data-countdown-subject style="margin-top:' + (tv ? '14px' : '10px') + ';min-height:' + (tv ? '1.5em' : '1.6em') + ';font-size:' + (tv ? 'clamp(24px,2.6vw,46px)' : '19px') + ';line-height:1.5;font-weight:900;color:#fff;transition:opacity .45s ease,transform .45s ease"></div>' +
+      '<div data-countdown-subject style="margin-top:' + (tv ? '14px' : '10px') + ';height:' + (tv ? '3em' : '3.2em') + ';overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:' + (tv ? 'clamp(24px,2.6vw,46px)' : '19px') + ';line-height:1.5;font-weight:900;color:#fff;transition:opacity .45s ease,transform .45s ease"></div>' +
       '<div data-countdown-subject-count style="margin-top:6px;font-size:' + (tv ? 'clamp(13px,1.2vw,21px)' : '11px') + ';font-weight:700;color:#93a5cf"></div>' +
     '</div>';
   }

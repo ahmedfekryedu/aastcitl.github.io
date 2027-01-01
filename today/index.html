@@ -48,7 +48,7 @@
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui">
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r2"></script>
+<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r3"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden" oncontextmenu="return false;" oncopy="return false;" oncut="return false;" onpaste="return false;" ondragstart="return false;" ondrop="return false;">
@@ -60,12 +60,12 @@
 
         <div class="flex justify-between items-center relative z-10 gap-2">
             <div class="flex flex-col justify-center flex-1">
-                <div class="inline-flex items-center bg-white/10 border border-white/10 rounded-full px-2 py-0.5 mb-1.5 w-fit backdrop-blur-sm shadow-sm">
-                    <i class="fas fa-university text-[#F3A628] text-[8px] ml-1"></i>
-                    <span class="text-white/90 text-[8px] font-bold tracking-wide">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</span>
+                <div class="flex items-center gap-1.5 mb-1 w-fit">
+                    <i class="fas fa-university text-[#F3A628] text-[9px]"></i>
+                    <span class="text-white/90 text-[9px] font-bold tracking-wide">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</span>
                 </div>
                 
-                <p class="text-[10px] text-gray-300 font-semibold flex items-center gap-1 opacity-90">
+                <p class="text-[9px] text-gray-300 font-semibold tracking-wide mb-1.5">
                     كلية النقل الدولي واللوجستيات
                 </p>
                 <h1 class="text-base font-black tracking-tight text-white leading-tight drop-shadow-md">
@@ -264,6 +264,7 @@
                     container.style.display = 'block';
                     window.CITLExamCountdown.show(container, {
                         variant: 'today',
+                        subjects: [...new Set(exams.map(e => (e.course_name || '').trim()).filter(Boolean))],
                         onReady: () => fetchTodayExams()
                     });
                     return;

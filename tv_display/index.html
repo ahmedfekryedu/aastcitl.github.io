@@ -1178,7 +1178,7 @@ body.tv-display-page .schedule-instructor {
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui">
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r2"></script>
+<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r3"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="tv-display-page low-power tv-rotate-cw flex flex-col h-screen">
@@ -1195,8 +1195,9 @@ body.tv-display-page .schedule-instructor {
                 </div>
             </div>
                         <div>
-                <h1 id="main-header-title" class="text-3xl font-black tracking-wide text-white drop-shadow-md transition-all duration-300">شاشة الجداول الدراسية اليومية</h1>
-                <p class="text-gold text-lg font-medium tracking-widest mt-1 font-english uppercase">COLLEGE OF INTERNATIONAL TRANSPORT & LOGISTICS</p>
+                <p class="text-gold text-sm font-bold tracking-widest" style="margin:0 0 2px">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</p>
+                <p class="text-white/80 text-base font-semibold" style="margin:0 0 2px">كلية النقل الدولي واللوجستيات</p>
+                <h1 id="main-header-title" class="text-3xl font-black tracking-wide text-white drop-shadow-md transition-all duration-300" style="margin:0">شاشة الجداول الدراسية اليومية</h1>
             </div>
         </div>
         <div dir="ltr" class="text-left flex flex-col items-start">
@@ -1450,6 +1451,7 @@ function showExamCountdownUntilOpen() {
     examCountdownShown = true;
     countdown.show(container, {
         variant: 'tv',
+        subjects: [...new Set((Array.isArray(examPages) ? examPages : []).flatMap(p => (p.items || []).map(i => ((i.exam && i.exam.course_name) || '').trim()).filter(Boolean)))],
         onReady: () => {
             // The shared countdown owns the Cairo clock; this callback is the single
             // hand-off point from the waiting screen to the already-loaded exam pages.

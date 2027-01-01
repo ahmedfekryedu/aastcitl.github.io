@@ -1196,12 +1196,13 @@ body.tv-display-page .schedule-instructor {
             </div>
                         <div>
                 <h1 id="main-header-title" class="text-3xl font-black tracking-wide text-white drop-shadow-md transition-all duration-300">شاشة الجداول الدراسية اليومية</h1>
-                <p class="text-gold text-lg font-medium tracking-widest mt-1 font-english uppercase">COLLEGE OF INTERNATIONAL TRANSPORT & LOGISTICS</p>
+                <p class="text-gold text-base font-bold mt-1">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</p>
+                <p class="text-white/85 text-lg font-semibold">كلية النقل الدولي واللوجستيات</p>
             </div>
         </div>
-        <div dir="ltr" class="text-left flex flex-col items-start">
-            <div id="current-time" class="text-5xl font-black text-white font-english tracking-wider drop-shadow-lg leading-none">00:00</div>
-            <div id="current-date" class="text-xl text-blue-200 font-bold mt-2 opacity-90 font-english">...</div>
+        <div dir="rtl" class="flex flex-col items-start">
+            <div id="current-time" class="text-5xl font-black text-white drop-shadow-lg leading-none">00:00</div>
+            <div id="current-date" class="text-xl text-blue-200 font-bold mt-2 opacity-90">...</div>
         </div>
     </header>
 
@@ -1595,8 +1596,8 @@ function tvIsLectureStillVisible(item) {
         // --- الساعة ---
         function updateClock() {
             const now = new Date();
-            document.getElementById('current-time').textContent = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit' });
-            document.getElementById('current-date').textContent = now.toLocaleDateString('en-US', {
+            document.getElementById('current-time').textContent = now.toLocaleTimeString('ar-EG-u-nu-arab', { hour12: true, hour: '2-digit', minute: '2-digit' });
+            document.getElementById('current-date').textContent = now.toLocaleDateString('ar-EG-u-nu-arab', {
             weekday: 'long',
             day: 'numeric',
             month: 'long',

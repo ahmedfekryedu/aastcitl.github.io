@@ -21,6 +21,10 @@
     return secondsRemaining(date) > 0;
   }
 
+  function arDigits(value) {
+    return String(value).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[Number(d)]; });
+  }
+
   function clear(container) {
     const state = container && timerByContainer.get(container);
     if (!state) return;
@@ -34,7 +38,7 @@
 
   function unit(key, label, digitSize, digitWidth, labelSize) {
     return '<div style="box-sizing:border-box;min-width:' + digitWidth + ';padding:14px 6px 12px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)">' +
-      '<div data-countdown="' + key + '" style="font-family:Arial,sans-serif;font-size:' + digitSize + ';font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;color:#fff">--</div>' +
+      '<div data-countdown="' + key + '" style="font-family:Cairo,Arial,sans-serif;font-size:' + digitSize + ';font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;color:#fff">--</div>' +
       '<div style="margin-top:8px;font-size:' + labelSize + ';font-weight:700;color:#aebadd">' + label + '</div></div>';
   }
 
@@ -78,8 +82,8 @@
       'overflow:hidden'
     ].join(';');
     card.innerHTML =
-      '<div style="font-size:clamp(15px,1.5vw,24px);font-weight:800;letter-spacing:.14em;color:#F3A628">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</div>' +
-      '<p style="margin:0;font-size:clamp(18px,1.9vw,34px);font-weight:700;color:#c6d2f2">كلية النقل الدولي واللوجستيات</p>' +
+      '<div style="font-size:clamp(20px,2vw,34px);font-weight:800;color:#F3A628;white-space:nowrap">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</div>' +
+      '<p style="margin:0;font-size:clamp(16px,1.6vw,27px);font-weight:600;color:#c6d2f2">كلية النقل الدولي واللوجستيات</p>' +
       '<h2 style="margin:0;font-size:clamp(40px,4.6vw,84px);line-height:1.25;font-weight:900;color:#fff;text-shadow:0 6px 28px rgba(0,0,0,.35)">جدول لجان الاختبارات</h2>' +
       '<div style="width:min(88%,760px);height:4px;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628,#ffe08a,#F3A628,transparent)"></div>' +
       digitRow('clamp(64px,7.5vw,132px)', 'clamp(120px,13vw,220px)', 'clamp(16px,1.5vw,26px)', 'clamp(10px,1.4vw,24px)') +
@@ -166,7 +170,7 @@
         holder.textContent = state.subjects[index];
         holder.style.opacity = '1';
         holder.style.transform = 'none';
-        if (count) count.textContent = 'مادة ' + (index + 1) + ' من ' + state.subjects.length;
+        if (count) count.textContent = 'مادة ' + arDigits(index + 1) + ' من ' + arDigits(state.subjects.length);
         state.subjectShownAt = now;
         return;
       }
@@ -174,7 +178,7 @@
         if (now >= state.subjectSwapAt) {
           const next = state.subjectIndex % state.subjects.length;
           holder.textContent = state.subjects[next];
-          if (count) count.textContent = 'مادة ' + (next + 1) + ' من ' + state.subjects.length;
+          if (count) count.textContent = 'مادة ' + arDigits(next + 1) + ' من ' + arDigits(state.subjects.length);
           holder.style.opacity = '1';
           holder.style.transform = 'none';
           state.subjectShownAt = now;
@@ -202,7 +206,7 @@
       const seconds = remaining % 60;
       [['hours', hours], ['minutes', minutes], ['seconds', seconds]].forEach(function (item) {
         const el = card.querySelector('[data-countdown="' + item[0] + '"]');
-        if (el) el.textContent = String(item[1]).padStart(2, '0');
+        if (el) el.textContent = arDigits(String(item[1]).padStart(2, '0'));
       });
       tickSubjects(Date.now());
     };

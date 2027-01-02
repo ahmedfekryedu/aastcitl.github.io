@@ -41,6 +41,14 @@
   function secondsUntilTarget(date, targetDateStr) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(targetDateStr || ''));
     if (!match) return secondsRemaining(date);
+    // منتصف الليل: لو تاريخ الهدف بقى هو «اليوم» نفسه، الهدف هو 08:30 النهاردة
+    // (نفس العدّ الصباحي) — وإلا كان هيتحسب كأنه لبكرة 08:30 فيزيد 24 ساعة.
+    const nowDateStr = (() => {
+      const p0 = cairoParts(date);
+      const pad0 = n => String(n).padStart(2, '0');
+      return p0.y + '-' + pad0(p0.mo) + '-' + pad0(p0.d);
+    })();
+    if (nowDateStr === String(targetDateStr)) return secondsRemaining(date);
     const p = cairoParts(date);
     const nowMs = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s);
     const targetMs = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 8, 30, 0);

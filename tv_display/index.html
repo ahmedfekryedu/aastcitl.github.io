@@ -942,6 +942,14 @@ body.tv-display-page .study-focus-pill.live,
 body.tv-display-page .study-focus-countdown.live {
     --citl-live-halo: rgba(5, 150, 105, .65);
 }
+/* QR spotlight: after a full exam cycle the header QR grows to center stage on the countdown-style blue card. */
+.citl-qr-spotlight{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2.4vh,30px);padding:clamp(16px,3vh,40px) clamp(20px,4vw,72px);text-align:center;font-family:Cairo,sans-serif;color:#fff;background:radial-gradient(1100px 620px at 82% -10%,rgba(243,166,40,.16),transparent 62%),radial-gradient(900px 560px at 8% 112%,rgba(70,110,255,.14),transparent 60%),linear-gradient(160deg,#232c63 0%,#171f47 55%,#101735 100%);opacity:0;transition:opacity .45s ease}
+.citl-qr-spotlight.is-open{opacity:1}
+.citl-qr-spotlight .citl-qr-spot-title{font-size:clamp(34px,4vw,72px);font-weight:900;line-height:1.25;text-shadow:0 6px 28px rgba(0,0,0,.35)}
+.citl-qr-spotlight .citl-qr-spot-sub{font-size:clamp(17px,1.8vw,32px);font-weight:700;color:#c6d2f2}
+.citl-qr-spotlight .citl-qr-spot-bar{width:min(88%,640px);height:4px;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628,#ffe08a,#F3A628,transparent)}
+.citl-qr-spotlight .citl-qr-spot-qr{background:#fff;border-radius:24px;padding:14px;line-height:0;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.citl-qr-spotlight .citl-qr-spot-qr img{display:block;width:clamp(220px,34vh,340px);height:auto}
 @media (prefers-reduced-motion: reduce) {
     body.tv-display-page .exam-live-badge,
     body.tv-display-page .study-row.study-live .study-state,
@@ -2320,6 +2328,62 @@ const paginationHtml = pageData.totalPages > 1
 }
 
 let slideshowGeneration=0;
+/* QR spotlight (exam view only): once per full cycle, the header QR grows from its
+   exact on-screen spot onto a full-screen blue card for 10s, then the cycle resumes at page 1. */
+let qrSpotlightBusy = false;
+function showExamQrSpotlight(done) {
+    const finish = () => { qrSpotlightBusy = false; if (typeof done === 'function') done(); };
+    const qrBox = document.querySelector('#content-container .exam-pro-qr');
+    const qrImg = qrBox ? qrBox.querySelector('img') : null;
+    if (!qrBox || !qrImg || qrSpotlightBusy || !isExamMode || isExamCountdownWaiting()) { finish(); return; }
+    qrSpotlightBusy = true;
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const MOVE_MS = reduced ? 1 : 850, HOLD_MS = 10000;
+    // FLIP: measure the QR box exactly where it sits, then clone it fixed at that spot.
+    const first = qrBox.getBoundingClientRect();
+    const clone = qrBox.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.className = 'citl-qr-spot-clone';
+    clone.style.cssText = 'position:fixed;z-index:90;left:0;top:0;margin:0;pointer-events:none;will-change:transform;transform-origin:top left;';
+    document.body.appendChild(clone);
+    const place = (rect) => {
+        clone.style.width = rect.width + 'px';
+        clone.style.height = rect.height + 'px';
+        clone.style.transform = 'translate(' + rect.left + 'px,' + rect.top + 'px)';
+    };
+    place(first);
+    const overlay = document.createElement('section');
+    overlay.className = 'citl-qr-spotlight';
+    overlay.setAttribute('dir', 'rtl');
+    overlay.innerHTML = '<div class="citl-qr-spot-title">امسح الرمز بكاميرا هاتفك</div>' +
+        '<div class="citl-qr-spot-bar"></div>' +
+        '<div class="citl-qr-spot-qr"><img src="qr.png" alt="امسح الرمز لفتح صفحة جدول لجان الاختبارات على هاتفك"></div>' +
+        '<div class="citl-qr-spot-sub">لعرض جدول لجان الاختبارات على هاتفك فور ظهوره</div>';
+    document.body.appendChild(overlay);
+    qrBox.style.visibility = 'hidden';
+    const targetImg = overlay.querySelector('.citl-qr-spot-qr img');
+    requestAnimationFrame(() => {
+        overlay.classList.add('is-open');
+        const wrap = overlay.querySelector('.citl-qr-spot-qr').getBoundingClientRect();
+        const imgRect = targetImg.getBoundingClientRect();
+        const scale = imgRect.width ? first.width / imgRect.width : 1;
+        clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1)';
+        place({ left: wrap.left + (wrap.width - imgRect.width) / 2 - 14 * scale, top: imgRect.top - 14 * scale, width: first.width, height: first.height });
+        clone.style.transform += ' scale(' + scale + ')';
+    });
+    setTimeout(() => {
+        clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1), opacity .4s ease';
+        place(first);
+        clone.style.opacity = '0';
+        overlay.classList.remove('is-open');
+        setTimeout(() => {
+            clone.remove();
+            overlay.remove();
+            qrBox.style.visibility = '';
+            finish();
+        }, reduced ? 30 : MOVE_MS + 60);
+    }, MOVE_MS + HOLD_MS);
+}
 function startSlideshow() {
     const generation=++slideshowGeneration;
     const bar = document.getElementById('slide-progress');
@@ -2383,6 +2447,16 @@ function startSlideshow() {
                 }
                 activeCompanionRoomName = null;
                 activeCompanionShownAt = 0;
+                // QR spotlight: the exam cycle just wrapped to page 1 — show the centered QR card once, then continue.
+                if (isExamMode && !handoffToRoom && currentMasterIndex === 0 && totalSlides > 1) {
+                    renderMasterSlide(0);
+                    showExamQrSpotlight(() => {
+                        if (generation !== slideshowGeneration) return;
+                        clearInterval(progressInterval);
+                        progressInterval = setInterval(step, 50);
+                    });
+                    return;
+                }
                 renderMasterSlide(currentMasterIndex);
                 if (handoffToRoom) {
                     const expandedCard = document.querySelector('#content-container .study-screen');

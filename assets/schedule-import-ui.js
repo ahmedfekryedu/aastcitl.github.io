@@ -5,6 +5,11 @@
  const message=(text,error=false)=>{$('schedule-import-status').textContent=text;$('schedule-import-status').className=error?'warning':'summary-box';};
  const urlKind=new URLSearchParams(location.search).get('kind'),lockedKind=(urlKind==='study'||urlKind==='exam')?urlKind:null;
  const kind=()=>lockedKind||$('schedule-kind').value;
+ function renderExamPauseStatus(){
+  const out=$('schedule-exam-pause-saved');if(!out||!snapshot)return;
+  const periods=(snapshot.pauses||[]).filter(p=>p.reason==='فترة الامتحانات');
+  out.textContent=periods.length?'فترات الاختبارات المسجلة: '+periods.map(p=>`${p.starts_on} إلى ${p.ends_on}: ${p.is_active?'مفعّلة':'ملغاة'}`).join(' • '):'لا توجد فترات محفوظة باسم «فترة الامتحانات».';
+ }
  async function api(action,payload={}){
   const {data,error}=await client.rpc('citl_schedule_admin',{p_action:action,p_payload:payload});
   if(error){if(['PGRST202','42883'].includes(error.code))throw Error('طبّق تحديثات إدارة الجداول في Supabase ثم حدّث الصفحة');if(/requires a WHERE clause/i.test(error.message||''))throw Error('رفضت قاعدة البيانات أمر تحديث أو حذف بلا شرط. يلزم إصلاح مزامنة المقررات بالتحديث R6.9.2، وليس إعادة تشغيل ملف حذف قديم. لم تُعتمد العملية.');if(error.code==='23503'&&/schedule_report_batch_items/.test(error.message||''))throw Error('يلزم تطبيق ملف 202609210005_schedule_report_history_fix.sql لحفظ التقارير قبل مسح الجدول. لم تُعتمد العملية.');throw Object.assign(Error(error.message||'تعذر حفظ الجدول'),{code:error.code});}return data;
@@ -72,7 +77,7 @@
    if(initialLoad){$('schedule-operation').value=select.value?'update':'new';initialLoad=false;}
    if($('schedule-operation').value==='new')select.value='';dates();
    $('schedule-current').textContent=lockedKind==='exam'?`الموجود حاليًا في جدول الامتحانات: ${snapshot.exam.rows.length} امتحان. رفع ملف جديد يحدّث جدول الامتحانات فقط دون المساس بالجدول الدراسي أو الحضور.`:lockedKind==='study'?`الموجود حاليًا في الجدول الدراسي: ${snapshot.study.rows.length} حصة دراسية. رفع ملف جديد يحدّث الجدول الدراسي فقط مع حفظ التقارير والحضور والإجراءات السابقة ومراجعاتها المعلقة.`:`الموجود حاليًا: ${snapshot.study.rows.length} حصة دراسية، ${snapshot.exam.rows.length} امتحان. رفع ملف جديد يحدّث جدول النوع المختار، مع حفظ التقارير والحضور والإجراءات السابقة ومراجعاتها المعلقة.`;
-   renderPauses();renderLiveRecord();
+   renderPauses();renderExamPauseStatus();renderLiveRecord();
    const box=$('schedule-archives');box.replaceChildren();const visibleArchives=lockedKind?snapshot.archives.filter(a=>a.kind===lockedKind):snapshot.archives;visibleArchives.forEach(a=>{
     const button=el('button',`${a.kind==='study'?'دراسة':'امتحانات'} — ${a.row_count} صف — ${new Date(a.archived_at).toLocaleString('ar-EG')}`);button.type='button';button.className='secondary';
     button.onclick=async()=>{button.disabled=true;try{download(`CITL-${a.kind}-${a.id}.json`,JSON.stringify(await api('archive',{id:a.id}),null,2));}catch(e){message(e.message,true);}finally{button.disabled=false;}};
@@ -83,7 +88,7 @@
    });
    if(!visibleArchives.length)box.append(el('p','لا توجد نسخ أرشيفية.'));
    $('schedule-file').disabled=false;dates();return true;
-  }catch(e){if(!snapshot){$('schedule-file').disabled=true;$('schedule-clear').disabled=true;$('schedule-publish').disabled=true;}message((e.message||'تعذر تحديث القائمة')+' — القائمة المعروضة قديمة؛ حدّث الصفحة أو اضغط تحديث القائمة للتأكد.',true);return false;}
+  }catch(e){if(!snapshot){$('schedule-file').disabled=true;$('schedule-clear').disabled=true;$('schedule-publish').disabled=true;const status=$('schedule-exam-pause-saved');if(status)status.textContent='تعذر قراءة فترات إيقاف الاختبارات المحفوظة.';}message((e.message||'تعذر تحديث القائمة')+' — القائمة المعروضة قديمة؛ حدّث الصفحة أو اضغط تحديث القائمة للتأكد.',true);return false;}
   finally{if(root.parent!==root)root.parent.postMessage({type:'citl-schedules-ready'},location.origin);}
  }
  function preview(){

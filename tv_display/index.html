@@ -2105,8 +2105,16 @@ function renderMasterSlide(index, preserveMedia = false) {
     // 🔥 عرض اختبارات اليوم فقط وتثبيت الشريحة للوقت المستقل من الداشبورد
     if (isExamMode) {
         if (examPages.length === 0) return;
-        // استخدام الوقت المستقل (أو 15 ثانية كاحتياطي)
-        currentSlideDurationMs = window.tvExamDurationMs || 15000; 
+        // استخدام الوقت المستقل (أو 15 ثانية كاحتياطي). صفحة كل لجانها منتهية تُعرض
+        // أقصر بخمس ثوانٍ من المدة العادية حتى لا تأخذ وقتًا، بحد أدنى آمن 3 ثوانٍ.
+        const examBaseMs = window.tvExamDurationMs || 15000;
+        const pageIdx = index % examPages.length;
+        const pageItems = examPages[pageIdx]?.items || [];
+        const nowMins = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
+        const examMins = (t) => { const p = String(t || '').split(':'); const v = parseInt(p[0], 10) * 60 + parseInt(p[1], 10); return Number.isFinite(v) ? v : null; };
+        const pageExams = pageItems.filter(it => !it.isDivider && it.exam);
+        const pageIsFullyEnded = pageExams.length > 0 && pageExams.every(it => { const e = examMins(it.exam.end_time); return e !== null && nowMins > e; });
+        currentSlideDurationMs = pageIsFullyEnded ? Math.max(3000, examBaseMs - 5000) : examBaseMs;
         showExamPage(index % examPages.length);
         window.CITLTVMedia.releasePrevious();
         return;
@@ -2339,7 +2347,7 @@ const paginationHtml = pageData.totalPages > 1
 
 let slideshowGeneration=0;
 /* QR spotlight (exam view only): once per full cycle, the header QR grows from its
-   exact on-screen spot onto a blue card inside the schedule-card area for 15s (page header
+   exact on-screen spot onto a blue card inside the schedule-card area for 20s (page header
    and footer stay visible), then the cycle resumes at page 1. */
 let qrSpotlightBusy = false;
 function showExamQrSpotlight(done) {
@@ -2349,7 +2357,7 @@ function showExamQrSpotlight(done) {
     if (!qrBox || !qrImg || qrSpotlightBusy || !isExamMode || isExamCountdownWaiting()) { finish(); return; }
     qrSpotlightBusy = true;
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const MOVE_MS = reduced ? 1 : 850, HOLD_MS = 15000;
+    const MOVE_MS = reduced ? 1 : 850, HOLD_MS = 20000;
     // FLIP: clone the header QR box fixed at its exact spot, then fly it onto the card QR.
     // The TV body is rotated 90deg, so local translate axes do not match viewport axes:
     // measure the clone's own axis mapping with two probe translates and solve for targets.

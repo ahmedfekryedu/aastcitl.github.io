@@ -1238,7 +1238,7 @@ body.tv-display-page .schedule-instructor {
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-final-ar"></script>
+<script src="/assets/exam-countdown.js?v=20270102-evening-countdown1"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="tv-display-page low-power tv-rotate-cw flex flex-col h-screen">
@@ -1414,6 +1414,9 @@ body.tv-display-page .schedule-instructor {
         let currentMasterIndex = 0;         // العداد الشامل المشترك (جداول + بوسترات)
         let postersEnabled = true;          // مفتاح تشغيل الإعلانات عامة
         let examCountdownShown = false;
+        let examEveningTarget = null; // تاريخ غد 08:30 في الحالة المسائية (بعد آخر لجنة اليوم)
+        let examEveningEntered = false; // دخلنا الحالة المسائية في هذه الجلسة (بدون صوت)
+        let examTodayLastEndMins = null; // آخر نهاية لجنة اليوم المحسوبة من الجدول الكامل
 
         // 🔥 قاموس الذاكرة العميقة لمنع تسريب الرامات وانهيار الشاشة أوفلاين
         let renderedPosterSignature = '', mediaProgressEpoch = 0;
@@ -1522,9 +1525,38 @@ function tvExamCountdownApi() {
         : null;
 }
 
+function tvCairoMinsNow() {
+    const cairoNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
+    return cairoNow.getHours() * 60 + cairoNow.getMinutes();
+}
+
+function tvTomorrowDateString(baseStr) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(baseStr || ''));
+    if (!m) return null;
+    const t = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + 1));
+    const pad = n => String(n).padStart(2, '0');
+    return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate());
+}
+
+function tvTodayLastEndMins(exams) {
+    let last = null;
+    (exams || []).forEach(exam => {
+        const parts = String(exam.end_time || '').split(':').map(Number);
+        if (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
+            const mins = parts[0] * 60 + parts[1];
+            if (last === null || mins > last) last = mins;
+        }
+    });
+    return last;
+}
+
 function isExamCountdownWaiting() {
     const countdown = tvExamCountdownApi();
-    return Boolean(isExamMode && tvExamsEnabled && countdown && countdown.isWaiting());
+    if (!isExamMode || !tvExamsEnabled || !countdown) return false;
+    if (examEveningTarget && typeof countdown.isWaitingFor === 'function') {
+        return countdown.isWaitingFor(new Date(), examEveningTarget);
+    }
+    return countdown.isWaiting();
 }
 
 function clearExamCountdown() {
@@ -1554,6 +1586,32 @@ function showExamCountdownUntilOpen() {
             }
             // القفل الكامل: عند حلول 08:30 نعيد الجلب الكامل من الخادم
             // (التفاصيل لم تكن في المتصفح أصلًا قبل الموعد).
+            fetchData();
+        }
+    });
+    return true;
+}
+
+async function showExamEveningCountdown() {
+    const countdown = tvExamCountdownApi();
+    const container = document.getElementById('content-container');
+    if (!countdown || !container || typeof countdown.show !== 'function') return false;
+    const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+    const targetDate = tvTomorrowDateString(todayStr);
+    if (!targetDate) return false;
+    const { data, error } = await supabase.rpc('citl_exam_today_subjects', { p_date: targetDate });
+    if (error) throw error;
+    examEveningTarget = targetDate;
+    examEveningEntered = true;
+    examCountdownShown = true;
+    countdown.show(container, {
+        variant: 'tv',
+        subjects: (Array.isArray(data) ? data : []).map(s => (s.course_name || '').trim()).filter(Boolean),
+        subjectLabel: 'مواد اختبارات الغد',
+        targetDate: targetDate,
+        onReady: () => {
+            examCountdownShown = false;
+            examEveningTarget = null;
             fetchData();
         }
     });
@@ -1840,12 +1898,14 @@ async function fetchData() {
     let examsQuery = null;
     const isTestExamDate = !!(window.tvTestExamDate && window.tvTestExamDate.trim() !== '');
     if (tvExamsEnabled && (isTestExamDate || CITLDisplayDates.allows(window.tvExamDisplayWindow,studyDay.date))) {
-        // القفل الكامل: قبل 08:30 نطلب أسماء المواد فقط، وبعدها الجدول الكامل.
-        const countdownApi = tvExamCountdownApi();
-        const waitingForOpen = countdownApi ? countdownApi.isWaiting() : true;
-        examsQuery = waitingForOpen
-            ? supabase.rpc('citl_exam_today_subjects', { p_date: todayStr }).then(r => ({ data: (Array.isArray(r.data) ? r.data : []).map(s => ({ course_name: s.course_name })), error: r.error }))
-            : supabase.rpc('citl_exam_today_full', { p_date: todayStr }).then(async r => {
+    // القفل الكامل: قبل 08:30 نطلب أسماء المواد فقط، وبعدها الجدول الكامل.
+    const countdownApi = tvExamCountdownApi();
+    const waitingForOpen = countdownApi ? countdownApi.isWaiting() : true;
+    const eveningWaiting = Boolean(examEveningTarget && countdownApi && typeof countdownApi.isWaitingFor === 'function' && countdownApi.isWaitingFor(new Date(), examEveningTarget));
+    if (examEveningTarget && !eveningWaiting) examEveningTarget = null;
+    examsQuery = waitingForOpen
+        ? supabase.rpc('citl_exam_today_subjects', { p_date: todayStr }).then(r => ({ data: (Array.isArray(r.data) ? r.data : []).map(s => ({ course_name: s.course_name })), error: r.error }))
+        : supabase.rpc('citl_exam_today_full', { p_date: todayStr }).then(async r => {
                 let res = r;
                 for (let attempt = 0; attempt < 4 && res.error && String(res.error.message || res.error.code || '').includes('CITL_EXAM_NOT_YET'); attempt++) {
                     await new Promise(resolve => setTimeout(resolve, 2000));
@@ -1883,10 +1943,29 @@ async function fetchData() {
         ? [...new Set(examsRes.data.map(e => (e.course_name || '').trim()).filter(Boolean))]
         : [];
     if (!examsRes.error && examsRes.data && examsRes.data.length && 'room_name' in examsRes.data[0]) examGateOpened = true;
-    // 🔔 تنبيه ظهور الجدول: يرن فقط عند الانتقال الفعلي من العدّاد إلى الجدول
-    // (لا عند فتح الصفحة بعد 08:30 بلا عدّاد ولا في وضع الدراسة)، مرة واحدة،
-    // بنفس صوت البوسترات. الصوت قد يُرفض بدون تفاعل مسبق — المحاولة بهدوء.
-    if (examCountdownWasShown && !examsRes.error && examsRes.data && examsRes.data.length && 'room_name' in examsRes.data[0] && !examAlarmPlayed) {
+    const fullExamsArrived = Boolean(!examsRes.error && examsRes.data && examsRes.data.length && 'room_name' in examsRes.data[0]);
+    examTodayLastEndMins = fullExamsArrived ? tvTodayLastEndMins(examsRes.data) : null;
+    // الحالة المسائية: بعد انتهاء آخر لجنة اليوم ننتقل للعدّ التنازلي لغد 08:30
+    // بأسماء الغد فقط — بدون أي صوت (الصوت محجوز لظهور الجدول عند 08:30 فقط).
+    if (fullExamsArrived && examTodayLastEndMins !== null && tvCairoMinsNow() > examTodayLastEndMins && !isTestExamDate) {
+        examSubjectNames = [];
+        examPages = [];
+        isExamMode = true;
+        setTickerMode(true);
+        clearInterval(progressInterval);
+        progressInterval = null;
+        slideshowGeneration++;
+        window.CITLTVMedia.cancel(true);
+        stopPosterCompanionRotation();
+        posterAlarm.pause(); posterAlarm.currentTime = 0;
+        updateHeaderTitle('شاشة جداول الاختبارات اليومية');
+        try { await showExamEveningCountdown(); } catch (e) { console.warn('تعذر فتح العدّ المسائي', e); }
+        return;
+    }
+    // 🔔 تنبيه ظهور الجدول: يرن فقط عند الانتقال الفعلي من العدّاد الصباحي إلى الجدول
+    // (لا عند فتح الصفحة بعد 08:30 بلا عدّاد ولا في وضع الدراسة ولا عند الدخول للعدّ المسائي)،
+    // مرة واحدة، بنفس صوت البوسترات. الصوت قد يُرفض بدون تفاعل مسبق — المحاولة بهدوء.
+    if (fullExamsArrived && examCountdownWasShown && !examEveningEntered && !examAlarmPlayed) {
         examAlarmPlayed = true;
         if (window.CITLTVAudio) window.CITLTVAudio.play().catch(() => {});
     }
@@ -2176,7 +2255,19 @@ function renderMasterSlide(index, preserveMedia = false) {
 setInterval(() => {
     if (isExamCountdownWaiting() && !examCountdownShown) renderMasterSlide(currentMasterIndex);
 }, 1000);
-
+// لحظة انتهاء آخر لجنة اليوم: ادخل العدّ المسائي فورًا بدون انتظار دورة التحديث.
+setInterval(() => {
+    if (!isExamMode || !tvExamsEnabled || examEveningTarget || examCountdownShown) return;
+    if (window.tvTestExamDate && window.tvTestExamDate.trim() !== '') return;
+    if (examTodayLastEndMins === null || tvCairoMinsNow() <= examTodayLastEndMins) return;
+    showExamEveningCountdown().catch(() => fetchData());
+}, 1000);
+// بعد منتصف الليل: «الغد» صار اليوم، وهدف العدّ المسائي لازم يتبع التاريخ الجديد.
+setInterval(() => {
+    if (!examEveningTarget) return;
+    const nowStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+    if (nowStr === examEveningTarget) fetchData();
+}, 1000);
 function formatPeriodTime(timeStr) {
     if (!timeStr) return '';
     const [h, m] = timeStr.split(':');

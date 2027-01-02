@@ -9,6 +9,9 @@
     timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit',
     second: '2-digit', hourCycle: 'h23'
   });
+  const dayClock = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+  });
 
   function secondsRemaining(date) {
     const parts = {};
@@ -19,6 +22,46 @@
 
   function isWaiting(date) {
     return secondsRemaining(date) > 0;
+  }
+
+  // مكوّنات ساعة القاهرة الحائطية (آمنة مع تغيير التوقيت الصيفي).
+  function cairoParts(date) {
+    const d = date || new Date();
+    const timeParts = {};
+    clock.formatToParts(d).forEach(part => { timeParts[part.type] = part.value; });
+    const dateParts = {};
+    dayClock.formatToParts(d).forEach(part => { dateParts[part.type] = part.value; });
+    return {
+      y: Number(dateParts.year), mo: Number(dateParts.month), d: Number(dateParts.day),
+      h: Number(timeParts.hour) % 24, mi: Number(timeParts.minute), s: Number(timeParts.second)
+    };
+  }
+
+  // الثواني المتبقية حتى 08:30 بتوقيت القاهرة في تاريخ الهدف (YYYY-MM-DD).
+  function secondsUntilTarget(date, targetDateStr) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(targetDateStr || ''));
+    if (!match) return secondsRemaining(date);
+    const p = cairoParts(date);
+    const nowMs = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s);
+    const targetMs = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 8, 30, 0);
+    return Math.max(0, Math.round((targetMs - nowMs) / 1000));
+  }
+
+  // تاريخ الهدف الافتراضي: اليوم قبل 08:30، وإلا غدًا (حالة ما بعد آخر امتحان).
+  function targetDateString(date) {
+    const d = date || new Date();
+    const p = cairoParts(d);
+    const base = secondsRemaining(d) > 0
+      ? Date.UTC(p.y, p.mo - 1, p.d)
+      : Date.UTC(p.y, p.mo - 1, p.d + 1);
+    const t = new Date(base);
+    const pad = n => String(n).padStart(2, '0');
+    return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate());
+  }
+
+  function isWaitingFor(date, targetDateStr) {
+    if (!targetDateStr) return isWaiting(date);
+    return secondsUntilTarget(date, targetDateStr) > 0;
   }
 
   function arDigits(value) {
@@ -52,11 +95,11 @@
   }
 
   // Optional rotating course-name teaser (names only, supplied by the page).
-  function subjectBlock(tv) {
+  function subjectBlock(tv, label) {
     return '<div data-countdown-subjects style="width:100%;max-width:' + (tv ? '980px' : '430px') + ';margin:0 auto">' +
       '<div style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:' + (tv ? 'clamp(15px,1.5vw,26px)' : '12px') + ';font-weight:800;color:#F3A628">' +
         '<span style="display:inline-block;width:' + (tv ? '34px' : '22px') + ';height:2px;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628)"></span>' +
-        'مواد اختبارات اليوم' +
+        (label || 'مواد اختبارات اليوم') +
         '<span style="display:inline-block;width:' + (tv ? '34px' : '22px') + ';height:2px;border-radius:99px;background:linear-gradient(90deg,#F3A628,transparent)"></span>' +
       '</div>' +
       '<div data-countdown-subject style="margin-top:' + (tv ? '14px' : '10px') + ';height:' + (tv ? '3em' : '3.2em') + ';overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:' + (tv ? 'clamp(24px,2.6vw,46px)' : '19px') + ';line-height:1.5;font-weight:900;color:#fff;transition:opacity .45s ease,transform .45s ease"></div>' +
@@ -64,7 +107,7 @@
     '</div>';
   }
 
-  function buildTvCard(subjects) {
+  function buildTvCard(subjects, subjectLabel) {
     const card = document.createElement('section');
     card.className = 'citl-exam-countdown';
     card.setAttribute('dir', 'rtl');
@@ -87,7 +130,7 @@
       '<h2 style="margin:0;font-size:clamp(40px,4.6vw,84px);line-height:1.25;font-weight:900;color:#fff;text-shadow:0 6px 28px rgba(0,0,0,.35)">جدول لجان الاختبارات</h2>' +
       '<div style="width:min(88%,760px);height:4px;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628,#ffe08a,#F3A628,transparent)"></div>' +
       digitRow('clamp(64px,7.5vw,132px)', 'clamp(120px,13vw,220px)', 'clamp(16px,1.5vw,26px)', 'clamp(10px,1.4vw,24px)') +
-      (subjects && subjects.length ? subjectBlock(true) : '') +
+      (subjects && subjects.length ? subjectBlock(true, subjectLabel) : '') +
       '<p style="margin:0;font-size:clamp(19px,2vw,36px);font-weight:800;color:#fff">سيظهر الجدول الساعة <span style="color:#F3A628">٨:٣٠</span> صباحًا بتوقيت القاهرة</p>' +
       '<p style="margin:0;font-size:clamp(15px,1.5vw,26px);font-weight:600;color:#9fb0d8">سيظهر الجدول تلقائيًا عند حلول الموعد دون الحاجة لتحديث الصفحة</p>' +
       '<div style="display:flex;align-items:center;gap:clamp(14px,1.8vw,30px);margin-top:clamp(4px,1vh,14px)">' +
@@ -102,7 +145,7 @@
     return card;
   }
 
-  function buildMobileCard(subjects) {
+  function buildMobileCard(subjects, subjectLabel) {
     const card = document.createElement('section');
     card.className = 'citl-exam-countdown';
     card.setAttribute('dir', 'rtl');
@@ -137,13 +180,15 @@
     if (state && state.card.isConnected && container.contains(state.card)) {
       state.onReady = options.onReady;
       if (Array.isArray(options.subjects)) state.subjects = options.subjects;
+      if (options.targetDate) state.targetDate = options.targetDate;
       state.tick();
       return;
     }
     clear(container);
 
     const subjects = Array.isArray(options.subjects) ? options.subjects : [];
-    const card = options.variant === 'tv' ? buildTvCard(subjects) : buildMobileCard(subjects);
+    const subjectLabel = typeof options.subjectLabel === 'string' && options.subjectLabel ? options.subjectLabel : null;
+    const card = options.variant === 'tv' ? buildTvCard(subjects, subjectLabel) : buildMobileCard(subjects, subjectLabel);
     const containerStyle = container.style.cssText;
     const main = container.closest && container.closest('main');
     const mainStyle = main ? main.style.cssText : null;
@@ -160,7 +205,7 @@
     }
     container.replaceChildren(card);
 
-    state = { card: card, onReady: options.onReady, subjects: subjects, subjectIndex: 0, subjectShownAt: 0, subjectSwapAt: 0, timer: null, onVisibility: null, tick: null, containerStyle: containerStyle, mainStyle: mainStyle };
+    state = { card: card, onReady: options.onReady, subjects: subjects, targetDate: options.targetDate || null, subjectIndex: 0, subjectShownAt: 0, subjectSwapAt: 0, timer: null, onVisibility: null, tick: null, containerStyle: containerStyle, mainStyle: mainStyle };
     function tickSubjects(now) {
       const holder = card.querySelector('[data-countdown-subject]');
       if (!holder || !state.subjects.length) return;
@@ -194,7 +239,7 @@
       }
     }
     state.tick = function () {
-      const remaining = secondsRemaining();
+      const remaining = state.targetDate ? secondsUntilTarget(new Date(), state.targetDate) : secondsRemaining();
       if (remaining <= 0) {
         const callback = state.onReady;
         clear(container);
@@ -217,5 +262,5 @@
     if (timerByContainer.get(container) === state) state.timer = setInterval(state.tick, 250);
   }
 
-  window.CITLExamCountdown = { isWaiting: isWaiting, show: show, clear: clear };
+  window.CITLExamCountdown = { isWaiting: isWaiting, isWaitingFor: isWaitingFor, secondsUntilTarget: secondsUntilTarget, targetDateString: targetDateString, cairoParts: cairoParts, show: show, clear: clear };
 })();

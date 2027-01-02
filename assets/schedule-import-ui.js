@@ -7,8 +7,13 @@
  const kind=()=>lockedKind||$('schedule-kind').value;
  function renderExamPauseStatus(){
   const out=$('schedule-exam-pause-saved');if(!out||!snapshot)return;
+  const toggle=$('schedule-exam-pause'),state=$('schedule-exam-pause-state');
   const periods=(snapshot.pauses||[]).filter(p=>p.reason==='فترة الامتحانات');
-  out.textContent=periods.length?'فترات الاختبارات المسجلة: '+periods.map(p=>`${p.starts_on} إلى ${p.ends_on}: ${p.is_active?'مفعّلة':'ملغاة'}`).join(' • '):'لا توجد فترات محفوظة باسم «فترة الامتحانات».';
+  const active=periods.filter(p=>p.is_active);
+  const toggleable=active.length===1&&periods.every(p=>p.source_term_id==null);
+  if(toggleable){const p=active[0];toggle.checked=true;toggle.dataset.pauseId=p.id;toggle.dataset.pauseUpdatedAt=p.updated_at||'';toggle.dataset.pauseFrom=p.starts_on||'';toggle.dataset.pauseTo=p.ends_on||'';if(state)state.textContent='مفعّل';}
+  else{toggle.checked=false;delete toggle.dataset.pauseId;delete toggle.dataset.pauseUpdatedAt;delete toggle.dataset.pauseFrom;delete toggle.dataset.pauseTo;if(state)state.textContent='مطفأ';}
+  out.textContent=active.length>1?'تنبيه: توجد أكثر من فترة اختبارات مفعّلة؛ المفتاح لا يغيّر أي فترة تلقائيًا.':periods.length?'فترات الاختبارات المسجلة: '+periods.map(p=>`${p.starts_on} إلى ${p.ends_on}: ${p.is_active?'مفعّلة':'ملغاة'}`).join(' • '):'لا توجد فترات محفوظة باسم «فترة الامتحانات».';
  }
  async function api(action,payload={}){
   const {data,error}=await client.rpc('citl_schedule_admin',{p_action:action,p_payload:payload});
@@ -158,10 +163,12 @@
    }
   }
   const d=$('schedule-confirm');d.dataset.action=action;
-  pendingPayload={kind:kind(),term:term(),rows:rows,revision:snapshot[kind()].revision,confirm:'CONFIRM',pause:{is_active:$('schedule-exam-pause').checked,starts_on:$('schedule-exam-from').value,ends_on:$('schedule-exam-to').value}};
+  const pauseToggle=$('schedule-exam-pause');
+  pendingPayload={kind:kind(),term:term(),rows:rows,revision:snapshot[kind()].revision,confirm:'CONFIRM',pause:{id:pauseToggle.dataset.pauseId||null,updated_at:pauseToggle.dataset.pauseUpdatedAt||null,is_active:pauseToggle.checked,starts_on:pauseToggle.checked?(pauseToggle.dataset.pauseFrom||$('schedule-exam-from').value):(pauseToggle.dataset.pauseFrom||$('schedule-exam-from').value),ends_on:pauseToggle.checked?(pauseToggle.dataset.pauseTo||$('schedule-exam-to').value):(pauseToggle.dataset.pauseTo||$('schedule-exam-to').value)}};
   const change=M.changes(snapshot[kind()].rows,rows,kind(),$('schedule-term').value);
   $('schedule-confirm-text').textContent=`نشر ${rows.length} صف في ${kind()==='study'?'الجدول الدراسي':'جدول الامتحانات'} للترم «${term().name||'ترم يبدأ '+term().starts_on}». البداية: ${term().starts_on}. ${change.retained} دون تغيير، ${change.added} جديد أو معدل، ${change.removed} صف يُستبدل. الإجراءات والاعتمادات والحضور السابقة محفوظة بهويتها الأصلية؛ الإجراءات لا تنتقل للحصص المعدلة. هل تؤكد نشر المعاينة؟`;
-  if(kind()==='exam'&&$('schedule-exam-pause').checked)$('schedule-confirm-text').textContent+=` إيقاف الدراسة من ${$('schedule-exam-from').value} إلى ${$('schedule-exam-to').value}.`;
+  if(kind()==='exam'&&$('schedule-exam-pause').checked)$('schedule-confirm-text').textContent+=` إيقاف الدراسة من ${pendingPayload.pause.starts_on} إلى ${pendingPayload.pause.ends_on}.`;
+  if(kind()==='exam'&&!$('schedule-exam-pause').checked&&pendingPayload.pause.id)$('schedule-confirm-text').textContent+=` سيتم إلغاء فترة إيقاف الاختبارات النشطة من ${pendingPayload.pause.starts_on} إلى ${pendingPayload.pause.ends_on} فقط.`;
   d.showModal();
  }
  async function save(){
@@ -219,6 +226,9 @@
     if(payload.pause?.is_active&&payload.pause.starts_on&&payload.pause.ends_on){
      try{await api('pause.save',{pause:{starts_on:payload.pause.starts_on,ends_on:payload.pause.ends_on,reason:'فترة الامتحانات',is_active:true},confirm:'CONFIRM'});}
      catch(pe){console.warn('Pause save warning:',pe);}
+    }
+    else if(!payload.pause?.is_active&&payload.pause?.id&&payload.pause?.updated_at){
+     await api('pause.save',{pause:{id:payload.pause.id,updated_at:payload.pause.updated_at,starts_on:payload.pause.starts_on,ends_on:payload.pause.ends_on,reason:'فترة الامتحانات',is_active:false},confirm:'CONFIRM'});
     }
     result={count:uploaded,term_id:payload.term?.id||''};
    }else{

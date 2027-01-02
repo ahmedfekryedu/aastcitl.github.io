@@ -4,6 +4,7 @@ function notifyTvMediaUpdate() {
 }
 // Shared classic script; uses the authenticated client and UI helpers of its host page.
 const TV_DISPLAY_CONFIG_KEY = 'tv_display_config';
+function _tvSupabase(){if(window.sb&&typeof window.sb.from==='function')return window.sb;if(typeof supabase!=='undefined')return supabase;if(window.supabase&&typeof window.supabase.from==='function')return window.supabase;return null;}
 
 let TV_MASTER_ROOMS_LIST = [];
 
@@ -93,7 +94,7 @@ function toggleTvRoomsSelection(state) {
 window.toggleTvRoomsSelection = toggleTvRoomsSelection;
 
 async function loadTvDisplayConfig() {
-    if (typeof supabase === 'undefined' && window.sb) window.supabase = window.sb;
+    const supabase = _tvSupabase(); if(!supabase){console.error('TV display config load error: no supabase client');return;}
     tvConfigReady = false;
     try {
         TV_MASTER_ROOMS_LIST = await window.CITLTVRooms.load(supabase);
@@ -154,7 +155,7 @@ async function loadTvDisplayConfig() {
 }
 
 async function saveTvDisplayConfig() {
-    if (typeof supabase === 'undefined' && window.sb) window.supabase = window.sb;
+    const supabase = _tvSupabase(); if(!supabase){showNotification('تعذر الاتصال بقاعدة البيانات؛ لم يتم الحفظ','error');return;}
     if (!tvConfigReady) { showNotification('انتظر تحميل إعدادات الشاشة أو أعد فتح التبويب قبل الحفظ', 'error'); return; }
     let dateWindows={},examWindow;
     try {TV_MASTER_ROOMS_LIST.forEach((room,i)=>dateWindows[room]=CITLDisplayDates.read('tv-room-date-'+i));examWindow=CITLDisplayDates.read('tv-exam-date');}
@@ -847,7 +848,7 @@ async function fetchExamsVisitsCount() {
     
     try {
         // 🔥 التعديل هنا: استخدمنا window.supabaseAdmin بدلاً من supabase العادي
-        const { count, error } = await supabase
+        const { count, error } = await _tvSupabase()
             .from('page_visits')
             .select('*', { count: 'exact', head: true });
         

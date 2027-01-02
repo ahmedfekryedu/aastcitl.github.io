@@ -421,7 +421,7 @@ body.tv-display-page > footer {
     border-top: 4px solid var(--citl-gold) !important;
     box-shadow: 0 -12px 30px rgba(21,27,69,0.20), inset 0 1px 0 rgba(255,255,255,0.10) !important;
 }
-.progress-container { position: absolute; top: 0; left: 0; width: 100%; height: 7px !important; background: rgba(255,255,255,0.22) !important; box-shadow: 0 1px 6px rgba(220,38,38,.45); }
+.progress-container { position: relative; width: 100%; height: 7px !important; background: rgba(255,255,255,0.22) !important; box-shadow: 0 1px 6px rgba(220,38,38,.45); z-index: 40; }
 .progress-bar {
     height: 100%;
     width: 100%;
@@ -1274,10 +1274,6 @@ body.tv-display-page .schedule-instructor {
     </main>
 
 <footer class="fixed bottom-0 left-0 w-full z-50 bg-black/90 backdrop-blur-xl border-t border-white/5 text-white overflow-hidden shadow-[0_-15px_40px_rgba(0,0,0,0.7)]">
-    <div class="progress-container top-0 absolute opacity-60">
-        <div id="slide-progress" class="progress-bar" style="height: 7px;"></div>
-    </div>
-
     <div class="w-full bg-white/5 h-12 flex items-center overflow-hidden relative border-b border-white/5">
         <div class="bg-[#F3A628] text-[#2A3475] h-full px-5 flex items-center justify-center text-sm font-black z-30 shrink-0 shadow-2xl relative">
             <i class="fas fa-bullhorn ml-2 animate-pulse"></i> آخر التحديثات
@@ -1290,6 +1286,10 @@ body.tv-display-page .schedule-instructor {
         </div>
         
         <div class="absolute left-0 top-0 h-full w-24 bg-gradient-to-r from-black via-black/50 to-transparent z-20"></div>
+    </div>
+    <!-- Red page-progress line sits directly above the orange instructions/updates frame -->
+    <div class="progress-container">
+        <div id="slide-progress" class="progress-bar" style="height: 7px;"></div>
     </div>
 
     <div class="px-8 py-2 flex justify-between items-center bg-black/20">

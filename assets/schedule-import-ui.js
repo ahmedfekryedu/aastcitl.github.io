@@ -324,9 +324,23 @@
   $('schedule-operation').onchange=()=>{reset();if($('schedule-operation').value==='new')$('schedule-term').value='';else $('schedule-term').value=snapshot?.terms.find(t=>t.is_active)?.id||snapshot?.terms[0]?.id||'';dates();};
   $('schedule-term').onchange=()=>{dates();if(rows.length)summary();};
   $('schedule-exam-pause').onchange=()=>{const s=$('schedule-exam-pause-state');if(s)s.textContent=$('schedule-exam-pause').checked?'مفعّل':'مطفأ';if($('schedule-exam-pause').checked)autoFillExamDates();};
+  let examYearTimer;
+  $('schedule-exam-year').oninput=()=>{
+   clearTimeout(examYearTimer);
+   const files=Array.from($('schedule-file').files);if(kind()!=='exam'||!files.length||!files.every(f=>/\.pdf$/i.test(f.name)))return;
+   rows=[];pdfResult=null;selectedExamDate='';$('schedule-pdf-review').hidden=true;$('schedule-preview').replaceChildren();$('schedule-publish').disabled=true;
+   $('schedule-exam-from').value='';$('schedule-exam-to').value='';
+   const year=Number($('schedule-exam-year').value);
+   if(!Number.isInteger(year)||year<2000||year>2100)return message('اكتب سنة الاختبارات كاملة؛ ستبدأ قراءة الملفات تلقائيًا.',true);
+   message('جارٍ تجهيز الملفات للقراءة تلقائيًا…');
+   examYearTimer=setTimeout(()=>{if(!conversion&&Number($('schedule-exam-year').value)===year)$('schedule-file').onchange();},400);
+  };
   $('schedule-file').onchange=async()=>{
-   const files=Array.from($('schedule-file').files);if(!files.length)return;rows=[];pdfResult=null;$('schedule-pdf-review').hidden=true;$('schedule-publish').disabled=true;
+   clearTimeout(examYearTimer);
+   const files=Array.from($('schedule-file').files);if(!files.length)return;rows=[];pdfResult=null;selectedExamDate='';$('schedule-pdf-review').hidden=true;$('schedule-preview').replaceChildren();$('schedule-publish').disabled=true;
    if(kind()==='exam'){$('schedule-exam-from').value='';$('schedule-exam-to').value='';}
+   const year=Number($('schedule-exam-year').value);
+   if(kind()==='exam'&&files.every(f=>/\.pdf$/i.test(f.name))&&(!Number.isInteger(year)||year<2000||year>2100))return message('اكتب سنة الاختبارات كاملة؛ ستبدأ قراءة الملفات تلقائيًا.',true);
    message('جارٍ تجهيز الملفات للقراءة…');
    const controller=new AbortController();conversion=controller;
    for(const id of ['schedule-operation','schedule-kind','schedule-term','schedule-name','schedule-starts_on','schedule-exam-year','schedule-reload','schedule-clear','schedule-file'])$(id).disabled=true;

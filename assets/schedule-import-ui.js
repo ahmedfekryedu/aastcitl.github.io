@@ -236,8 +236,8 @@
   }
   catch(e){
    clearInterval(timer);clearTimeout(timeoutId);
-   const aborted=e?.name==='AbortError'||/abort/i.test(e?.message||'');
-   const timedOut=aborted&&controller.signal.reason?.message==='timeout';
+   const timedOut=controller.signal.reason?.message==='timeout'||e?.message==='timeout';
+   const aborted=!timedOut&&(e?.name==='AbortError'||/abort/i.test(e?.message||''));
    textEl.textContent=origText;
    if(timedOut)message(isDelete?'انتهت مهلة الانتظار (45 ثانية) أثناء الحذف. اضغط «تحديث القائمة» للتأكد هل تم الحذف أم لا قبل إعادة المحاولة.':'انتهت مهلة الانتظار (45 ثانية) أثناء الرفع إلى Supabase. اضغط «تحديث القائمة» للتأكد هل اتحفظت الصفوف أم لا قبل إعادة المحاولة.',true);
    else if(aborted)message('تم إلغاء الانتظار ورجوعك من العملية. اضغط «تحديث القائمة» للتأكد من الحالة الحالية في قاعدة البيانات.',true);

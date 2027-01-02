@@ -166,7 +166,7 @@
       '<div style="margin:0 auto">' +
         digitRow('clamp(34px,10vw,48px)', 'clamp(72px,21vw,98px)', '12px', '8px') +
       '</div>' +
-      (subjects && subjects.length ? '<div style="width:100%">' + subjectBlock(false) + '</div>' : '') +
+      (subjects && subjects.length ? '<div style="width:100%">' + subjectBlock(false, subjectLabel) + '</div>' : '') +
       '<div style="width:72%;height:3px;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628,#ffe08a,#F3A628,transparent)"></div>' +
       '<p style="margin:0;font-size:13px;font-weight:700;color:#dbe4ff">سيظهر الجدول تلقائيًا عند حلول الموعد</p>' +
       '<p style="margin:0;font-size:11px;font-weight:600;color:#93a5cf">اترك الصفحة مفتوحة وسيظهر الجدول من تلقاء نفسه</p>';

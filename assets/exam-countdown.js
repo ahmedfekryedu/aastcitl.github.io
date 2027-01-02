@@ -99,7 +99,7 @@
     return '<div data-countdown-subjects style="width:100%;max-width:' + (tv ? '980px' : '430px') + ';margin:0 auto">' +
       '<div style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:' + (tv ? 'clamp(15px,1.5vw,26px)' : '12px') + ';font-weight:800;color:#F3A628">' +
         '<span style="display:inline-block;width:' + (tv ? '34px' : '22px') + ';height:2px;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628)"></span>' +
-        (label || 'مواد اختبارات اليوم') +
+        '<span data-countdown-label>' + (label || 'مواد اختبارات اليوم') + '</span>' +
         '<span style="display:inline-block;width:' + (tv ? '34px' : '22px') + ';height:2px;border-radius:99px;background:linear-gradient(90deg,#F3A628,transparent)"></span>' +
       '</div>' +
       '<div data-countdown-subject style="margin-top:' + (tv ? '14px' : '10px') + ';height:' + (tv ? '3em' : '3.2em') + ';overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:' + (tv ? 'clamp(24px,2.6vw,46px)' : '19px') + ';line-height:1.5;font-weight:900;color:#fff;transition:opacity .45s ease,transform .45s ease"></div>' +
@@ -181,6 +181,7 @@
       state.onReady = options.onReady;
       if (Array.isArray(options.subjects)) state.subjects = options.subjects;
       if (options.targetDate) state.targetDate = options.targetDate;
+      if (typeof options.subjectLabel === 'string' && options.subjectLabel) state.subjectLabel = options.subjectLabel;
       state.tick();
       return;
     }
@@ -205,7 +206,7 @@
     }
     container.replaceChildren(card);
 
-    state = { card: card, onReady: options.onReady, subjects: subjects, targetDate: options.targetDate || null, subjectIndex: 0, subjectShownAt: 0, subjectSwapAt: 0, timer: null, onVisibility: null, tick: null, containerStyle: containerStyle, mainStyle: mainStyle };
+    state = { card: card, onReady: options.onReady, subjects: subjects, targetDate: options.targetDate || null, subjectLabel: subjectLabel, subjectIndex: 0, subjectShownAt: 0, subjectSwapAt: 0, timer: null, onVisibility: null, tick: null, containerStyle: containerStyle, mainStyle: mainStyle };
     function tickSubjects(now) {
       const holder = card.querySelector('[data-countdown-subject]');
       if (!holder || !state.subjects.length) return;
@@ -239,6 +240,18 @@
       }
     }
     state.tick = function () {
+      // منتصف الليل: «الغد» يصبح «اليوم» لحظيًا في العنوان بدون إعادة بناء الكارت
+      // وبدون أي قفزة في العدّ (الهدف نفسه لم يتغير).
+      if (state.targetDate && state.subjectLabel === 'مواد اختبارات الغد') {
+        const p = cairoParts(new Date());
+        const pad = n => String(n).padStart(2, '0');
+        const todayStrNow = p.y + '-' + pad(p.mo) + '-' + pad(p.d);
+        if (todayStrNow === state.targetDate) {
+          state.subjectLabel = 'مواد اختبارات اليوم';
+          const labelEl = card.querySelector('[data-countdown-subjects] [data-countdown-label]');
+          if (labelEl) labelEl.textContent = 'مواد اختبارات اليوم';
+        }
+      }
       const remaining = state.targetDate ? secondsUntilTarget(new Date(), state.targetDate) : secondsRemaining();
       if (remaining <= 0) {
         const callback = state.onReady;

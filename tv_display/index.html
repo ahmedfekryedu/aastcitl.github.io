@@ -1238,7 +1238,7 @@ body.tv-display-page .schedule-instructor {
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/exam-countdown.js?v=20270102-evening-countdown2"></script>
+<script src="/assets/exam-countdown.js?v=20270102-midnight-flip1"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="tv-display-page low-power tv-rotate-cw flex flex-col h-screen">
@@ -2262,12 +2262,8 @@ setInterval(() => {
     if (examTodayLastEndSecs === null || tvCairoSecsNow() <= examTodayLastEndSecs) return;
     showExamEveningCountdown().catch(() => fetchData());
 }, 1000);
-// بعد منتصف الليل: «الغد» صار اليوم، وهدف العدّ المسائي لازم يتبع التاريخ الجديد.
-setInterval(() => {
-    if (!examEveningTarget) return;
-    const nowStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
-    if (nowStr === examEveningTarget) fetchData();
-}, 1000);
+// منتصف الليل: العدّ المشترك يبدّل العنوان من «الغد» إلى «اليوم» لحظيًا
+// جوه التايمر نفسه، والهدف والمواد لم يتغيروا — فلا حاجة لأي تحديث هنا.
 function formatPeriodTime(timeStr) {
     if (!timeStr) return '';
     const [h, m] = timeStr.split(':');

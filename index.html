@@ -620,9 +620,9 @@ window.CITLLoginProgress=CITLLoaderProgress(document.getElementById('global-load
     function finish(){root.CITLLoginProgress.complete();waiting=false;clearTimeout(timer);reveal();document.getElementById('citl-login-status')?.remove();}
     function fail(){root.CITLLoginProgress.stop();waiting=false;clearTimeout(timer);reveal();notice('لم يكتمل التحقق من جلسة الدخول. بياناتك محفوظة؛ أعد المحاولة.',true);}
     function redirecting(){if(!waiting)return false;root.CITLLoginProgress.complete();document.getElementById('loader-text').textContent='جاري فتح النظام…';return true;}
-    root.CITLLoginEntry={finish,fail,redirecting,wait:async task=>{let deadline;try{if(!waiting)throw new Error('LOGIN_ENTRY_TIMEOUT');const value=await Promise.race([Promise.resolve().then(task),new Promise((_,reject)=>{deadline=setTimeout(()=>reject(new Error('LOGIN_ENTRY_TIMEOUT')),8000);})]);if(!waiting)throw new Error('LOGIN_ENTRY_TIMEOUT');return value;}finally{clearTimeout(deadline);}}};
+    root.CITLLoginEntry={finish,fail,redirecting,wait:async task=>{let deadline;try{if(!waiting)throw new Error('LOGIN_ENTRY_TIMEOUT');const value=await Promise.race([Promise.resolve().then(task),new Promise((_,reject)=>{deadline=setTimeout(()=>reject(new Error('LOGIN_ENTRY_TIMEOUT')),20000);})]);if(!waiting)throw new Error('LOGIN_ENTRY_TIMEOUT');return value;}finally{clearTimeout(deadline);}}};
     notice('جارٍ التحقق من جلسة الدخول…',false);
-    timer=setTimeout(()=>{if(waiting)fail();},9000);
+    timer=setTimeout(()=>{if(waiting)fail();},21000);
 })(window);
 </script>
 <script>
@@ -655,13 +655,20 @@ async function autoRedirect() {
         if(window.CITLPasswordRecovery.isRecovery){window.CITLLoginEntry.finish();return;}
         // The maintenance return path must remain the real landing/login page.
         if(new URLSearchParams(location.search).get('service-home')==='1'){window.CITLLoginEntry.finish();return;}
-        const redirect = await window.CITLLoginEntry.wait(async()=>{
+        const runCheck=async()=>{
             const {data,error}=await sb.auth.getSession();
             if(error)throw error;
             if(!data?.session||!localStorage.getItem('currentUser'))return false;
             if(window.CITLServices){await window.CITLServices.load();if(window.CITLServices.decision('dashboard')?.allowed===false)return false;}
             return true;
-        });
+        };
+        let redirect;
+        try{redirect=await window.CITLLoginEntry.wait(runCheck);}
+        catch(firstError){
+            if(firstError?.message!=='LOGIN_ENTRY_TIMEOUT')throw firstError;
+            // One quiet retry: a single slow network blip must not bounce a signed-in user to the login form.
+            redirect=await window.CITLLoginEntry.wait(runCheck);
+        }
         // Navigation is outside the timed operation: a late response cannot redirect after timeout.
         if (redirect) {
             // Keep the login form hidden throughout navigation; watchdog remains active.

@@ -64,7 +64,9 @@
  }
  async function load(){
   try{
-   snapshot=await api('snapshot');if(snapshot.api_version!==4)throw Error('شغّل ملف 202609210006_simple_term_management.sql ثم حدّث الصفحة لتفعيل إدارة الترم المبسطة.');const select=$('schedule-term'),selected=select.value;select.replaceChildren(new Option('إضافة ترم جديد',''));
+   const loadController=new AbortController();const loadTimeout=setTimeout(()=>loadController.abort(new Error('timeout')),60000);
+   let freshSnapshot;try{const {data,error}=await client.rpc('citl_schedule_admin',{p_action:'snapshot',p_payload:{}}).abortSignal(loadController.signal);if(error)throw error;freshSnapshot=data;}finally{clearTimeout(loadTimeout);}
+   snapshot=freshSnapshot;if(snapshot.api_version!==4)throw Error('شغّل ملف 202609210006_simple_term_management.sql ثم حدّث الصفحة لتفعيل إدارة الترم المبسطة.');const select=$('schedule-term'),selected=select.value;select.replaceChildren(new Option('إضافة ترم جديد',''));
    snapshot.terms.forEach(t=>select.add(new Option(t.name+(t.is_active?' • نشط':''),t.id)));
    select.value=snapshot.terms.some(t=>t.id===selected)?selected:initialLoad?(snapshot.terms.find(t=>t.is_active)?.id||snapshot.terms[0]?.id||''):'';
    if(initialLoad){$('schedule-operation').value=select.value?'update':'new';initialLoad=false;}
@@ -81,7 +83,7 @@
    });
    if(!visibleArchives.length)box.append(el('p','لا توجد نسخ أرشيفية.'));
    $('schedule-file').disabled=false;dates();return true;
-  }catch(e){snapshot=null;$('schedule-file').disabled=true;$('schedule-clear').disabled=true;$('schedule-publish').disabled=true;message(e.message,true);return false;}
+  }catch(e){if(!snapshot){$('schedule-file').disabled=true;$('schedule-clear').disabled=true;$('schedule-publish').disabled=true;}message((e.message||'تعذر تحديث القائمة')+' — القائمة المعروضة قديمة؛ حدّث الصفحة أو اضغط تحديث القائمة للتأكد.',true);return false;}
   finally{if(root.parent!==root)root.parent.postMessage({type:'citl-schedules-ready'},location.origin);}
  }
  function preview(){
@@ -161,21 +163,22 @@
   if(busy)return;busy=true;
   const button=$('schedule-confirm-save'),cancelBtn=$('schedule-confirm-cancel'),textEl=$('schedule-confirm-text');
   const pWrap=$('schedule-progress-wrap'),pBar=$('schedule-progress-bar'),pLabel=$('schedule-progress-label');
-  button.disabled=true;button.textContent='جارٍ الرفع…';
+  const action=$('schedule-confirm').dataset.action,payload=pendingPayload;
+  const isDelete=['exam.delete','term.delete','archive.delete'].includes(action);
+  button.disabled=true;button.textContent=isDelete?'جارٍ الحذف…':'جارٍ الرفع…';
   cancelBtn.disabled=false;cancelBtn.textContent='رجوع / إلغاء الانتظار';
   const controller=new AbortController();saveAbort=controller;
   const timeoutId=setTimeout(()=>controller.abort(new Error('timeout')),45000);
   const started=Date.now(),origText=textEl.textContent,rowTotal=pendingPayload?.rows?.length||0;
   let pct=8;
-  if(pWrap){pWrap.hidden=false;pBar.style.width=pct+'%';pBar.style.background='linear-gradient(90deg,#2a3475,#f3a628)';pLabel.textContent=rowTotal?`جارٍ إرسال ${rowTotal} صف إلى Supabase…`:'جارٍ تنفيذ العملية…';}
+  if(pWrap){pWrap.hidden=false;pBar.style.width=pct+'%';pBar.style.background='linear-gradient(90deg,#2a3475,#f3a628)';pLabel.textContent=isDelete?'جارٍ حذف البيانات من قاعدة البيانات…':rowTotal?`جارٍ إرسال ${rowTotal} صف إلى Supabase…`:'جارٍ تنفيذ العملية…';}
   const timer=setInterval(()=>{
    const secs=Math.floor((Date.now()-started)/1000);
    pct=Math.min(92,pct+(pct<50?6:pct<75?3:1));
    if(pBar)pBar.style.width=pct+'%';
-   if(pLabel)pLabel.textContent=(rowTotal?`جارٍ رفع وحفظ ${rowTotal} صف… (${secs} ث / 45 ث)`:`جارٍ التنفيذ… (${secs} ث)`)+(secs>=20?' — اتصال بطيء بقاعدة البيانات':'');
+   if(pLabel)pLabel.textContent=(isDelete?`جارٍ الحذف… (${secs} ث / 45 ث)`:rowTotal?`جارٍ رفع وحفظ ${rowTotal} صف… (${secs} ث / 45 ث)`:`جارٍ التنفيذ… (${secs} ث)`)+(secs>=20?' — اتصال بطيء بقاعدة البيانات':'');
   },900);
   // Capture all reviewed values before the request. Never automatically retry a mutation.
-  const action=$('schedule-confirm').dataset.action,payload=pendingPayload;
   try{
    let result;
    if(action==='exam.delete'){
@@ -220,13 +223,14 @@
    }
    clearInterval(timer);clearTimeout(timeoutId);
    if(pBar){pBar.style.width='100%';pBar.style.background='#16a34a';}
-   if(pLabel)pLabel.textContent=`✅ تم رفع ${result?.count??result?.deleted??0} صف بنجاح — جارٍ تحديث القائمة…`;
+   if(pLabel)pLabel.textContent=isDelete?`✅ تم الحذف بنجاح (${result?.deleted??0} صف) — جارٍ تحديث القائمة…`:`✅ تم رفع ${result?.count??result?.deleted??0} صف بنجاح — جارٍ تحديث القائمة…`;
    if(action==='replace')$('schedule-operation').value='update';
    if(action==='term.delete')$('schedule-operation').value='new';
    if(action==='replace'&&result.term_id){if(![...$('schedule-term').options].some(o=>o.value===result.term_id))$('schedule-term').add(new Option('',result.term_id));$('schedule-term').value=result.term_id;}
    if(action==='term.delete')$('schedule-term').value='';
-   if(action!=='archive.delete')reset();const refreshed=await load();
-   if(!refreshed){message('تمت العملية، لكن تعذر تحديث القائمة الآن. اضغط تحديث القائمة؛ لا تعِد الحفظ أو الحذف.',true);return;}
+   if(action!=='archive.delete')reset();let refreshed=false;
+   for(let attempt=0;attempt<3&&!refreshed;attempt++){if(attempt>0)await new Promise(r=>setTimeout(r,1500*attempt));refreshed=await load();}
+   if(!refreshed){message(isDelete?'✅ تم الحذف بنجاح في قاعدة البيانات، لكن تعذر تحديث القائمة الآن بسبب بطء الاتصال. حدّث الصفحة أو اضغط «تحديث القائمة» للتأكد — لا تعِد الحذف.':'تمت العملية، لكن تعذر تحديث القائمة الآن. اضغط تحديث القائمة؛ لا تعِد الحفظ أو الحذف.',true);return;}
    message(action==='exam.delete'?`✅ تم حذف ${result?.deleted??0} لجنة من جدول الامتحانات فقط${payload?.exam_date?' ليوم '+payload.exam_date:''}.`:action==='archive.delete'?'تم حذف نسخة الأرشيف المحددة نهائيًا.':action==='term.delete'?'تم حذف الترم المحدد وجداوله وإزالته من القائمة. تقارير الحضور محفوظة.':action==='pause.save'?'تم تحديث فترة إيقاف الدراسة.':`✅ تم الرفع والتحميل بنجاح: ${result.count} صف محفوظة الآن في السجل وجاهزة للعرض.`);
    if(action!=='archive.delete'){localStorage.setItem('citl-schedule-update',String(Date.now()));root.dispatchEvent(new Event('citl-schedule-update'));}
   }
@@ -235,9 +239,9 @@
    const aborted=e?.name==='AbortError'||/abort/i.test(e?.message||'');
    const timedOut=aborted&&controller.signal.reason?.message==='timeout';
    textEl.textContent=origText;
-   if(timedOut)message('انتهت مهلة الانتظار (45 ثانية) أثناء الرفع إلى Supabase. اضغط «تحديث القائمة» للتأكد هل اتحفظت الصفوف أم لا قبل إعادة المحاولة.',true);
+   if(timedOut)message(isDelete?'انتهت مهلة الانتظار (45 ثانية) أثناء الحذف. اضغط «تحديث القائمة» للتأكد هل تم الحذف أم لا قبل إعادة المحاولة.':'انتهت مهلة الانتظار (45 ثانية) أثناء الرفع إلى Supabase. اضغط «تحديث القائمة» للتأكد هل اتحفظت الصفوف أم لا قبل إعادة المحاولة.',true);
    else if(aborted)message('تم إلغاء الانتظار ورجوعك من العملية. اضغط «تحديث القائمة» للتأكد من الحالة الحالية في قاعدة البيانات.',true);
-   else{const network=e.name==='TypeError'||/fetch|network|timeout|timed out|انقطع|اتصال/i.test(e.message||'');message((e.message||'تعذر تنفيذ العملية')+(network?' — حدّث القائمة للتأكد من نتيجة العملية قبل إعادة المحاولة.':''),true);}
+   else{const network=e.name==='TypeError'||/fetch|network|timeout|timed out|انقطع|اتصال/i.test(e.message||'');message((e.message||'تعذر تنفيذ العملية')+(network?(isDelete?' — حدّث القائمة للتأكد هل تم الحذف قبل إعادة المحاولة.':' — حدّث القائمة للتأكد من نتيجة العملية قبل إعادة المحاولة.'):''),true);}
   }
   finally{
    clearInterval(timer);clearTimeout(timeoutId);saveAbort=null;busy=false;

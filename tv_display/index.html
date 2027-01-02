@@ -1477,7 +1477,30 @@ function applyTvDisplayConfig(config) {
     // توقيتات الاختبارات من اللوحة: صفحة المنتهي (افتراضي 3 ثوانٍ) والصفحة المختلطة (افتراضي نصف المدة).
     const examEndedSecRaw = parseInt(safeConfig.examEndedSlideDurationSeconds, 10);
     window.tvExamEndedDurationMs = Number.isFinite(examEndedSecRaw) ? Math.min(120, Math.max(1, examEndedSecRaw)) * 1000 : 3000;
+    // الصفحة المختلطة = منتهية في الأغلبية (أكتر من نصف اللجان) مع لجنة جارية واحدة بس.
+    // القاعدة دي بتتطبق تلقائياً حتى لو مفتاح اللوحة مش محفوظ في الإعدادات بعد (افتراضي مفعّلة)،
+    // ولو اللوحة حفظت false صراحة بنحترمها ونلغي تقصير الصفحة المختلطة.
     window.tvExamMixedHalf = safeConfig.examMixedHalfDuration !== false;
+    // لو الإعدادات وصلت بعد ما الصفحة الحالية اترسمت، أعد احتساب مدتها فوراً بنفس القواعد
+    // (بدون إعادة رسم) عشان العدّاد والشريط الأحمر يعكسوا المدة الصح من أول لحظة.
+    try {
+        if (isExamMode && examPages.length > 0) {
+            const _idx = ((currentMasterIndex % examPages.length) + examPages.length) % examPages.length;
+            const _items = examPages[_idx]?.items || [];
+            const _nowM = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
+            const _mins = (t) => { const p = String(t || '').split(':'); const v = parseInt(p[0], 10) * 60 + parseInt(p[1], 10); return Number.isFinite(v) ? v : null; };
+            const _exams = _items.filter(it => !it.isDivider && it.exam);
+            const _ended = _exams.filter(it => { const e = _mins(it.exam.end_time); return e !== null && _nowM > e; }).length;
+            const _ongoing = _exams.filter(it => { const s = _mins(it.exam.start_time), e = _mins(it.exam.end_time); return s !== null && e !== null && _nowM >= s && _nowM <= e; }).length;
+            const _fully = _exams.length > 0 && _ended === _exams.length;
+            const _mixed = !_fully && _exams.length > 0 && _ongoing === 1 && _ended * 2 > _exams.length;
+            const _base = window.tvExamDurationMs || 15000;
+            let _dur = _base;
+            if (_fully) _dur = window.tvExamEndedDurationMs || 3000;
+            else if (_mixed && window.tvExamMixedHalf !== false) _dur = Math.max(1000, Math.round(_base / 2));
+            if (Number(currentSlideDurationMs) !== _dur) currentSlideDurationMs = _dur;
+        }
+    } catch (e) { /* إعادة الاحتساب اختيارية ولا تكسر عرض الصفحة الحالية */ }
 
     localStorage.setItem('tv_display_config', JSON.stringify({
         ...safeConfig,
@@ -2109,7 +2132,7 @@ function renderMasterSlide(index, preserveMedia = false) {
     window.CITLTVMedia.cancel(isExamMode || !postersEnabled);
     posterAlarm.pause(); posterAlarm.currentTime = 0;
     // 🔥 عرض اختبارات اليوم فقط وتثبيت الشريحة للوقت المستقل من الداشبورد
-    if (isExamMode) {
+        if (isExamMode) {
         if (examPages.length === 0) return;
         // استخدام الوقت المستقل (أو 15 ثانية كاحتياطي). صفحة كل لجانها منتهية تُعرض
         // لمدة المنتهي من اللوحة (افتراضي 3 ثوانٍ)، والصفحة المختلطة (نصف لجانها على
@@ -2122,7 +2145,9 @@ function renderMasterSlide(index, preserveMedia = false) {
         const pageExams = pageItems.filter(it => !it.isDivider && it.exam);
         const pageIsFullyEnded = pageExams.length > 0 && pageExams.every(it => { const e = examMins(it.exam.end_time); return e !== null && nowMins > e; });
         const endedCount = pageExams.filter(it => { const e = examMins(it.exam.end_time); return e !== null && nowMins > e; }).length;
-        const pageIsMixedEnded = !pageIsFullyEnded && pageExams.length > 0 && endedCount * 2 >= pageExams.length;
+        const ongoingCount = pageExams.filter(it => { const s = examMins(it.exam.start_time), e = examMins(it.exam.end_time); return s !== null && e !== null && nowMins >= s && nowMins <= e; }).length;
+        // الصفحة المختلطة المقصودة: الأغلبية منتهية (منتهي > نصف اللجان) وفيها لجنة جارية واحدة بس.
+        const pageIsMixedEnded = !pageIsFullyEnded && pageExams.length > 0 && ongoingCount === 1 && endedCount * 2 > pageExams.length;
         if (pageIsFullyEnded) currentSlideDurationMs = window.tvExamEndedDurationMs || 3000;
         else if (pageIsMixedEnded && window.tvExamMixedHalf !== false) currentSlideDurationMs = Math.max(1000, Math.round(examBaseMs / 2));
         else currentSlideDurationMs = examBaseMs;

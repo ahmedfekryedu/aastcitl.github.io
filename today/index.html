@@ -247,26 +247,43 @@
                 const displayDate = new Date(todayStr + 'T12:00:00');
                 dateLabel.innerHTML = `<span class="text-[11px] font-black text-[#2A3475] mb-0.5 drop-shadow-sm">${displayDate.toLocaleDateString('ar-EG', { weekday: 'long' })}</span><span class="text-[10px] font-english font-bold text-[#2A3475]/90 bg-white/30 px-2 py-0.5 rounded shadow-sm">${displayDate.toLocaleDateString('ar-EG', { day: '2-digit', month: 'short' })}</span>`;
 
-                const { data: exams, error } = await supabaseClient
-                    .from('exam_schedule')
-                    .select('*')
-                    .eq('exam_date', todayStr)
-                    .order('start_time');
-
-                if (error) throw error;
-                if (!isCurrentFetch()) return;
-                loader.style.display = 'none';
-
-                // لا نعرض أي بيانات قبل 08:30 بتوقيت القاهرة، حتى لو تأخر رد الشبكة.
-                if (exams && exams.length && window.CITLExamCountdown.isWaiting()) {
-                    container.style.display = 'block';
-                    window.CITLExamCountdown.show(container, {
-                        variant: 'today',
-                        subjects: [...new Set(exams.map(e => (e.course_name || '').trim()).filter(Boolean))],
-                        onReady: () => fetchTodayExams()
-                    });
+                // القفل الكامل: قبل 08:30 لا نطلب إلا أسماء المواد من الخادم،
+                // وبعدها نطلب الجدول الكامل — لا تفاصيل تصل المتصفح قبل الموعد.
+                let exams = null;
+                if (window.CITLExamCountdown.isWaiting()) {
+                    const { data: subjects, error: subjectsError } = await supabaseClient
+                        .rpc('citl_exam_today_subjects', { p_date: todayStr });
+                    if (subjectsError) throw subjectsError;
+                    if (!isCurrentFetch()) return;
+                    loader.style.display = 'none';
+                    if (subjects && subjects.length) {
+                        container.style.display = 'block';
+                        window.CITLExamCountdown.show(container, {
+                            variant: 'today',
+                            subjects: subjects.map(s => (s.course_name || '').trim()).filter(Boolean),
+                            onReady: () => fetchTodayExams()
+                        });
+                    } else {
+                        clearTodayCountdown(container);
+                        container.style.display = 'block';
+                        container.innerHTML = `
+                        <div class="bg-white rounded-2xl p-6 text-center shadow-sm border border-gray-100 mt-2">
+                            <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-3 text-gray-300">
+                                <i class="fas fa-calendar-check text-3xl"></i>
+                            </div>
+                            <h3 class="text-base font-black text-[#2A3475] mb-1">لا توجد لجان اختبارات اليوم</h3>
+                            <p class="text-[11px] text-gray-500 font-bold">نتمنى لكم التوفيق والنجاح!</p>
+                        </div>`;
+                    }
                     return;
                 }
+
+                const { data: fullExams, error } = await supabaseClient
+                    .rpc('citl_exam_today_full', { p_date: todayStr });
+                if (error) throw error;
+                exams = fullExams;
+                if (!isCurrentFetch()) return;
+                loader.style.display = 'none';
 
                 clearTodayCountdown(container);
 

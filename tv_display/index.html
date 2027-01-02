@@ -1354,6 +1354,7 @@ body.tv-display-page .schedule-instructor {
         let examPages = [];
         const EXAMS_PER_PAGE = 7; 
         let isExamMode = false;
+        let examSubjectNames = []; // أسماء مواد اليوم فقط قبل 08:30 (القفل الكامل)
         let tvExamsEnabled = true; // القيمة الافتراضية
         let currentMasterIndex = 0;         // العداد الشامل المشترك (جداول + بوسترات)
         let postersEnabled = true;          // مفتاح تشغيل الإعلانات عامة
@@ -1459,7 +1460,7 @@ function showExamCountdownUntilOpen() {
     examCountdownShown = true;
     countdown.show(container, {
         variant: 'tv',
-        subjects: [...new Set((Array.isArray(examPages) ? examPages : []).flatMap(p => (p.items || []).map(i => ((i.exam && i.exam.course_name) || '').trim()).filter(Boolean)))],
+        subjects: [...examSubjectNames],
         onReady: () => {
             // The shared countdown owns the Cairo clock; this callback is the single
             // hand-off point from the waiting screen to the already-loaded exam pages.
@@ -1468,9 +1469,9 @@ function showExamCountdownUntilOpen() {
                 clearExamCountdown();
                 return;
             }
-            clearExamCountdown();
-            renderMasterSlide(currentMasterIndex);
-            startSlideshow();
+            // القفل الكامل: عند حلول 08:30 نعيد الجلب الكامل من الخادم
+            // (التفاصيل لم تكن في المتصفح أصلًا قبل الموعد).
+            fetchData();
         }
     });
     return true;
@@ -1756,7 +1757,12 @@ async function fetchData() {
     let examsQuery = null;
     const isTestExamDate = !!(window.tvTestExamDate && window.tvTestExamDate.trim() !== '');
     if (tvExamsEnabled && (isTestExamDate || CITLDisplayDates.allows(window.tvExamDisplayWindow,studyDay.date))) {
-        examsQuery = supabase.from('exam_schedule').select('*').eq('exam_date', todayStr).order('start_time');
+        // القفل الكامل: قبل 08:30 نطلب أسماء المواد فقط، وبعدها الجدول الكامل.
+        const countdownApi = tvExamCountdownApi();
+        const waitingForOpen = countdownApi ? countdownApi.isWaiting() : true;
+        examsQuery = waitingForOpen
+            ? supabase.rpc('citl_exam_today_subjects', { p_date: todayStr }).then(r => ({ data: (Array.isArray(r.data) ? r.data : []).map(s => ({ course_name: s.course_name })), error: r.error }))
+            : supabase.rpc('citl_exam_today_full', { p_date: todayStr }).then(r => ({ data: Array.isArray(r.data) ? r.data : [], error: r.error }));
     }
 
     // تحديد كرت ومفتاح الشريط المطلوب جلبه ذكياً قبل الاستعلام
@@ -1782,6 +1788,10 @@ async function fetchData() {
     if (studyDay.date !== window.CITLStudy.cairo().date) { tvRefreshQueued = true; return; }
     // 🔥 تفعيل وضع الاختبارات (بنظام ترحيل الفترات الكاملة ككتلة واحدة في الآخر)
     if (tvExamsEnabled) console.log('📋 نتيجة جلب الاختبارات ليوم', todayStr, '→', examsRes.data?.length || 0, examsRes.error || '');
+    // القفل الكامل: حفظ أسماء المواد فقط للعدّاد، ومسحها عند وصول الجدول الكامل.
+    examSubjectNames = (examsRes.data && examsRes.data.length && examsRes.data[0] && !('room_name' in examsRes.data[0]))
+        ? [...new Set(examsRes.data.map(e => (e.course_name || '').trim()).filter(Boolean))]
+        : [];
     if (examsRes.data && examsRes.data.length > 0) {
         isExamMode = true;
         
@@ -1793,6 +1803,9 @@ async function fetchData() {
         
         examPages = [];
         
+        // القفل الكامل: صفوف الأسماء فقط لا تُبنى صفحات منها (لا توقيت فيها)،
+        // العدّاد يقرأ الأسماء من examSubjectNames مباشرة.
+        if (!examSubjectNames.length) {
         // 1. الترتيب الأولي للمواد حسب وقت البدء
         let sortedExams = examsRes.data.sort((a, b) => a.start_time.localeCompare(b.start_time));
 
@@ -1899,6 +1912,7 @@ async function fetchData() {
         
         if (currentMasterIndex >= examPages.length) currentMasterIndex = 0;
         
+        } // نهاية كتلة بناء الصفحات الكاملة (القفل الكامل)
     } else {
         clearExamCountdown();
         isExamMode = false; // نرجع للجداول العادية

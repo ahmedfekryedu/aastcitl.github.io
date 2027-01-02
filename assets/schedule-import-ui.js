@@ -131,8 +131,8 @@
   if(kind()!=='exam'||!rows.length)return;
   const ds=rows.map(r=>r.exam_date).filter(Boolean).sort();
   if(!ds.length)return;
-  if(!$('schedule-exam-from').value)$('schedule-exam-from').value=ds[0];
-  if(!$('schedule-exam-to').value)$('schedule-exam-to').value=ds[ds.length-1];
+  $('schedule-exam-from').value=ds[0];
+  $('schedule-exam-to').value=ds[ds.length-1];
  }
  function term(){const selected=snapshot?.terms.find(t=>t.id===$('schedule-term').value);return {id:selected?.id||null,name:$('schedule-name').value,starts_on:$('schedule-starts_on').value,ends_on:selected?.ends_on||null};}
  function confirm(action){
@@ -154,6 +154,8 @@
   if(kind()==='exam'&&$('schedule-exam-pause').checked&&action!=='clear'){
    autoFillExamDates();
    const ef=$('schedule-exam-from'),et=$('schedule-exam-to');
+   const toggle=$('schedule-exam-pause');
+   if(!toggle.dataset.pauseId&&(snapshot.pauses||[]).some(p=>p.reason==='فترة الامتحانات'&&p.is_active))return message('تعذر تحديد فترة الإيقاف النشطة بأمان. حدّث القائمة وراجع الفترات قبل الحفظ.',true);
    if(!ef.value||!et.value||et.value<ef.value){
     $('schedule-exam-options').hidden=false;
     $('schedule-exam-options').scrollIntoView({behavior:'smooth',block:'center'});
@@ -164,7 +166,8 @@
   }
   const d=$('schedule-confirm');d.dataset.action=action;
   const pauseToggle=$('schedule-exam-pause');
-  pendingPayload={kind:kind(),term:term(),rows:rows,revision:snapshot[kind()].revision,confirm:'CONFIRM',pause:{id:pauseToggle.dataset.pauseId||null,updated_at:pauseToggle.dataset.pauseUpdatedAt||null,is_active:pauseToggle.checked,starts_on:pauseToggle.checked?(pauseToggle.dataset.pauseFrom||$('schedule-exam-from').value):(pauseToggle.dataset.pauseFrom||$('schedule-exam-from').value),ends_on:pauseToggle.checked?(pauseToggle.dataset.pauseTo||$('schedule-exam-to').value):(pauseToggle.dataset.pauseTo||$('schedule-exam-to').value)}};
+  if(kind()==='exam'&&pauseToggle.dataset.pauseId&&!pauseToggle.dataset.pauseUpdatedAt)return message('تعذر التحقق من إصدار فترة الإيقاف. حدّث القائمة قبل الحفظ.',true);
+  pendingPayload={kind:kind(),term:term(),rows:rows,revision:snapshot[kind()].revision,confirm:'CONFIRM',pause:{id:pauseToggle.dataset.pauseId||null,updated_at:pauseToggle.dataset.pauseUpdatedAt||null,is_active:pauseToggle.checked,starts_on:pauseToggle.checked?$('schedule-exam-from').value:(pauseToggle.dataset.pauseFrom||$('schedule-exam-from').value),ends_on:pauseToggle.checked?$('schedule-exam-to').value:(pauseToggle.dataset.pauseTo||$('schedule-exam-to').value)}};
   const change=M.changes(snapshot[kind()].rows,rows,kind(),$('schedule-term').value);
   $('schedule-confirm-text').textContent=`نشر ${rows.length} صف في ${kind()==='study'?'الجدول الدراسي':'جدول الامتحانات'} للترم «${term().name||'ترم يبدأ '+term().starts_on}». البداية: ${term().starts_on}. ${change.retained} دون تغيير، ${change.added} جديد أو معدل، ${change.removed} صف يُستبدل. الإجراءات والاعتمادات والحضور السابقة محفوظة بهويتها الأصلية؛ الإجراءات لا تنتقل للحصص المعدلة. هل تؤكد نشر المعاينة؟`;
   if(kind()==='exam'&&$('schedule-exam-pause').checked)$('schedule-confirm-text').textContent+=` إيقاف الدراسة من ${pendingPayload.pause.starts_on} إلى ${pendingPayload.pause.ends_on}.`;
@@ -224,8 +227,8 @@
      }finally{clearTimeout(chunkTimeout);}
     }
     if(payload.pause?.is_active&&payload.pause.starts_on&&payload.pause.ends_on){
-     try{await api('pause.save',{pause:{starts_on:payload.pause.starts_on,ends_on:payload.pause.ends_on,reason:'فترة الامتحانات',is_active:true},confirm:'CONFIRM'});}
-     catch(pe){console.warn('Pause save warning:',pe);}
+     try{await api('pause.save',{pause:{id:payload.pause.id,updated_at:payload.pause.updated_at,starts_on:payload.pause.starts_on,ends_on:payload.pause.ends_on,reason:'فترة الامتحانات',is_active:true},confirm:'CONFIRM'});}
+     catch(pe){throw Error('تم رفع صفوف الجدول، لكن تعذر حفظ فترة إيقاف الدراسة: '+(pe.message||'خطأ غير معروف')+' — حدّث القائمة وراجع حالة الإيقاف؛ لا تعِد رفع الجدول.');}
     }
     else if(!payload.pause?.is_active&&payload.pause?.id&&payload.pause?.updated_at){
      await api('pause.save',{pause:{id:payload.pause.id,updated_at:payload.pause.updated_at,starts_on:payload.pause.starts_on,ends_on:payload.pause.ends_on,reason:'فترة الامتحانات',is_active:false},confirm:'CONFIRM'});
@@ -323,6 +326,8 @@
   $('schedule-exam-pause').onchange=()=>{const s=$('schedule-exam-pause-state');if(s)s.textContent=$('schedule-exam-pause').checked?'مفعّل':'مطفأ';if($('schedule-exam-pause').checked)autoFillExamDates();};
   $('schedule-file').onchange=async()=>{
    const files=Array.from($('schedule-file').files);if(!files.length)return;rows=[];pdfResult=null;$('schedule-pdf-review').hidden=true;$('schedule-publish').disabled=true;
+   if(kind()==='exam'){$('schedule-exam-from').value='';$('schedule-exam-to').value='';}
+   message('جارٍ تجهيز الملفات للقراءة…');
    const controller=new AbortController();conversion=controller;
    for(const id of ['schedule-operation','schedule-kind','schedule-term','schedule-name','schedule-starts_on','schedule-exam-year','schedule-reload','schedule-clear','schedule-file'])$(id).disabled=true;
    try{
@@ -339,8 +344,8 @@
     }else{
      if(files.length!==1)throw Error('اختر ملف SQL أو CSV أو JSON واحدًا');const f=files[0];if(f.size>12*1024*1024)throw Error('الحد الأقصى 12 MB');rows=M.parse(await f.text(),f.name.split('.').pop().toLowerCase(),kind());
     }
-    page=0;preview();
-   }catch(e){rows=[];message(e.message,true);$('schedule-preview').replaceChildren();}
+    autoFillExamDates();page=0;preview();
+   }catch(e){rows=[];message(e?.message||'تعذر قراءة الملفات. تحقق منها ثم حاول مجددًا.',true);$('schedule-preview').replaceChildren();}
    finally{if(conversion===controller){conversion=null;$('schedule-cancel-conversion').hidden=true;for(const id of ['schedule-operation','schedule-kind','schedule-term','schedule-name','schedule-starts_on','schedule-exam-year','schedule-reload','schedule-file'])$(id).disabled=false;$('schedule-clear').disabled=lockedKind==='exam'||!snapshot?.terms.some(t=>t.id===$('schedule-term').value);$('schedule-term').disabled=$('schedule-operation').value==='new';}}
   };
   $('schedule-cancel-conversion').onclick=()=>conversion?.abort();

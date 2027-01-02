@@ -67,7 +67,7 @@
        </div>
        <div id="schedule-exam-options" class="grid" hidden>
         <label>سنة استخراج امتحانات PDF<input id="schedule-exam-year" type="number" min="2000" max="2100" placeholder="السنة المكتوبة في الجدول"></label>
-        <label class="check citl-exam-pause-toggle"><input id="schedule-exam-pause" type="checkbox" role="switch" aria-label="إيقاف الدراسة خلال الاختبارات"><span class="citl-pause-track" aria-hidden="true"></span><span>إيقاف الدراسة خلال الاختبارات<small style="display:block">عند حفظ جدول الاختبارات: التفعيل ينشئ الإيقاف أو يبقيه، والإطفاء يلغي الفترة النشطة المحددة فقط عبر تأكيد الحفظ.</small></span><span id="schedule-exam-pause-state" class="citl-pause-state">مطفأ</span></label>
+        <label class="check citl-exam-pause-toggle"><input id="schedule-exam-pause" type="checkbox" role="switch" aria-label="إيقاف الدراسة خلال الاختبارات"><span class="citl-pause-track" aria-hidden="true"></span><span>إيقاف الدراسة خلال الاختبارات<small style="display:block">التواريخ تُحسب تلقائيًا من أول وآخر يوم في ملفات الرفع — لا تكتبها يدويًا. التفعيل ينشئ الإيقاف أو يبقيه، والإطفاء يلغي الفترة النشطة المحددة فقط عبر تأكيد الحفظ.</small></span><span id="schedule-exam-pause-state" class="citl-pause-state">مطفأ</span></label>
         <small id="schedule-exam-pause-saved" aria-live="polite" style="grid-column:1/-1">جارٍ تحميل فترات إيقاف الاختبارات المحفوظة…</small>
         <label>بداية الامتحانات<input id="schedule-exam-from" type="date"></label><label>نهاية الامتحانات<input id="schedule-exam-to" type="date"></label>
        </div>
@@ -123,7 +123,7 @@
 <script src="/assets/auth-client.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/vendor/qrcode-1.5.4.min.js?v=20261028-r7.3.3.8-wa-ui"></script>
   <script src="/assets/read-timeout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/data-client.js?v=20261028-r7.3.3.8-wa-ui"></script>
   <script src="/assets/pdf-schedule.js?v=20270102-extractorpro1"></script>
-  <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-model.js?v=20270102-extractorpro1"></script><script src="/assets/schedule-import-ui.js?attendance_r3=20261105&v=20270102-togglefix3"></script>
+  <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-model.js?v=20270102-extractorpro1"></script><script src="/assets/schedule-import-ui.js?attendance_r3=20261105&v=20270102-autodates1"></script>
   <script src="/presence.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/management/management.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </body></html>

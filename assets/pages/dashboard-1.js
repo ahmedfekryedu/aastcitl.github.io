@@ -1830,12 +1830,42 @@ function editMeeting() {
 
             // 4. توليد رؤية تحليلية (Insight)
             const insightBox = document.getElementById('dashboard-insight');
-            if (sortedDepts.length > 0) {
-                const topDept = sortedDepts[0][0];
-                insightBox.innerHTML = `الجهة الأكثر نشاطاً هذا الشهر هي <span class="font-bold text-[#2A3475]">${topDept}</span>. 
-                معدل الحجوزات يشير إلى ${usagePercentage > 50 ? 'ضغط مرتفع' : 'استخدام متوازن'} للقاعة.`;
-            } else {
-                insightBox.textContent = "لا توجد بيانات كافية لتقديم تحليل حالياً.";
+            if (insightBox) {
+                const arNum = (n) => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+                const esc = (window.CITLSecure && window.CITLSecure.htmlEscape) ? window.CITLSecure.htmlEscape : (s) => String(s ?? '');
+                const totalBookings = meetings.length;
+                const countByStatus = (arr) => arr.reduce((acc, m) => { const k = m.status || 'غير محدد'; acc[k] = (acc[k] || 0) + 1; return acc; }, {});
+                const statusCounts = countByStatus(meetings);
+                const approvedCount = meetings.filter(m => ['confirmed','modification_requested','cancellation_requested'].includes(m.status)).length;
+                const pendingCount = meetings.filter(m => m.status === 'pending').length;
+                const rejectedCount = statusCounts['rejected'] || 0;
+                const cancelledCount = statusCounts['cancelled'] || 0;
+                const nowDate = new Date();
+                const todayStr = window.CITLAcademicBooking && window.CITLAcademicBooking.dateKey ? window.CITLAcademicBooking.dateKey(nowDate) : null;
+                const todayBookings = todayStr ? meetings.filter(m => m.date === todayStr) : meetings.filter(m => new Date(m.date).toDateString() === nowDate.toDateString());
+                const todayApproved = todayBookings.filter(m => ['confirmed','modification_requested','cancellation_requested'].includes(m.status)).length;
+                const nowMins = nowDate.getHours() * 60 + nowDate.getMinutes();
+                const liveNow = todayBookings.filter(m => ['confirmed','modification_requested','cancellation_requested'].includes(m.status) && timeToMinutes(m.startTime) <= nowMins && timeToMinutes(m.endTime) >= nowMins).length;
+                const activeRoomsCount = new Set(meetings.filter(m => m.room_id).map(m => String(m.room_id))).size;
+                const pct = (n, d) => d > 0 ? Math.round((n / d) * 100) : 0;
+                const topDept = sortedDepts.length > 0 ? sortedDepts[0][0] : null;
+                const pressureText = usagePercentage > 50 ? 'ضغط مرتفع' : 'استخدام متوازن';
+                if (totalBookings === 0) {
+                    insightBox.textContent = 'لا توجد حجوزات مسجلة حاليًا لعرض تحليل عنها.';
+                } else {
+                    insightBox.innerHTML = `
+                    <span class="block mb-3">الجهة الأكثر نشاطًا هي <span class="font-bold text-[#2A3475]">${topDept ? esc(topDept) : '—'}</span>، ومعدل الإشغال ${arNum(usagePercentage)}٪ (${pressureText}).</span>
+                    <span class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                        <span class="bg-white/70 border border-[#2A3475]/10 rounded-lg px-2 py-2"><b class="block text-base text-[#2A3475]">${arNum(totalBookings)}</b><small class="text-gray-500">كل الحجوزات</small></span>
+                        <span class="bg-white/70 border border-[#2A3475]/10 rounded-lg px-2 py-2"><b class="block text-base text-emerald-700">${arNum(approvedCount)}</b><small class="text-gray-500">معتمدة · ${arNum(pct(approvedCount, totalBookings))}٪</small></span>
+                        <span class="bg-white/70 border border-[#2A3475]/10 rounded-lg px-2 py-2"><b class="block text-base text-amber-700">${arNum(pendingCount)}</b><small class="text-gray-500">بانتظار القرار</small></span>
+                        <span class="bg-white/70 border border-[#2A3475]/10 rounded-lg px-2 py-2"><b class="block text-base text-red-600">${arNum(rejectedCount + cancelledCount)}</b><small class="text-gray-500">مرفوضة/ملغاة</small></span>
+                        <span class="bg-white/70 border border-[#2A3475]/10 rounded-lg px-2 py-2"><b class="block text-base text-[#2A3475]">${arNum(todayBookings.length)}</b><small class="text-gray-500">حجوزات اليوم</small></span>
+                        <span class="bg-white/70 border border-[#2A3475]/10 rounded-lg px-2 py-2"><b class="block text-base text-emerald-700">${arNum(todayApproved)}</b><small class="text-gray-500">معتمدة اليوم</small></span>
+                        <span class="bg-white/70 border border-[#2A3475]/10 rounded-lg px-2 py-2"><b class="block text-base text-[#2A3475]">${arNum(liveNow)}</b><small class="text-gray-500">جارية الآن</small></span>
+                        <span class="bg-white/70 border border-[#2A3475]/10 rounded-lg px-2 py-2"><b class="block text-base text-[#2A3475]">${arNum(activeRoomsCount)}</b><small class="text-gray-500">قاعات مستخدمة</small></span>
+                    </span>`;
+                }
             }
         }
 

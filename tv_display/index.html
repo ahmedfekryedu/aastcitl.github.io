@@ -1178,7 +1178,7 @@ body.tv-display-page .schedule-instructor {
     outline: none !important;
 }
 </style>
-<link rel="stylesheet" href="/assets/tv-study.css?v=20261230-exams-tv-split-v10">
+<link rel="stylesheet" href="/assets/tv-study.css?v=20270102-exam-row-insets-v11">
 <script src="/assets/read-timeout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/study-model.js?v=20261202-tv-bookings-v2"></script>
 <script src="/vendor/qrcode-1.5.4.min.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-audio.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/tv-display-dates.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-room-catalog.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/video-layout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-media-player.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-study.js?v=20270102-tv-bookings-final-ar"></script>
@@ -1358,6 +1358,8 @@ body.tv-display-page .schedule-instructor {
         let isExamMode = false;
         let examSubjectNames = []; // أسماء مواد اليوم فقط قبل 08:30 (القفل الكامل)
         let examGateOpened = false; // يصبح true بعد أول جلب كامل ناجح (منع وميض الانتقال)
+        let examAlarmPlayed = false; // 🔔 صوت التنبيه مرة واحدة عند الانتقال من العدّاد للجدول
+        let examCountdownWasShown = false; // العدّاد ظهر فعلًا في هذه الجلسة (شرط الصوت)
         let tvExamsEnabled = true; // القيمة الافتراضية
         let currentMasterIndex = 0;         // العداد الشامل المشترك (جداول + بوسترات)
         let postersEnabled = true;          // مفتاح تشغيل الإعلانات عامة
@@ -1461,6 +1463,7 @@ function showExamCountdownUntilOpen() {
     if (!countdown || !container || typeof countdown.show !== 'function') return false;
     if (examCountdownShown) return true;
     examCountdownShown = true;
+    examCountdownWasShown = true;
     countdown.show(container, {
         variant: 'tv',
         subjects: [...examSubjectNames],
@@ -1803,6 +1806,13 @@ async function fetchData() {
         ? [...new Set(examsRes.data.map(e => (e.course_name || '').trim()).filter(Boolean))]
         : [];
     if (!examsRes.error && examsRes.data && examsRes.data.length && 'room_name' in examsRes.data[0]) examGateOpened = true;
+    // 🔔 تنبيه ظهور الجدول: يرن فقط عند الانتقال الفعلي من العدّاد إلى الجدول
+    // (لا عند فتح الصفحة بعد 08:30 بلا عدّاد ولا في وضع الدراسة)، مرة واحدة،
+    // بنفس صوت البوسترات. الصوت قد يُرفض بدون تفاعل مسبق — المحاولة بهدوء.
+    if (examCountdownWasShown && !examsRes.error && examsRes.data && examsRes.data.length && 'room_name' in examsRes.data[0] && !examAlarmPlayed) {
+        examAlarmPlayed = true;
+        if (window.CITLTVAudio) window.CITLTVAudio.play().catch(() => {});
+    }
     if (examsRes.data && examsRes.data.length > 0) {
         isExamMode = true;
         

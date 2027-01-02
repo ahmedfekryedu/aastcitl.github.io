@@ -743,6 +743,8 @@ body.tv-display-page #content-container .study-screen.study-handoff-expand{
   border-bottom:3px solid #F3A628!important;
   box-shadow:0 10px 24px rgba(17,24,61,0.18)!important;
   position:relative;overflow:hidden;
+  /* إبعاد الـ QR (يسار) وعداد الصفحات (يمين) عن الحواف بمسافة متساوية */
+  padding-left:56px!important;padding-right:56px!important;
 }
 .exam-pro-header::after{
   content:"";position:absolute;inset:0;pointer-events:none;

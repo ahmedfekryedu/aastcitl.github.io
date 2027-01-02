@@ -622,7 +622,7 @@ window.CITLLoginProgress=CITLLoaderProgress(document.getElementById('global-load
     function redirecting(){if(!waiting)return false;root.CITLLoginProgress.complete();document.getElementById('loader-text').textContent='جاري فتح النظام…';return true;}
     root.CITLLoginEntry={finish,fail,redirecting,wait:async task=>{let deadline;try{if(!waiting)throw new Error('LOGIN_ENTRY_TIMEOUT');const value=await Promise.race([Promise.resolve().then(task),new Promise((_,reject)=>{deadline=setTimeout(()=>reject(new Error('LOGIN_ENTRY_TIMEOUT')),20000);})]);if(!waiting)throw new Error('LOGIN_ENTRY_TIMEOUT');return value;}finally{clearTimeout(deadline);}}};
     notice('جارٍ التحقق من جلسة الدخول…',false);
-    timer=setTimeout(()=>{if(waiting)fail();},21000);
+    timer=setTimeout(()=>{if(waiting)fail();},41000);
 })(window);
 </script>
 <script>

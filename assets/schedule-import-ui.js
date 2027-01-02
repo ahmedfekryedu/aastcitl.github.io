@@ -305,7 +305,7 @@
   $('schedule-kind').onchange=()=>{if(conversion)conversion.abort();reset();dates();renderLiveRecord();$('schedule-exam-options').hidden=kind()!=='exam';};
   $('schedule-operation').onchange=()=>{reset();if($('schedule-operation').value==='new')$('schedule-term').value='';else $('schedule-term').value=snapshot?.terms.find(t=>t.is_active)?.id||snapshot?.terms[0]?.id||'';dates();};
   $('schedule-term').onchange=()=>{dates();if(rows.length)summary();};
-  $('schedule-exam-pause').onchange=()=>{if($('schedule-exam-pause').checked)autoFillExamDates();};
+  $('schedule-exam-pause').onchange=()=>{const s=$('schedule-exam-pause-state');if(s)s.textContent=$('schedule-exam-pause').checked?'مفعّل':'مطفأ';if($('schedule-exam-pause').checked)autoFillExamDates();};
   $('schedule-file').onchange=async()=>{
    const files=Array.from($('schedule-file').files);if(!files.length)return;rows=[];pdfResult=null;$('schedule-pdf-review').hidden=true;$('schedule-publish').disabled=true;
    const controller=new AbortController();conversion=controller;

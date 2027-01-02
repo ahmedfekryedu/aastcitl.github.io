@@ -2,7 +2,16 @@
 <html lang="ar" dir="rtl">
 <head>
 <script>document.documentElement.classList.add("citl-auth-checking");</script>
-<style>html.citl-auth-checking body>*:not(script):not(#citl-connection-recovery){visibility:hidden!important;pointer-events:none!important}</style>
+<style>html.citl-auth-checking body>*:not(script):not(#citl-connection-recovery){visibility:hidden!important;pointer-events:none!important}
+.citl-exam-pause-toggle{display:inline-flex;align-items:center;gap:10px;cursor:pointer}
+.citl-exam-pause-toggle input{position:absolute;opacity:0;width:0;height:0}
+.citl-pause-track{position:relative;flex:0 0 auto;width:54px;height:30px;border-radius:999px;background:#cbd5e1;transition:background .18s}
+.citl-pause-track::after{content:'';position:absolute;top:3px;inset-inline-start:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .18s}
+.citl-exam-pause-toggle input:checked+.citl-pause-track{background:#16a34a}
+.citl-exam-pause-toggle input:checked+.citl-pause-track::after{transform:translateX(-24px)}
+.citl-exam-pause-toggle input:focus-visible+.citl-pause-track{outline:2px solid #2563eb;outline-offset:2px}
+.citl-pause-state{font-weight:700;color:#64748b}
+.citl-exam-pause-toggle input:checked~.citl-pause-state{color:#16a34a}</style>
 <meta name="citl-release" content="20261018-r6.9.1.8">
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="same-origin">
@@ -58,7 +67,7 @@
        </div>
        <div id="schedule-exam-options" class="grid" hidden>
         <label>سنة استخراج امتحانات PDF<input id="schedule-exam-year" type="number" min="2000" max="2100" placeholder="السنة المكتوبة في الجدول"></label>
-        <label class="check"><input id="schedule-exam-pause" type="checkbox"> إيقاف الدراسة خلال الامتحانات عند الحفظ</label>
+        <label class="check citl-exam-pause-toggle"><input id="schedule-exam-pause" type="checkbox" role="switch" aria-label="إيقاف الدراسة خلال الامتحانات عند الحفظ"><span class="citl-pause-track" aria-hidden="true"></span><span>إيقاف الدراسة خلال الامتحانات عند الحفظ</span><span id="schedule-exam-pause-state" class="citl-pause-state">مطفأ</span></label>
         <label>بداية الامتحانات<input id="schedule-exam-from" type="date"></label><label>نهاية الامتحانات<input id="schedule-exam-to" type="date"></label>
        </div>
        <details id="schedule-pdf-review" hidden class="schedule-section"><summary>تفاصيل التحويل (اختياري)</summary><p id="schedule-pdf-result"></p><button id="schedule-download-sql" type="button" class="secondary">تنزيل SQL بنفس ناتج البرنامج</button> <button id="schedule-download-report" type="button" class="secondary">تنزيل تقرير التحويل</button></details>
@@ -113,7 +122,7 @@
 <script src="/assets/auth-client.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/vendor/qrcode-1.5.4.min.js?v=20261028-r7.3.3.8-wa-ui"></script>
   <script src="/assets/read-timeout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/data-client.js?v=20261028-r7.3.3.8-wa-ui"></script>
   <script src="/assets/pdf-schedule.js?v=20270102-extractorpro1"></script>
-  <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-model.js?v=20270102-extractorpro1"></script><script src="/assets/schedule-import-ui.js?attendance_r3=20261105&v=20270102-deletefix2"></script>
+  <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-model.js?v=20270102-extractorpro1"></script><script src="/assets/schedule-import-ui.js?attendance_r3=20261105&v=20270102-togglefix1"></script>
   <script src="/presence.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/management/management.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </body></html>

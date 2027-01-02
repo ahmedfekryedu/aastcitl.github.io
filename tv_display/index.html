@@ -957,6 +957,8 @@ body.tv-display-page .study-focus-countdown.live {
 .citl-qr-spotlight .citl-qr-spot-title{font-size:clamp(34px,4vw,72px);font-weight:900;line-height:1.25;text-shadow:0 6px 28px rgba(0,0,0,.35)}
 .citl-qr-spotlight .citl-qr-spot-sub{font-size:clamp(17px,1.8vw,32px);font-weight:700;color:#c6d2f2}
 .citl-qr-spotlight .citl-qr-spot-bar{width:min(88%,640px);height:4px;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628,#ffe08a,#F3A628,transparent)}
+.citl-qr-spotlight .citl-qr-spot-redline{position:absolute;left:0;right:0;bottom:0;height:7px;background:rgba(255,255,255,.16);z-index:5}
+.citl-qr-spotlight .citl-qr-spot-redline-fill{height:100%;width:100%;background:linear-gradient(90deg,#dc2626,#f87171,#dc2626);box-shadow:0 0 10px rgba(248,113,113,.85),0 0 3px rgba(220,38,38,.9);transform:scaleX(0);transform-origin:left center;will-change:transform}
 .citl-qr-spotlight .citl-qr-spot-qr{background:#fff;border-radius:24px;padding:14px;line-height:0;box-shadow:0 24px 60px rgba(0,0,0,.45)}
 .citl-qr-spotlight .citl-qr-spot-qr img{display:block;width:clamp(220px,34vh,340px);height:auto}
 @media (prefers-reduced-motion: reduce) {
@@ -2371,7 +2373,7 @@ function showExamQrSpotlight(done) {
     cloneImgEl.alt = '';
     cloneImgEl.style.cssText = 'display:block;width:' + (qrImg.offsetWidth || 68) + 'px;height:' + (qrImg.offsetHeight || 68) + 'px;';
     clone.appendChild(cloneImgEl);
-    clone.style.cssText = 'position:fixed;z-index:90;left:0;top:0;margin:0;background:#fff;line-height:0;pointer-events:none;will-change:transform;transform-origin:top left;';
+    clone.style.cssText = 'position:fixed;z-index:90;left:0;top:0;margin:0;background:#fff;line-height:0;pointer-events:none;will-change:transform;transform-origin:top left;box-shadow:0 2px 5px rgba(0,0,0,.25);visibility:hidden;';
     document.body.appendChild(clone);
     const cloneImg = cloneImgEl;
     clone.style.transition = 'none';
@@ -2410,27 +2412,39 @@ function showExamQrSpotlight(done) {
     overlay.innerHTML = '<div class="citl-qr-spot-title">امسح الرمز بكاميرا هاتفك</div>' +
         '<div class="citl-qr-spot-bar"></div>' +
         '<div class="citl-qr-spot-qr"><img src="qr.png" alt="امسح الرمز لفتح صفحة جدول لجان الاختبارات على هاتفك"></div>' +
-        '<div class="citl-qr-spot-sub">لعرض جدول لجان الاختبارات على هاتفك</div>';
+        '<div class="citl-qr-spot-sub">لعرض جدول لجان الاختبارات على هاتفك</div>' +
+        '<div class="citl-qr-spot-redline"><div class="citl-qr-spot-redline-fill"></div></div>';
     // Card lives inside the schedule-card area only, so the page header/footer remain visible.
     const spotHost = qrBox.closest('#content-container') || document.body;
     if (spotHost !== document.body) spotHost.style.position = 'relative';
     spotHost.appendChild(overlay);
     // No white leftover box at the QR's home spot: fade the whole original box out smoothly
-    // (opacity 0 keeps layout, so the header row never jumps; restored on cleanup).
-    qrBox.style.transition = 'opacity .3s ease';
-    qrBox.style.opacity = '0';
-    qrBox.style.visibility = 'hidden';
+    // (The original QR is hidden inside beginFlight(), at the exact moment the flying
+    // clone is placed over it, so no white box is ever left behind at the home spot.)
     const targetImg = overlay.querySelector('.citl-qr-spot-qr img');
     const targetWrap = overlay.querySelector('.citl-qr-spot-qr');
     // Exactly one QR on screen at any moment: the flying clone is the only visible QR.
-    // The card's own QR stays hidden (layout preserved) under the landed clone for the whole
-    // effect, so clone and card QR can never appear side by side as a duplicate.
+    // The card's own QR box stays hidden (layout preserved) under the landed clone for the whole
+    // effect, so neither an empty white square in the card center during flight nor a duplicate
+    // QR beside the clone can ever appear.
     targetImg.style.visibility = 'hidden';
+    targetWrap.style.visibility = 'hidden';
     // The card QR image may still be loading when created; its layout (and the card's
     // centered position) settles only after load. Measure placement AFTER load so the
     // flying clone lands exactly on the card QR instead of drifting beside it.
     let startTransform = null;
     const beginFlight = () => {
+        // Swap moment: the clone is about to sit exactly over the original QR, so remove the
+        // original completely (transparent background/border/shadow + opacity 0, layout box
+        // kept so the header row never jumps) and show the clone. Restored on cleanup.
+        qrBox.style.transition = 'opacity .3s ease';
+        qrBox.style.backgroundColor = 'transparent';
+        qrBox.style.borderColor = 'transparent';
+        qrBox.style.boxShadow = 'none';
+        qrBox.style.outline = 'none';
+        qrBox.style.opacity = '0';
+        qrBox.style.visibility = 'hidden';
+        clone.style.visibility = 'visible';
         const srcImgW = qrImg.offsetWidth || 68;
         const scale = targetImg.offsetWidth && srcImgW ? targetImg.offsetWidth / srcImgW : 1;
         // Shell padding/radius matched to the card wrap so the landed clone coincides with it.
@@ -2451,6 +2465,14 @@ function showExamQrSpotlight(done) {
             void clone.offsetWidth;
             clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1)';
             clone.style.transform = 'translate(' + endPos.tx + 'px,' + endPos.ty + 'px) scale(' + scale + ')';
+            // Red hold line on the card bottom edge: fills 0->100% over exactly HOLD_MS,
+            // starting when the hold begins (clone landed) and completing exactly when the
+            // return flight starts; it is removed together with the overlay.
+            const redFill = overlay.querySelector('.citl-qr-spot-redline-fill');
+            if (redFill) setTimeout(() => {
+                redFill.style.transition = reduced ? 'transform 1ms linear' : 'transform ' + HOLD_MS + 'ms linear';
+                redFill.style.transform = 'scaleX(1)';
+            }, reduced ? 0 : MOVE_MS);
         });
         setTimeout(() => {
             clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1), opacity .4s ease';
@@ -2463,6 +2485,10 @@ function showExamQrSpotlight(done) {
                 qrBox.style.opacity = '';
                 qrBox.style.transition = '';
                 qrBox.style.visibility = '';
+                qrBox.style.backgroundColor = '';
+                qrBox.style.borderColor = '';
+                qrBox.style.boxShadow = '';
+                qrBox.style.outline = '';
                 finish();
             }, reduced ? 30 : MOVE_MS + 60);
         }, MOVE_MS + HOLD_MS);

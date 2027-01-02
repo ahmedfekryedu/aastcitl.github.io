@@ -607,8 +607,27 @@ function updateWeekDisplay() {
 }
 
         // Render calendar
+function updateRoomAvailabilityBadge() {
+    const badge = document.getElementById('room-availability-badge');
+    if (!badge) return;
+    if (typeof timeToMinutes !== 'function' || !Array.isArray(meetings)) return;
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    const today = parts.year + '-' + parts.month + '-' + parts.day;
+    const nowMinutes = Number(parts.hour) * 60 + Number(parts.minute);
+    const todayDate = new Date(today + 'T12:00:00');
+    const todayWeekStart = window.CITLAcademicBooking?.weekStart ? window.CITLAcademicBooking.weekStart(todayDate) : todayDate;
+    const lectures = (window.CITLAcademicBooking?.rowsFor(currentRoomId, todayWeekStart, todayDate, nowMinutes, nowMinutes + 1) || []).concat(window.CITLAcademicBooking?.rowsFor(currentRoomId, currentWeekStart, todayDate, nowMinutes, nowMinutes + 1) || []);
+    const booking = meetings.find(m => m.date === today && ['confirmed', 'modification_requested', 'cancellation_requested'].includes(m.status) && timeToMinutes(m.startTime) <= nowMinutes && timeToMinutes(m.endTime) > nowMinutes);
+    const busy = lectures.length > 0 || !!booking;
+    badge.className = 'flex items-center px-4 py-2 rounded-full border shadow-sm shrink-0 w-fit md:w-auto self-center md:self-auto ' + (busy ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200');
+    const dots = badge.querySelectorAll('[data-availability-dot]');
+    dots.forEach(dot => { dot.className = dot.className.replace(/bg-(?:green|red)-500/g, busy ? 'bg-red-500' : 'bg-green-500').replace(/bg-(?:green|red)-600/g, busy ? 'bg-red-600' : 'bg-green-600'); });
+    const label = badge.querySelector('[data-availability-label]');
+    if (label) { label.textContent = busy ? 'مشغولة الآن' : 'متاحة الآن'; label.className = label.className.replace(/text-(?:green|red)-700/g, busy ? 'text-red-700' : 'text-green-700'); }
+}
 function renderCalendar() {
     window.CITLRoomAvailability?.week(currentWeekStart);
+    updateRoomAvailabilityBadge();
     window.CITLAcademicBooking.load(supabase,currentRoomId,currentWeekStart,renderCalendar);
     window.CITLMeetingUI?.weekPicker(currentWeekStart);
     const container = document.getElementById('calendar-container');
@@ -3535,4 +3554,3 @@ if ('serviceWorker' in navigator) {
   }
 
   
-

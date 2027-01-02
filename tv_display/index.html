@@ -1238,7 +1238,7 @@ body.tv-display-page .schedule-instructor {
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/exam-countdown.js?v=20270102-reveal-time1"></script>
+<script src="/assets/exam-countdown.js?v=20270102-reveal-time2"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="tv-display-page low-power tv-rotate-cw flex flex-col h-screen">
@@ -1558,7 +1558,9 @@ function isExamCountdownWaiting() {
     if (examEveningTarget && typeof countdown.isWaitingFor === 'function') {
         return countdown.isWaitingFor(new Date(), examEveningTarget);
     }
-    return countdown.isWaiting();
+    // ضبط اللوحة أبكر من 08:30: نفضل في حالة الانتظار حتى يفتح حدّ الخادم فعليًا.
+    const beforeServerFloor = typeof countdown.isBeforeServerFloor === 'function' && countdown.isBeforeServerFloor();
+    return countdown.isWaiting() || beforeServerFloor;
 }
 
 function clearExamCountdown() {
@@ -1902,7 +1904,7 @@ async function fetchData() {
     if (tvExamsEnabled && (isTestExamDate || CITLDisplayDates.allows(window.tvExamDisplayWindow,studyDay.date))) {
     // القفل الكامل: قبل 08:30 نطلب أسماء المواد فقط، وبعدها الجدول الكامل.
     const countdownApi = tvExamCountdownApi();
-    const waitingForOpen = countdownApi ? countdownApi.isWaiting() : true;
+    const waitingForOpen = countdownApi ? (countdownApi.isWaiting() || (typeof countdownApi.isBeforeServerFloor === 'function' && countdownApi.isBeforeServerFloor())) : true;
     const eveningWaiting = Boolean(examEveningTarget && countdownApi && typeof countdownApi.isWaitingFor === 'function' && countdownApi.isWaitingFor(new Date(), examEveningTarget));
     if (examEveningTarget && !eveningWaiting) examEveningTarget = null;
     examsQuery = waitingForOpen

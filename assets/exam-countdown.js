@@ -319,6 +319,17 @@
       }
       const remaining = state.targetDate ? secondsUntilTarget(new Date(), state.targetDate) : secondsRemaining();
       if (remaining <= 0) {
+        // ضبط اللوحة أبكر من حدّ الخادم 08:30: العدّ المحلي خلّص لكن قفل
+        // الخادم لسه مقفول — نثبّت الأرقام على 00:00:00 وننتظر فتح الخادم
+        // فعليًا بدون استدعاء onReady (يمنع حلقة إعادة بناء الكارت والـ refetch).
+        if (isBeforeServerFloor(new Date())) {
+          [['hours', 0], ['minutes', 0], ['seconds', 0]].forEach(function (item) {
+            const el = card.querySelector('[data-countdown="' + item[0] + '"]');
+            if (el) el.textContent = arDigits('00');
+          });
+          tickSubjects(Date.now());
+          return;
+        }
         const callback = state.onReady;
         clear(container);
         if (typeof callback === 'function') callback();

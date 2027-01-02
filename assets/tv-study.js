@@ -213,7 +213,7 @@
             <div class="study-date"><i class="fas fa-calendar-day" aria-hidden="true"></i><span>يوم ${M.escape(formattedDate)}</span></div>
           </div>
         </div>
-        ${page.total>1?`<div class="study-page"><i class="fas fa-layer-group" aria-hidden="true"></i><span>صفحة ${page.page} من ${page.total}</span></div>`:''}
+        ${page.total>1?`<div class="study-page"><i class="fas fa-layer-group" aria-hidden="true"></i><span>صفحة ${page.page} من ${page.total}</span><span class="citl-page-countdown" data-citl-page-countdown aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26"><circle class="citl-pc-track" cx="13" cy="13" r="10" fill="none" stroke-width="3"/><circle class="citl-pc-ring" cx="13" cy="13" r="10" fill="none" stroke-width="3"/></svg><span class="citl-pc-sec">--</span><span class="citl-pc-lab">ث</span></span></div>`:''}
       </header>
       ${status()}<div class="study-focus-grid">${focus(live,'الآن',now)}${focus(next,'التالي',now)}</div>
       <div class="study-table-head"><span><i class="far fa-clock" aria-hidden="true"></i> التوقيت</span><span><i class="fas fa-book-open" aria-hidden="true"></i> المقرر والمحاضر</span><span><i class="fas fa-signal" aria-hidden="true"></i> الحالة</span></div>
@@ -246,7 +246,7 @@
             <div class="study-date"><i class="fas fa-calendar-day" aria-hidden="true"></i><span>يوم ${M.escape(formattedDate)}</span></div>
           </div>
         </div>
-        ${page.total>1?`<div class="study-page"><i class="fas fa-layer-group" aria-hidden="true"></i><span>صفحة ${page.page} من ${page.total}</span></div>`:''}
+        ${page.total>1?`<div class="study-page"><i class="fas fa-layer-group" aria-hidden="true"></i><span>صفحة ${page.page} من ${page.total}</span><span class="citl-page-countdown" data-citl-page-countdown aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26"><circle class="citl-pc-track" cx="13" cy="13" r="10" fill="none" stroke-width="3"/><circle class="citl-pc-ring" cx="13" cy="13" r="10" fill="none" stroke-width="3"/></svg><span class="citl-pc-sec">--</span><span class="citl-pc-lab">ث</span></span></div>`:''}
       </header>
       ${status()}
       <div class="study-table-head"><span><i class="far fa-clock" aria-hidden="true"></i> التوقيت</span><span><i class="fas fa-book-open" aria-hidden="true"></i> المقرر والتفاصيل</span><span><i class="fas fa-info-circle" aria-hidden="true"></i> نوع التعديل</span></div>

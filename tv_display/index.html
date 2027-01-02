@@ -421,15 +421,23 @@ body.tv-display-page > footer {
     border-top: 4px solid var(--citl-gold) !important;
     box-shadow: 0 -12px 30px rgba(21,27,69,0.20), inset 0 1px 0 rgba(255,255,255,0.10) !important;
 }
-.progress-container { position: absolute; top: 0; left: 0; width: 100%; height: 3px !important; background: rgba(255,255,255,0.12) !important; }
+.progress-container { position: absolute; top: 0; left: 0; width: 100%; height: 7px !important; background: rgba(255,255,255,0.22) !important; box-shadow: 0 1px 6px rgba(220,38,38,.45); }
 .progress-bar {
     height: 100%;
     width: 100%;
     background: linear-gradient(90deg, #dc2626, #f87171, #dc2626) !important;
+    box-shadow: 0 0 10px rgba(248,113,113,.85), 0 0 3px rgba(220,38,38,.9);
     transform: scaleX(0);
     transform-origin: left center;
     will-change: transform;
 }
+/* Page-change countdown ring + seconds, sits beside the صفحة X من Y counter in both modes. */
+.citl-page-countdown{display:inline-flex;align-items:center;gap:7px;background:rgba(10,16,48,.55);border:1.5px solid rgba(248,113,113,.75);border-radius:999px;padding:5px 13px 5px 8px;color:#fecaca;font-weight:900;font-size:16px;line-height:1;white-space:nowrap}
+.citl-page-countdown svg{display:block;transform:rotate(-90deg)}
+.citl-page-countdown .citl-pc-track{stroke:rgba(255,255,255,.22)}
+.citl-page-countdown .citl-pc-ring{stroke:#f87171;stroke-linecap:round;transition:stroke-dashoffset .12s linear}
+.citl-page-countdown .citl-pc-sec{min-width:2ch;text-align:center;font-variant-numeric:tabular-nums}
+.citl-page-countdown .citl-pc-lab{font-size:12px;color:#fca5a5;font-weight:800}
 body.tv-display-page > footer .w-full.bg-white\/5 { height: 48px !important; background: rgba(255,255,255,0.06) !important; border-bottom: 1px solid rgba(255,255,255,0.10) !important; }
 body.tv-display-page > footer .bg-\[\#F3A628\] { background: linear-gradient(135deg, var(--citl-gold), var(--citl-gold-2)) !important; color: var(--citl-navy) !important; font-size: 12px !important; }
 .ticker-text {
@@ -1267,7 +1275,7 @@ body.tv-display-page .schedule-instructor {
 
 <footer class="fixed bottom-0 left-0 w-full z-50 bg-black/90 backdrop-blur-xl border-t border-white/5 text-white overflow-hidden shadow-[0_-15px_40px_rgba(0,0,0,0.7)]">
     <div class="progress-container top-0 absolute opacity-60">
-        <div id="slide-progress" class="progress-bar" style="height: 3px;"></div>
+        <div id="slide-progress" class="progress-bar" style="height: 7px;"></div>
     </div>
 
     <div class="w-full bg-white/5 h-12 flex items-center overflow-hidden relative border-b border-white/5">
@@ -2153,6 +2161,7 @@ const paginationHtml = pageData.totalPages > 1
         ? `<div class="exam-pro-page">
                <i class="fas fa-layer-group"></i>
                <span>صفحة ${pageData.currentPage} من ${pageData.totalPages}</span>
+               <span class="citl-page-countdown" data-citl-page-countdown aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26"><circle class="citl-pc-track" cx="13" cy="13" r="10" fill="none" stroke-width="3"/><circle class="citl-pc-ring" cx="13" cy="13" r="10" fill="none" stroke-width="3"/></svg><span class="citl-pc-sec">--</span><span class="citl-pc-lab">ث</span></span>
            </div>`
         : '';
 
@@ -2398,6 +2407,10 @@ function showExamQrSpotlight(done) {
     const spotHost = qrBox.closest('#content-container') || document.body;
     if (spotHost !== document.body) spotHost.style.position = 'relative';
     spotHost.appendChild(overlay);
+    // No white leftover box at the QR's home spot: fade the whole original box out smoothly
+    // (opacity 0 keeps layout, so the header row never jumps; restored on cleanup).
+    qrBox.style.transition = 'opacity .3s ease';
+    qrBox.style.opacity = '0';
     qrBox.style.visibility = 'hidden';
     const targetImg = overlay.querySelector('.citl-qr-spot-qr img');
     const targetWrap = overlay.querySelector('.citl-qr-spot-qr');
@@ -2439,6 +2452,8 @@ function showExamQrSpotlight(done) {
             setTimeout(() => {
                 clone.remove();
                 overlay.remove();
+                qrBox.style.opacity = '';
+                qrBox.style.transition = '';
                 qrBox.style.visibility = '';
                 finish();
             }, reduced ? 30 : MOVE_MS + 60);
@@ -2463,6 +2478,22 @@ function startSlideshow() {
         progressInterval = null;
         return;
     }
+    // Page-change countdown (ring + seconds) driven by THIS step loop, so it can never drift
+    // from the real rotation timer: it reads the same width/currentSlideDurationMs each tick.
+    const PC_C = 2 * Math.PI * 10;
+    const pcEls = () => document.querySelectorAll('[data-citl-page-countdown]');
+    const paintCountdown = () => {
+        const dur = Math.max(1, Number(currentSlideDurationMs) || 1);
+        const remainSec = Math.max(0, Math.ceil(dur * (1 - Math.min(width, 100) / 100) / 1000));
+        const frac = Math.max(0, Math.min(1, 1 - Math.min(width, 100) / 100));
+        pcEls().forEach(el => {
+            const ring = el.querySelector('.citl-pc-ring');
+            const sec = el.querySelector('.citl-pc-sec');
+            if (ring) { ring.style.strokeDasharray = PC_C.toFixed(2); ring.style.strokeDashoffset = (PC_C * (1 - frac)).toFixed(2); }
+            if (sec) sec.textContent = String(remainSec);
+        });
+    };
+    paintCountdown();
     
     // تعريف دالة الخطوة باسمها لكي يمكن إعادة تدويرها بالوقت الجديد ديناميكياً
     function step() {
@@ -2477,11 +2508,13 @@ function startSlideshow() {
         if (videoProgress !== null) width = videoProgress;
         else width += 100 / (currentSlideDurationMs / 50);
         if (bar) bar.style.transform = `scaleX(${width / 100})`;
+        paintCountdown();
         
         if (width >= 100) {
             clearInterval(progressInterval);
             width = 0;
             if (bar) bar.style.transform = 'scaleX(0)';
+            paintCountdown();
             
             setTimeout(() => {
                 if(generation!==slideshowGeneration)return;

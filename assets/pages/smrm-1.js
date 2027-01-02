@@ -607,24 +607,51 @@ function updateWeekDisplay() {
 }
 
         // Render calendar
+let roomBadgeState = null;
 function updateRoomAvailabilityBadge() {
     const badge = document.getElementById('room-availability-badge');
     if (!badge) return;
-    if (typeof timeToMinutes !== 'function' || !Array.isArray(meetings)) return;
+    const paint = (state) => {
+        const color = state === 'busy' ? 'red' : state === 'free' ? 'green' : 'gray';
+        badge.className = 'flex items-center px-4 py-2 rounded-full border shadow-sm shrink-0 w-fit md:w-auto self-center md:self-auto bg-' + color + '-50 border-' + color + '-200';
+        badge.querySelectorAll('[data-availability-dot]').forEach(dot => { dot.className = dot.className.replace(/bg-(?:green|red|gray)-(500|600)/g, 'bg-' + color + '-$1'); });
+        const label = badge.querySelector('[data-availability-label]');
+        if (label) { label.textContent = state === 'busy' ? 'مشغولة الآن' : state === 'free' ? 'متاحة الآن' : state === 'error' ? 'تعذر التحقق' : 'جاري التحقق…'; label.className = label.className.replace(/text-(?:green|red|gray)-700/g, 'text-' + color + '-700'); }
+    };
     const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
     const today = parts.year + '-' + parts.month + '-' + parts.day;
     const nowMinutes = Number(parts.hour) * 60 + Number(parts.minute);
-    const todayDate = new Date(today + 'T12:00:00');
-    const todayWeekStart = window.CITLAcademicBooking?.weekStart ? window.CITLAcademicBooking.weekStart(todayDate) : todayDate;
-    const lectures = (window.CITLAcademicBooking?.rowsFor(currentRoomId, todayWeekStart, todayDate, nowMinutes, nowMinutes + 1) || []).concat(window.CITLAcademicBooking?.rowsFor(currentRoomId, currentWeekStart, todayDate, nowMinutes, nowMinutes + 1) || []);
-    const booking = meetings.find(m => m.date === today && ['confirmed', 'modification_requested', 'cancellation_requested'].includes(m.status) && timeToMinutes(m.startTime) <= nowMinutes && timeToMinutes(m.endTime) > nowMinutes);
-    const busy = lectures.length > 0 || !!booking;
-    badge.className = 'flex items-center px-4 py-2 rounded-full border shadow-sm shrink-0 w-fit md:w-auto self-center md:self-auto ' + (busy ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200');
-    const dots = badge.querySelectorAll('[data-availability-dot]');
-    dots.forEach(dot => { dot.className = dot.className.replace(/bg-(?:green|red)-500/g, busy ? 'bg-red-500' : 'bg-green-500').replace(/bg-(?:green|red)-600/g, busy ? 'bg-red-600' : 'bg-green-600'); });
-    const label = badge.querySelector('[data-availability-label]');
-    if (label) { label.textContent = busy ? 'مشغولة الآن' : 'متاحة الآن'; label.className = label.className.replace(/text-(?:green|red)-700/g, busy ? 'text-red-700' : 'text-green-700'); }
+    if (!currentRoomId || !window.CITLMeetingUI?.readCatalog || !window.supabase?.rpc) { paint('loading'); return; }
+    const room = currentRoomId, key = String(room) + ':' + today;
+    if (roomBadgeState?.key === key && roomBadgeState.pending) { paint('loading'); return; }
+    if (roomBadgeState?.key === key && Date.now() - roomBadgeState.at < 15000) {
+        if (roomBadgeState.error) { paint('error'); return; }
+        const overlaps = row => timeToMinutes(row.start_time || row.startTime) <= nowMinutes && timeToMinutes(row.end_time || row.endTime) > nowMinutes;
+        const busy = roomBadgeState.lectures.some(overlaps) || roomBadgeState.bookings.some(m => ['confirmed', 'modification_requested', 'cancellation_requested', 'deletion_requested'].includes(m.status) && overlaps(m));
+        paint(busy ? 'busy' : 'free');
+        return;
+    }
+    const request = roomBadgeState = { key, pending: true };
+    paint('loading');
+    Promise.all([
+        window.CITLMeetingUI.readCatalog({from: today, to: today, roomId: room}),
+        window.supabase.rpc('citl_booking_lectures', {p_room: room, p_from: today, p_to: today})
+    ]).then(([bookings, lectures]) => {
+        if (lectures.error || !Array.isArray(lectures.data) || !Array.isArray(bookings)) throw new Error('Room availability unavailable');
+        const validTimes = row => /^\d{2}:\d{2}/.test(row.start_time || row.startTime || '') && /^\d{2}:\d{2}/.test(row.end_time || row.endTime || '') && timeToMinutes(row.start_time || row.startTime) < timeToMinutes(row.end_time || row.endTime);
+        if (!lectures.data.every(validTimes) || !bookings.filter(m => ['confirmed', 'modification_requested', 'cancellation_requested', 'deletion_requested'].includes(m.status)).every(validTimes)) throw new Error('Room availability times unavailable');
+        request.bookings = bookings;
+        request.lectures = lectures.data;
+    }).catch(() => { request.error = true; }).finally(() => {
+        if (roomBadgeState !== request) return;
+        request.pending = false;
+        request.at = Date.now();
+        updateRoomAvailabilityBadge();
+    });
 }
+setInterval(updateRoomAvailabilityBadge, 60000);
+const roomBadgeName = document.getElementById('room-name');
+if (roomBadgeName) new MutationObserver(updateRoomAvailabilityBadge).observe(roomBadgeName, {childList: true, characterData: true, subtree: true});
 function renderCalendar() {
     window.CITLRoomAvailability?.week(currentWeekStart);
     updateRoomAvailabilityBadge();
@@ -3554,3 +3581,4 @@ if ('serviceWorker' in navigator) {
   }
 
   
+

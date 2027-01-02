@@ -2342,14 +2342,20 @@ function showExamQrSpotlight(done) {
     // FLIP: clone the header QR box fixed at its exact spot, then fly it onto the card QR.
     // The TV body is rotated 90deg, so local translate axes do not match viewport axes:
     // measure the clone's own axis mapping with two probe translates and solve for targets.
-    const clone = qrBox.cloneNode(true);
-    clone.removeAttribute('id');
+    // The clone must NOT reuse .exam-pro-qr: reassigning className drops its sizing rules,
+    // so the image inside renders at natural size and every measurement drifts.
+    // Build a plain white shell sized exactly like the header QR image instead.
+    const clone = document.createElement('div');
     clone.className = 'citl-qr-spot-clone';
-    clone.style.cssText = 'position:fixed;z-index:90;left:0;top:0;margin:0;pointer-events:none;will-change:transform;transform-origin:top left;';
-    clone.style.width = qrBox.offsetWidth + 'px';
-    clone.style.height = qrBox.offsetHeight + 'px';
+    const pad = (qrBox.offsetWidth - (qrImg.offsetWidth || 68)) / 2 || 8;
+    const cloneImgEl = document.createElement('img');
+    cloneImgEl.src = qrImg.src;
+    cloneImgEl.alt = '';
+    cloneImgEl.style.cssText = 'display:block;width:' + (qrImg.offsetWidth || 68) + 'px;height:' + (qrImg.offsetHeight || 68) + 'px;';
+    clone.appendChild(cloneImgEl);
+    clone.style.cssText = 'position:fixed;z-index:90;left:0;top:0;margin:0;padding:' + pad + 'px;box-sizing:border-box;background:#fff;border-radius:16px;line-height:0;pointer-events:none;will-change:transform;transform-origin:top left;';
     document.body.appendChild(clone);
-    const cloneImg = clone.querySelector('img');
+    const cloneImg = cloneImgEl;
     clone.style.transition = 'none';
     clone.style.transform = 'translate(0px,0px) scale(1)';
     const box0 = clone.getBoundingClientRect();

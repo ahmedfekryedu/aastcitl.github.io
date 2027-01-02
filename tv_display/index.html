@@ -2405,39 +2405,53 @@ function showExamQrSpotlight(done) {
     // The card's own QR stays hidden (layout preserved) under the landed clone for the whole
     // effect, so clone and card QR can never appear side by side as a duplicate.
     targetImg.style.visibility = 'hidden';
-    const srcImgW = qrImg.offsetWidth || 68;
-    const scale = targetImg.offsetWidth && srcImgW ? targetImg.offsetWidth / srcImgW : 1;
-    // Shell padding/radius matched to the card wrap so the landed clone coincides with it.
-    const shellPad = Math.max(0, ((targetWrap.offsetWidth || 368) / scale - srcImgW) / 2);
-    clone.style.padding = shellPad + 'px';
-    clone.style.borderRadius = (24 / scale) + 'px';
-    const startGuess = solveTranslate(qrImg.getBoundingClientRect(), 1);
-    const startPos = correctTranslate(startGuess.tx, startGuess.ty, 1, qrImg.getBoundingClientRect());
-    const startTransform = 'translate(' + startPos.tx + 'px,' + startPos.ty + 'px) scale(1)';
-    clone.style.transform = startTransform;
-    requestAnimationFrame(() => {
-        overlay.classList.add('is-open');
-        const targetRect = targetImg.getBoundingClientRect();
-        const endGuess = solveTranslate(targetRect, scale);
-        const endPos = correctTranslate(endGuess.tx, endGuess.ty, scale, targetRect);
-        clone.style.transition = 'none';
+    // The card QR image may still be loading when created; its layout (and the card's
+    // centered position) settles only after load. Measure placement AFTER load so the
+    // flying clone lands exactly on the card QR instead of drifting beside it.
+    let startTransform = null;
+    const beginFlight = () => {
+        const srcImgW = qrImg.offsetWidth || 68;
+        const scale = targetImg.offsetWidth && srcImgW ? targetImg.offsetWidth / srcImgW : 1;
+        // Shell padding/radius matched to the card wrap so the landed clone coincides with it.
+        const shellPad = Math.max(0, ((targetWrap.offsetWidth || 368) / scale - srcImgW) / 2);
+        clone.style.padding = shellPad + 'px';
+        clone.style.borderRadius = (24 / scale) + 'px';
+        const startGuess = solveTranslate(qrImg.getBoundingClientRect(), 1);
+        const startPos = correctTranslate(startGuess.tx, startGuess.ty, 1, qrImg.getBoundingClientRect());
+        startTransform = 'translate(' + startPos.tx + 'px,' + startPos.ty + 'px) scale(1)';
         clone.style.transform = startTransform;
-        void clone.offsetWidth;
-        clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1)';
-        clone.style.transform = 'translate(' + endPos.tx + 'px,' + endPos.ty + 'px) scale(' + scale + ')';
-    });
-    setTimeout(() => {
-        clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1), opacity .4s ease';
-        clone.style.transform = startTransform;
-        clone.style.opacity = '0';
-        overlay.classList.remove('is-open');
+        requestAnimationFrame(() => {
+            overlay.classList.add('is-open');
+            const targetRect = targetImg.getBoundingClientRect();
+            const endGuess = solveTranslate(targetRect, scale);
+            const endPos = correctTranslate(endGuess.tx, endGuess.ty, scale, targetRect);
+            clone.style.transition = 'none';
+            clone.style.transform = startTransform;
+            void clone.offsetWidth;
+            clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1)';
+            clone.style.transform = 'translate(' + endPos.tx + 'px,' + endPos.ty + 'px) scale(' + scale + ')';
+        });
         setTimeout(() => {
-            clone.remove();
-            overlay.remove();
-            qrBox.style.visibility = '';
-            finish();
-        }, reduced ? 30 : MOVE_MS + 60);
-    }, MOVE_MS + HOLD_MS);
+            clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1), opacity .4s ease';
+            clone.style.transform = startTransform;
+            clone.style.opacity = '0';
+            overlay.classList.remove('is-open');
+            setTimeout(() => {
+                clone.remove();
+                overlay.remove();
+                qrBox.style.visibility = '';
+                finish();
+            }, reduced ? 30 : MOVE_MS + 60);
+        }, MOVE_MS + HOLD_MS);
+    };
+    if (targetImg.complete && targetImg.naturalWidth) beginFlight();
+    else {
+        let flightBegan = false;
+        const safeBegin = () => { if (!flightBegan) { flightBegan = true; beginFlight(); } };
+        targetImg.addEventListener('load', safeBegin, { once: true });
+        targetImg.addEventListener('error', safeBegin, { once: true });
+        setTimeout(safeBegin, 1200);
+    }
 }
 function startSlideshow() {
     const generation=++slideshowGeneration;

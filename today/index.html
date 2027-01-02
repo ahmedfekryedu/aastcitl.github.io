@@ -42,6 +42,11 @@
             border-color: #f87171 !important;
         }
         .live-dot { animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite; }
+        @keyframes citl-live-badge-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
+        .exam-live-badge { animation: citl-live-badge-pulse 3s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+            .exam-live-badge, .exam-live-badge .live-dot { animation: none !important; }
+        }
     </style>
 <link rel="preload" href="/assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts.css?v=20261028-r7.3.3.8-wa-ui">
@@ -148,7 +153,7 @@
                 return { 
                     type: 'now', 
                     cardClass: 'live-exam-glow bg-white relative', 
-                    badge: `<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px] font-black absolute top-2 left-2 z-10 border border-red-300 shadow-sm animate-pulse flex items-center gap-1.5"><span class="relative flex h-2 w-2"><span class="live-dot absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span></span>جاري الآن</span>` 
+                    badge: `<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px] font-black absolute top-2 left-2 z-10 border border-red-300 shadow-sm exam-live-badge flex items-center gap-1.5"><span class="relative flex h-2 w-2"><span class="live-dot absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span></span>جاري الآن</span>` 
                 };
             } else if (startMins > currentMins && startMins - currentMins <= 30) {
                 return { 

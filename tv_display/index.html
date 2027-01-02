@@ -922,6 +922,32 @@ body.tv-display-page.low-power .status-live {
     animation: none !important;
 }
 
+/* Gentle pulse on the current status badge only, including low-power TV. */
+@keyframes citl-live-badge-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .78; }
+}
+body.tv-display-page .exam-live-badge,
+body.tv-display-page .study-row.study-live .study-state,
+body.tv-display-page .study-room-pill.is-live,
+body.tv-display-page .study-focus-pill.live,
+body.tv-display-page .study-focus-countdown.live,
+body.tv-display-page .schedule-row.is-current .status-now,
+body.tv-display-page .meta-chip.live,
+body.tv-display-page .pcd-row.is-current .pcd-pill.now {
+    animation: citl-live-badge-pulse 3s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    body.tv-display-page .exam-live-badge,
+    body.tv-display-page .study-row.study-live .study-state,
+    body.tv-display-page .study-room-pill.is-live,
+    body.tv-display-page .study-focus-pill.live,
+    body.tv-display-page .study-focus-countdown.live,
+    body.tv-display-page .schedule-row.is-current .status-now,
+    body.tv-display-page .meta-chip.live,
+    body.tv-display-page .pcd-row.is-current .pcd-pill.now { animation: none !important; }
+}
+
 body.tv-display-page.low-power .room-card,
 body.tv-display-page.low-power .glass-panel,
 body.tv-display-page.low-power > header,
@@ -2168,7 +2194,7 @@ const paginationHtml = pageData.totalPages > 1
                 if (currentMins > endMins) {
                     timeBadge = `<span class="absolute -top-3.5 -right-2 bg-gray-100 text-gray-500 border border-gray-300 text-[10px] px-2 py-0.5 rounded-md font-black flex items-center gap-1 shadow-sm z-10"><i class="fas fa-check-circle"></i>انتهى</span>`;
                 } else if (currentMins >= startMins && currentMins <= endMins) {
-                    timeBadge = `<span class="absolute -top-3.5 -right-2 bg-red-100 text-red-700 border border-red-300 text-[10px] px-2 py-0.5 rounded-md font-black animate-pulse flex items-center gap-1 shadow-sm z-10"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>جاري الآن</span>`;
+                    timeBadge = `<span class="absolute -top-3.5 -right-2 bg-red-100 text-red-700 border border-red-300 text-[10px] px-2 py-0.5 rounded-md font-black exam-live-badge flex items-center gap-1 shadow-sm z-10"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>جاري الآن</span>`;
                     isCurrentExam = true; 
                 } else if (startMins > currentMins && startMins - currentMins <= 30) {
                     timeBadge = `<span class="absolute -top-3.5 -right-2 bg-yellow-100 text-yellow-700 border border-yellow-300 text-[10px] px-2 py-0.5 rounded-md font-black flex items-center gap-1 shadow-sm z-10"><i class="fas fa-hourglass-half"></i>يبدأ قريباً</span>`;

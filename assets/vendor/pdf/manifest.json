@@ -8,14 +8,14 @@
     "citl_schedule_extractor/__init__.py": "a1a861a1fda06f781934610a74735ecee53398814ddf0f495640b283aea010b5",
     "citl_schedule_extractor/common.py": "3d9ef937571a6ed3c2a30b088181ca96bde293b1272913ad3f439e9f523c68d3",
     "citl_schedule_extractor/term_extractor.py": "11c596a6925f7ca9b397f4c8fe44317e361bdef3d8dedb3d71531d9b95ed6caa",
-    "citl_schedule_extractor/exam_extractor.py": "034702647cd80a85293af86ca0523ef372dad8c49bc095eb559a1f4a76c8e317",
+    "citl_schedule_extractor/exam_extractor.py": "95a144681c6682e58c6a6c0ef2ea189502395fe5a4a6f05e30512fad63b79386",
     "custom_corrections.json": "216ef5cdf1846d120a0fcef0a2129551dec45b39a446681e4030b8c2c2ce071c"
   },
   "files": {
     "cffi-1.17.1-cp313-cp313-pyodide_2025_0_wasm32.whl": "a91747e5e4d982e7e7b2f158f2d06302c4205198ccec688e34b9c310e4417da7",
     "charset_normalizer-3.4.4-py3-none-any.whl": "3ad3f0d6ba052549bf375d0137b3a218bcf2914e8f08db7fa5436561404f3a36",
     "cryptography-46.0.3-cp313-abi3-pyodide_2025_0_wasm32.whl": "8dcec3549f85ea9df0941f75339fa5539d3b4a87ea0a47ab1957fd30c3878419",
-    "extractor.zip": "301627d87b76aa071079909f8b6d99638c0137d5b3700e06893318b9766aa0db",
+    "extractor.zip": "d3ad79d00d4f55217c1e7b6b8e014e7b654a7a35aa2a3b7f25cd7c7687b29f63",
     "libopenssl-1.1.1w.zip": "eaec7126f466a33ea4121fd230211bb01e9ad1c5748f3cd0b4b1c8677b4ac90a",
     "micropip-0.11.0-py3-none-any.whl": "0ae422514e45d068b8159eb8ec3b2c3f4cbce2e664e26cb81735dbe4af2377a1",
     "pdfminer_six-20251230-py3-none-any.whl": "9ff2e3466a7dfc6de6fd779478850b6b7c2d9e9405aa2a5869376a822771f485",

@@ -2235,7 +2235,7 @@ const paginationHtml = pageData.totalPages > 1
                     <div class="w-[22%] px-3 border-r border-gray-100">
                         <div class="flex items-center gap-2">
                             <div class="w-8 h-8 rounded-full bg-[#2A3475]/10 text-[#2A3475] flex items-center justify-center shrink-0"><i class="fas fa-user-tie text-sm"></i></div>
-                            <div class="text-sm font-bold text-gray-800 line-clamp-2">${escapeHtml(exam.instructor)}</div>
+                            <div class="text-sm font-bold text-gray-800 line-clamp-2">${escapeHtml(String(exam.instructor || '').replace(/(^|[^\u0600-\u06ff])(آالء|عالء)(?=$|[^\u0600-\u06ff])/g, (_, prefix, word) => prefix + (word === 'آالء' ? 'آلاء' : 'علاء')))}</div>
                         </div>
                     </div>
 

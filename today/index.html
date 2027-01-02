@@ -413,7 +413,7 @@ const [sH, sM] = sampleExam.start_time.split(':').map(Number);
                                         
                                         <h4 class="text-[15px] font-black text-[#2A3475] leading-snug mb-1.5">${exam.course_name}</h4>
                                         <p class="text-[11px] text-gray-500 font-bold truncate mt-auto">
-                                            <i class="fas fa-user-tie text-[#F3A628] ml-1 opacity-80 text-sm"></i>د. ${exam.instructor.replace(/^(د\/|أ\.د\/)/, '')}
+                                            <i class="fas fa-user-tie text-[#F3A628] ml-1 opacity-80 text-sm"></i>د. ${exam.instructor.replace(/^(د\/|أ\.د\/)/, '').replace(/(^|[^\u0600-\u06ff])(آالء|عالء)(?=$|[^\u0600-\u06ff])/g, (_, prefix, word) => prefix + (word === 'آالء' ? 'آلاء' : 'علاء'))}
                                         </p>
                                     </div>
                                     

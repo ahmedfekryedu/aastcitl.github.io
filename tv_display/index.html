@@ -2339,19 +2339,38 @@ function showExamQrSpotlight(done) {
     qrSpotlightBusy = true;
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const MOVE_MS = reduced ? 1 : 850, HOLD_MS = 10000;
-    // FLIP: measure the QR box exactly where it sits, then clone it fixed at that spot.
-    const first = qrBox.getBoundingClientRect();
+    // FLIP: clone the header QR box fixed at its exact spot, then fly it onto the card QR.
+    // The TV body is rotated 90deg, so local translate axes do not match viewport axes:
+    // measure the clone's own axis mapping with two probe translates and solve for targets.
     const clone = qrBox.cloneNode(true);
     clone.removeAttribute('id');
     clone.className = 'citl-qr-spot-clone';
     clone.style.cssText = 'position:fixed;z-index:90;left:0;top:0;margin:0;pointer-events:none;will-change:transform;transform-origin:top left;';
+    clone.style.width = qrBox.offsetWidth + 'px';
+    clone.style.height = qrBox.offsetHeight + 'px';
     document.body.appendChild(clone);
-    const place = (rect) => {
-        clone.style.width = rect.width + 'px';
-        clone.style.height = rect.height + 'px';
-        clone.style.transform = 'translate(' + rect.left + 'px,' + rect.top + 'px)';
+    const cloneImg = clone.querySelector('img');
+    clone.style.transition = 'none';
+    clone.style.transform = 'translate(0px,0px) scale(1)';
+    const box0 = clone.getBoundingClientRect();
+    const img0 = cloneImg.getBoundingClientRect();
+    clone.style.transform = 'translate(100px,0px) scale(1)';
+    const imgX = cloneImg.getBoundingClientRect();
+    clone.style.transform = 'translate(0px,100px) scale(1)';
+    const imgY = cloneImg.getBoundingClientRect();
+    const axisX = { x: (imgX.left - img0.left) / 100, y: (imgX.top - img0.top) / 100 };
+    const axisY = { x: (imgY.left - img0.left) / 100, y: (imgY.top - img0.top) / 100 };
+    const solveTranslate = (targetRect, s) => {
+        const ox = img0.left - box0.left, oy = img0.top - box0.top;
+        const rx = targetRect.left - img0.left - (s - 1) * ox;
+        const ry = targetRect.top - img0.top - (s - 1) * oy;
+        const det = axisX.x * axisY.y - axisY.x * axisX.y;
+        if (!det) return { tx: 0, ty: 0 };
+        return { tx: (rx * axisY.y - ry * axisY.x) / det, ty: (axisX.x * ry - axisX.y * rx) / det };
     };
-    place(first);
+    const startPos = solveTranslate(qrImg.getBoundingClientRect(), 1);
+    const startTransform = 'translate(' + startPos.tx + 'px,' + startPos.ty + 'px) scale(1)';
+    clone.style.transform = startTransform;
     const overlay = document.createElement('section');
     overlay.className = 'citl-qr-spotlight';
     overlay.setAttribute('dir', 'rtl');
@@ -2364,22 +2383,16 @@ function showExamQrSpotlight(done) {
     const targetImg = overlay.querySelector('.citl-qr-spot-qr img');
     requestAnimationFrame(() => {
         overlay.classList.add('is-open');
-        const imgRect = targetImg.getBoundingClientRect();
-        // The body is rotated 90deg on TV (viewport 1920x1080 becomes layout 1080x1920):
-        // the centered QR image measures 340px along the viewport height axis, the header
-        // QR image is 68px — so the flying clone must grow ~5x to land exactly on it.
+        // Grow by the layout-size ratio (centered QR 340px vs header QR 68px = 5x on TV).
         const srcImgW = qrImg.offsetWidth || 68;
-        const targetW = imgRect.height || imgRect.width || 0;
-        const scale = targetW && srcImgW ? targetW / srcImgW : 1;
-        const m = new DOMMatrix(getComputedStyle(clone).transform);
-        const toLocal = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(m.inverse()); return { x: p.x, y: p.y }; };
-        const corner = toLocal(imgRect.left, imgRect.top);
+        const scale = targetImg.offsetWidth && srcImgW ? targetImg.offsetWidth / srcImgW : 1;
+        const endPos = solveTranslate(targetImg.getBoundingClientRect(), scale);
         clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1)';
-        clone.style.transform = 'translate(' + corner.x + 'px,' + corner.y + 'px) scale(' + scale + ')';
+        clone.style.transform = 'translate(' + endPos.tx + 'px,' + endPos.ty + 'px) scale(' + scale + ')';
     });
     setTimeout(() => {
         clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1), opacity .4s ease';
-        place(first);
+        clone.style.transform = startTransform;
         clone.style.opacity = '0';
         overlay.classList.remove('is-open');
         setTimeout(() => {

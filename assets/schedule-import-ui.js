@@ -316,7 +316,7 @@
      $('schedule-pdf-review').hidden=false;
      $('schedule-pdf-result').textContent=`استُخرج ${result.count} صف؛ ${result.skipped} سطر متخطى. يمكنك مراجعة الجدول أدناه قبل النشر.`;
      if(result.skipped)throw Error('يوجد سطور لم يقرأها محرك البرنامج؛ راجع التقرير وأصلح الملف قبل النشر');
-     const report=result.reports['validation_report.txt'];if(report&&!report.includes('No structural validation issues detected.'))throw Error('محرك البرنامج أبلغ عن مشكلات في البيانات؛ راجع تقرير التحويل قبل الرفع');
+     const report=result.reports['validation_report.txt'];if(report&&!report.includes('No structural validation issues detected.')){const structural=report.split('\n').filter(l=>l.trim()&&!/missing course_name|Skipped exam-like lines/.test(l)&&!/^Rows extracted:|^Skipped exam-like lines:|^Custom corrections loaded:|^Rows by date:|^Validation issues:|^CITL Exam Extractor Validation Report|^=+$|^- 2027-/.test(l.trim()));if(structural.length)throw Error('محرك البرنامج أبلغ عن مشكلات في البيانات؛ راجع تقرير التحويل قبل الرفع');message('تنبيه: توجد صفوف باسم مادة غير محدد في ملف PDF المصدر؛ ستُنشر كما هي ويمكن تصحيح اسمها لاحقًا من الجدول.');}
     }else{
      if(files.length!==1)throw Error('اختر ملف SQL أو CSV أو JSON واحدًا');const f=files[0];if(f.size>12*1024*1024)throw Error('الحد الأقصى 12 MB');rows=M.parse(await f.text(),f.name.split('.').pop().toLowerCase(),kind());
     }

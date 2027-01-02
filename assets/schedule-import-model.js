@@ -62,7 +62,7 @@
       const r={...original};
       for(const [key,names]of Object.entries(aliases))if(r[key]===undefined){const found=Object.keys(r).find(k=>names.some(a=>norm(a)===norm(k)));if(found){r[key]=r[found];delete r[found];}}
       for(const k of (kind==='study'?['course_name','room_name','instructor','course_code']:['course_name','room_name','instructor']))r[k]=String(r[k]??'').trim();
-      if(!r.course_name||!r.room_name)throw Error(`المادة والقاعة مطلوبتان في الصف ${i+1}`);
+      if(!r.course_name||(kind==='study'&&!r.room_name))throw Error(`المادة والقاعة مطلوبتان في الصف ${i+1}`);
       if(kind==='study'){
         const d=days.findIndex((d,j)=>norm(d)===norm(r.day_of_week)||norm(ar[j])===norm(r.day_of_week));
         if(d<0)throw Error(`راجع يوم الصف ${i+1}؛ الأيام من السبت إلى الخميس`);r.day_of_week=days[d];

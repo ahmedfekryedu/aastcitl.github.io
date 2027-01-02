@@ -194,20 +194,20 @@
         // بعد انتهاء آخر لجنة اليوم (بتوقيت القاهرة): الهدف يصبح غدًا 08:30.
         let todayEveningTarget = null; // 'YYYY-MM-DD' لغد اليوم المحلي عند الدخول في الحالة المسائية
         let todayLastExamsCache = []; // آخر جدول كامل تم جلبه (للكشف الفوري عن انتهاء اليوم)
-        function todayLastEndMins(exams) {
+        function todayLastEndSecs(exams) {
             let last = null;
             (exams || []).forEach(exam => {
                 const parts = String(exam.end_time || '').split(':').map(Number);
                 if (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
-                    const mins = parts[0] * 60 + parts[1];
-                    if (last === null || mins > last) last = mins;
+                    const secs = parts[0] * 3600 + parts[1] * 60 + (Number.isFinite(parts[2]) ? parts[2] : 0);
+                    if (last === null || secs > last) last = secs;
                 }
             });
             return last;
         }
-        function todayCairoMinsNow() {
+        function todayCairoSecsNow() {
             const cairoNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
-            return cairoNow.getHours() * 60 + cairoNow.getMinutes();
+            return cairoNow.getHours() * 3600 + cairoNow.getMinutes() * 60 + cairoNow.getSeconds();
         }
         function tomorrowDateStringFrom(baseStr) {
             const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(baseStr || ''));
@@ -380,8 +380,8 @@
                 if (!isCurrentFetch()) return;
 
                 // الحالة المسائية: آخر لجنة اليوم انتهت → العدّ التنازلي لغد 08:30 بأسماء الغد فقط.
-                const lastEndMins = exams && exams.length ? todayLastEndMins(exams) : null;
-                if (lastEndMins !== null && todayCairoMinsNow() > lastEndMins) {
+                const lastEndSecs = exams && exams.length ? todayLastEndSecs(exams) : null;
+                if (lastEndSecs !== null && todayCairoSecsNow() > lastEndSecs) {
                     if (!isCurrentFetch()) return;
                     await showTodayEveningCountdown(container, todayStr);
                     return;
@@ -530,8 +530,8 @@ const [sH, sM] = sampleExam.start_time.split(':').map(Number);
             if (!container || !container.dataset.citlGateOpened) return;
             if (container.querySelector('.citl-exam-countdown')) return;
             if (window.CITLExamCountdown.isWaiting()) return;
-            const lastEndMins = todayLastEndMins(todayLastExamsCache);
-            if (lastEndMins === null || todayCairoMinsNow() <= lastEndMins) return;
+            const lastEndSecs = todayLastEndSecs(todayLastExamsCache);
+            if (lastEndSecs === null || todayCairoSecsNow() <= lastEndSecs) return;
             const todayStr = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
             showTodayEveningCountdown(container, todayStr).catch(() => fetchTodayExams());
         }, 1000);

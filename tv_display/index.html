@@ -1416,7 +1416,7 @@ body.tv-display-page .schedule-instructor {
         let examCountdownShown = false;
         let examEveningTarget = null; // تاريخ غد 08:30 في الحالة المسائية (بعد آخر لجنة اليوم)
         let examEveningEntered = false; // دخلنا الحالة المسائية في هذه الجلسة (بدون صوت)
-        let examTodayLastEndMins = null; // آخر نهاية لجنة اليوم المحسوبة من الجدول الكامل
+        let examTodayLastEndSecs = null; // آخر نهاية لجنة اليوم (بالثواني) المحسوبة من الجدول الكامل
 
         // 🔥 قاموس الذاكرة العميقة لمنع تسريب الرامات وانهيار الشاشة أوفلاين
         let renderedPosterSignature = '', mediaProgressEpoch = 0;
@@ -1525,9 +1525,9 @@ function tvExamCountdownApi() {
         : null;
 }
 
-function tvCairoMinsNow() {
+function tvCairoSecsNow() {
     const cairoNow = new Date(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo' }));
-    return cairoNow.getHours() * 60 + cairoNow.getMinutes();
+    return cairoNow.getHours() * 3600 + cairoNow.getMinutes() * 60 + cairoNow.getSeconds();
 }
 
 function tvTomorrowDateString(baseStr) {
@@ -1538,13 +1538,13 @@ function tvTomorrowDateString(baseStr) {
     return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate());
 }
 
-function tvTodayLastEndMins(exams) {
+function tvTodayLastEndSecs(exams) {
     let last = null;
     (exams || []).forEach(exam => {
         const parts = String(exam.end_time || '').split(':').map(Number);
         if (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
-            const mins = parts[0] * 60 + parts[1];
-            if (last === null || mins > last) last = mins;
+            const secs = parts[0] * 3600 + parts[1] * 60 + (Number.isFinite(parts[2]) ? parts[2] : 0);
+            if (last === null || secs > last) last = secs;
         }
     });
     return last;
@@ -1944,10 +1944,10 @@ async function fetchData() {
         : [];
     if (!examsRes.error && examsRes.data && examsRes.data.length && 'room_name' in examsRes.data[0]) examGateOpened = true;
     const fullExamsArrived = Boolean(!examsRes.error && examsRes.data && examsRes.data.length && 'room_name' in examsRes.data[0]);
-    examTodayLastEndMins = fullExamsArrived ? tvTodayLastEndMins(examsRes.data) : null;
+    examTodayLastEndSecs = fullExamsArrived ? tvTodayLastEndSecs(examsRes.data) : null;
     // الحالة المسائية: بعد انتهاء آخر لجنة اليوم ننتقل للعدّ التنازلي لغد 08:30
     // بأسماء الغد فقط — بدون أي صوت (الصوت محجوز لظهور الجدول عند 08:30 فقط).
-    if (fullExamsArrived && examTodayLastEndMins !== null && tvCairoMinsNow() > examTodayLastEndMins && !isTestExamDate) {
+    if (fullExamsArrived && examTodayLastEndSecs !== null && tvCairoSecsNow() > examTodayLastEndSecs && !isTestExamDate) {
         examSubjectNames = [];
         examPages = [];
         isExamMode = true;
@@ -2259,7 +2259,7 @@ setInterval(() => {
 setInterval(() => {
     if (!isExamMode || !tvExamsEnabled || examEveningTarget || examCountdownShown) return;
     if (window.tvTestExamDate && window.tvTestExamDate.trim() !== '') return;
-    if (examTodayLastEndMins === null || tvCairoMinsNow() <= examTodayLastEndMins) return;
+    if (examTodayLastEndSecs === null || tvCairoSecsNow() <= examTodayLastEndSecs) return;
     showExamEveningCountdown().catch(() => fetchData());
 }, 1000);
 // بعد منتصف الليل: «الغد» صار اليوم، وهدف العدّ المسائي لازم يتبع التاريخ الجديد.

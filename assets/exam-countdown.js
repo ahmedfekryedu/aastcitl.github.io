@@ -188,7 +188,15 @@
     if (state && state.card.isConnected && container.contains(state.card)) {
       state.onReady = options.onReady;
       if (Array.isArray(options.subjects)) state.subjects = options.subjects;
-      if (options.targetDate) state.targetDate = options.targetDate;
+      // منتصف الليل: لو الهدف المخزّن بقى هو «اليوم» نفسه، ما نبدّلوش لهدف جديد
+      // (الصفحة ممكن تعيد الحساب من التاريخ الجديد وتخليه «بكرة» فالعدّ يزيد 24 ساعة).
+      const storedIsTodayNow = (() => {
+        if (!state.targetDate) return false;
+        const p1 = cairoParts(new Date());
+        const pad1 = n => String(n).padStart(2, '0');
+        return state.targetDate === p1.y + '-' + pad1(p1.mo) + '-' + pad1(p1.d);
+      })();
+      if (options.targetDate && !storedIsTodayNow) state.targetDate = options.targetDate;
       if (typeof options.subjectLabel === 'string' && options.subjectLabel) state.subjectLabel = options.subjectLabel;
       state.tick();
       return;

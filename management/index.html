@@ -81,7 +81,7 @@
       <form id="schedule-pause-form" class="grid"><label>من<input id="schedule-pause-from" type="date" required></label><label>إلى<input id="schedule-pause-to" type="date" required></label><label>السبب<input id="schedule-pause-reason" value="فترة الامتحانات" maxlength="120" required></label><button class="primary">مراجعة إيقاف الدراسة</button></form>
       <div id="schedule-pauses" class="cards"></div></details>
       <section id="schedule-live-record" class="schedule-section" hidden></section>
-      <div class="schedule-group"><h2 class="schedule-group-title"><i class="fas fa-tv" aria-hidden="true"></i> إعدادات شاشة العرض</h2><div id="schedule-study-tv-host" hidden>
+      <div class="schedule-group"><h2 class="schedule-group-title"><i class="fas fa-tv" aria-hidden="true"></i> إعدادات شاشة العرض</h2><div id="schedule-study-tv-host">
 <section id="citl-study-admin" class="premium-card citl-study-admin">
 <div class="citl-study-admin-heading"><div><h3>إعدادات شاشة الجداول الدراسية</h3><p>اختر القاعات وطريقة عرض الجداول والإعلانات.</p></div></div>
 <div class="citl-duration-row"><div><label for="tv-slide-seconds">مدة عرض كل قاعة</label><p>المدة الأساسية قبل الانتقال إلى الصفحة التالية.</p></div><div class="citl-duration-input"><input id="tv-slide-seconds" type="number" min="2" max="120" step="1" value="10"><span>ثانية</span></div></div>
@@ -99,7 +99,7 @@
 <div id="tv-rooms-selection-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div></section>
 <div class="citl-study-save"><button type="button" onclick="saveTvDisplayConfig()">حفظ إعدادات القاعات</button><span>تُطبّق الإعدادات على الشاشة بعد الحفظ.</span></div>
 </section>
-</div><div id="schedule-exam-tv-host" hidden>
+</div><div id="schedule-exam-tv-host">
 <div id="citl-exam-tv-admin" class="premium-card p-6 md:p-8 border-r-4 border-red-600 bg-white rounded-xl shadow-md mt-6">
     <div class="flex items-center gap-4 mb-8">
 <div class="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl shadow-sm border border-red-100">
@@ -232,7 +232,7 @@
 <script src="/assets/auth-client.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/vendor/qrcode-1.5.4.min.js?v=20261028-r7.3.3.8-wa-ui"></script>
   <script src="/assets/read-timeout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/data-client.js?v=20261028-r7.3.3.8-wa-ui"></script>
   <script src="/assets/pdf-schedule.js?v=20270102-instructor-ligature1"></script>
-  <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-model.js?v=20270102-extractorpro1"></script><script src="/assets/schedule-import-ui.js?attendance_r3=20261105&v=20270102-year-trigger1"></script>
+  <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-model.js?v=20270102-extractorpro1"></script><script>(function(){try{var k=new URLSearchParams(location.search).get('kind');var exam=document.getElementById('schedule-exam-tv-host'),study=document.getElementById('schedule-study-tv-host');if(k==='exam'&&study)study.hidden=true;if(k==='study'&&exam)exam.hidden=true;}catch(e){}})();</script><script src="/assets/schedule-import-ui.js?attendance_r3=20261105&v=20270102-sections-hosts1"></script>
   <script src="/presence.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/study-settings.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/tv-display-dates.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-room-catalog.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/video-layout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-video-converter.js?v=20261028-r7.3.3.8-wa-ui"></script>

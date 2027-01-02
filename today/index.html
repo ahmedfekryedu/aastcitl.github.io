@@ -48,7 +48,7 @@
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui">
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r7"></script>
+<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r6"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden" oncontextmenu="return false;" oncopy="return false;" oncut="return false;" onpaste="return false;" ondragstart="return false;" ondrop="return false;">
@@ -60,13 +60,13 @@
 
         <div class="flex justify-between items-center relative z-10 gap-2">
             <div class="flex flex-col justify-center flex-1">
-                <p data-today-academy class="text-[8px] text-white/90 font-bold tracking-wide mb-1">
+                <p class="text-[8px] text-white/90 font-bold tracking-wide mb-1">
                     الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري
                 </p>
-                <p data-today-college class="text-[10px] text-gray-300 font-semibold mb-1 opacity-90">
+                <p class="text-[10px] text-gray-300 font-semibold mb-1 opacity-90">
                     كلية النقل الدولي واللوجستيات
                 </p>
-                <h1 data-today-title class="text-base font-black tracking-tight text-white leading-tight drop-shadow-md">
+                <h1 class="text-base font-black tracking-tight text-white leading-tight drop-shadow-md">
                     شاشة جدول الاختبارات اليومية
                 </h1>
             </div>
@@ -83,7 +83,7 @@
             <div class="w-14 h-14 bg-white rounded-full flex items-center justify-center mx-auto shadow-sm mb-3 border border-gray-100">
                 <i class="fas fa-spinner fa-spin text-2xl text-[#F3A628]"></i>
             </div>
-            <p data-today-loading class="text-sm font-bold text-gray-600">جاري إحضار اللجان وحالتها...</p>
+            <p class="text-sm font-bold text-gray-600">جاري إحضار اللجان وحالتها...</p>
         </div>
 
         <div id="exams-container" class="space-y-5 pb-4" style="display: none;"></div>
@@ -91,7 +91,7 @@
 
     <footer class="bg-white py-3 border-t border-gray-200 shrink-0 shadow-[0_-5px_15px_-3px_rgba(0,0,0,0.05)] z-20">
         <div class="flex flex-col items-center justify-center gap-1.5 text-center px-4">
-            <span data-today-rights class="text-[9px] font-bold text-gray-500">جميع الحقوق محفوظة لكلية النقل الدولي واللوجستيات © 2026</span>
+            <span class="text-[9px] font-bold text-gray-500">جميع الحقوق محفوظة لكلية النقل الدولي واللوجستيات © 2026</span>
             <span class="text-[9px] font-black text-[#2A3475] bg-gray-50 border border-gray-200 px-3 py-1 rounded-full shadow-sm">
                 <i class="fas fa-code text-[#F3A628] ml-1"></i> تطوير وإدارة النظام بواسطة أ. أحمد فكري ( فني معمل الحاسب ).
             </span>
@@ -127,26 +127,6 @@
         logStudentVisit();
         // --- نهاية كود تسجيل الزيارات ---
 
-        const TODAY_STRINGS = {
-            ar: { academy: 'الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري', college: 'كلية النقل الدولي واللوجستيات', title: 'شاشة جدول الاختبارات اليومية', loading: 'جاري إحضار اللجان وحالتها...', rights: 'جميع الحقوق محفوظة لكلية النقل الدولي واللوجستيات © 2026', ended: 'انتهى', now: 'جاري الآن', soon: 'يبدأ قريباً', upcoming: 'قادم', noExams: 'لا توجد لجان اختبارات اليوم', goodLuck: 'نتمنى لكم التوفيق والنجاح!', period: (s, e) => 'فترة ' + s + ' إلى ' + e, level: 'فرقة', group: 'مجموعة', english: 'إنجليزي (E)', arabic: 'عربي (A)', hall: 'قاعة / لجنة' },
-            en: { academy: 'Arab Academy for Science, Technology & Maritime Transport', college: 'College of International Transport & Logistics', title: 'Daily Exam Schedule Screen', loading: 'Loading exams and their status...', rights: 'All rights reserved to the College of International Transport & Logistics © 2026', ended: 'Ended', now: 'Live Now', soon: 'Starting Soon', upcoming: 'Upcoming', noExams: 'No exam committees today', goodLuck: 'Wishing you success!', period: (s, e) => 'Period ' + s + ' to ' + e, level: 'Level', group: 'Group', english: 'English (E)', arabic: 'Arabic (A)', hall: 'Hall / Committee' }
-        };
-        function todayLang() { return window.__CITL_UI_LANG__ === 'en' ? 'en' : 'ar'; }
-        function todayT() { return TODAY_STRINGS[todayLang()]; }
-        function todayDigits(value) { const v = String(value); return todayLang() === 'en' ? v : v.replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]); }
-        function applyTodayLang() {
-            const t = todayT();
-            const set = (sel, txt) => { const el = document.querySelector(sel); if (el) el.textContent = txt; };
-            set('[data-today-academy]', t.academy);
-            set('[data-today-college]', t.college);
-            set('[data-today-title]', t.title);
-            set('[data-today-rights]', t.rights);
-            set('[data-today-loading]', t.loading);
-            document.documentElement.lang = todayLang() === 'en' ? 'en' : 'ar';
-            document.documentElement.dir = todayLang() === 'en' ? 'ltr' : 'rtl';
-            renderTodayDateBadge();
-        }
-
         function getExamStatus(startStr, endStr) {
             const now = new Date();
             const cairoTime = new Date(now.toLocaleString("en-US", { timeZone: "Africa/Cairo" }));
@@ -162,25 +142,25 @@
                 return { 
                     type: 'ended', 
                     cardClass: 'opacity-60 grayscale-[40%] bg-gray-100', 
-                    badge: `<span class="bg-gray-200 text-gray-500 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-gray-300 shadow-sm"><i class="fas fa-check-circle ml-1"></i>${todayT().ended}</span>` 
+                    badge: `<span class="bg-gray-200 text-gray-500 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-gray-300 shadow-sm"><i class="fas fa-check-circle ml-1"></i>انتهى</span>` 
                 };
             } else if (currentMins >= startMins && currentMins < endMins) {
                 return { 
                     type: 'now', 
                     cardClass: 'live-exam-glow bg-white relative', 
-                    badge: `<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px] font-black absolute top-2 left-2 z-10 border border-red-300 shadow-sm animate-pulse flex items-center gap-1.5"><span class="relative flex h-2 w-2"><span class="live-dot absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span></span>${todayT().now}</span>` 
+                    badge: `<span class="bg-red-100 text-red-700 px-2 py-0.5 rounded text-[10px] font-black absolute top-2 left-2 z-10 border border-red-300 shadow-sm animate-pulse flex items-center gap-1.5"><span class="relative flex h-2 w-2"><span class="live-dot absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-red-600"></span></span>جاري الآن</span>` 
                 };
             } else if (startMins > currentMins && startMins - currentMins <= 30) {
                 return { 
                     type: 'upcoming', 
                     cardClass: 'bg-white', 
-                    badge: `<span class="bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-yellow-300 shadow-sm"><i class="fas fa-hourglass-half ml-1"></i>${todayT().soon}</span>` 
+                    badge: `<span class="bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-yellow-300 shadow-sm"><i class="fas fa-hourglass-half ml-1"></i>يبدأ قريباً</span>` 
                 };
             } else {
                 return { 
                     type: 'upcoming', 
                     cardClass: 'bg-white', 
-                    badge: `<span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-blue-300 shadow-sm"><i class="fas fa-clock ml-1"></i>${todayT().upcoming}</span>` 
+                    badge: `<span class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-[10px] font-bold absolute top-2 left-2 z-10 border border-blue-300 shadow-sm"><i class="fas fa-clock ml-1"></i>قادم</span>` 
                 };
             }
         }
@@ -188,27 +168,14 @@
         // دالة تحويل الوقت لنظام 12 ساعة مع (ص/م)
         function formatArabicTime(timeStr) {
             let [hours, minutes] = timeStr.split(':').map(Number);
-            const en = todayLang() === 'en';
-            let ampm = hours >= 12 ? (en ? 'PM' : 'م') : (en ? 'AM' : 'ص');
+            let ampm = hours >= 12 ? 'م' : 'ص';
             hours = hours % 12;
-            hours = hours ? hours : 12;
+            hours = hours ? hours : 12; 
             let mins = minutes < 10 ? '0' + minutes : minutes;
             return `${hours}:${mins} ${ampm}`;
         }
 
         let todayFetchGeneration = 0;
-
-        function renderTodayDateBadge() {
-            const dateLabel = document.getElementById('current-date');
-            if (!dateLabel) return;
-            const todayStr = window.__TODAY_DISPLAY_DATE__ || new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
-            const displayDate = new Date(todayStr + 'T12:00:00');
-            if (todayLang() === 'en') {
-                dateLabel.innerHTML = `<span class="text-[11px] font-black text-[#2A3475] mb-0.5 drop-shadow-sm">${displayDate.toLocaleDateString('en-GB', { weekday: 'long' })}</span><span class="text-[10px] font-english font-bold text-[#2A3475]/90 bg-white/30 px-2 py-0.5 rounded shadow-sm">${displayDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>`;
-            } else {
-                dateLabel.innerHTML = `<span class="text-[11px] font-black text-[#2A3475] mb-0.5 drop-shadow-sm">${displayDate.toLocaleDateString('ar-EG', { weekday: 'long' })}</span><span class="text-[10px] font-english font-bold text-[#2A3475]/90 bg-white/30 px-2 py-0.5 rounded shadow-sm">${displayDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>`;
-            }
-        }
 
         function clearTodayCountdown(container) {
             if (window.CITLExamCountdown && typeof window.CITLExamCountdown.clear === 'function') {
@@ -228,7 +195,7 @@
             if (!window.CITLExamCountdown) {
                 container.style.display = 'none';
                 loader.style.display = 'block';
-                loader.textContent = todayLang() === 'en' ? 'Could not load the exam screen, please refresh the page.' : 'تعذر تحميل شاشة الاختبارات، يرجى تحديث الصفحة.';
+                loader.textContent = 'تعذر تحميل شاشة الاختبارات، يرجى تحديث الصفحة.';
                 return;
             }
             // Keep an existing countdown visible during refresh; hide old schedules.
@@ -255,8 +222,7 @@
                         if (!isCurrentFetch()) return;
                         clearTodayCountdown(container);
                         const displayDate = new Date(todayStr + 'T12:00:00');
-                        window.__TODAY_DISPLAY_DATE__ = todayStr;
-                        renderTodayDateBadge();
+                        dateLabel.innerHTML = `<span class="text-[11px] font-black text-[#2A3475] mb-0.5 drop-shadow-sm">${displayDate.toLocaleDateString('ar-EG', { weekday: 'long' })}</span><span class="text-[10px] font-english font-bold text-[#2A3475]/90 bg-white/30 px-2 py-0.5 rounded shadow-sm">${displayDate.toLocaleDateString('ar-EG', { day: '2-digit', month: 'short' })}</span>`;
                         loader.style.display = 'none';
                         container.style.display = 'block';
                         container.innerHTML = `
@@ -264,8 +230,8 @@
                                 <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-3 text-gray-300">
                                     <i class="fas fa-calendar-check text-3xl"></i>
                                 </div>
-                                <h3 class="text-base font-black text-[#2A3475] mb-1">${todayT().noExams}</h3>
-                                <p class="text-[11px] text-gray-500 font-bold">${todayT().goodLuck}</p>
+                                <h3 class="text-base font-black text-[#2A3475] mb-1">لا توجد لجان اختبارات اليوم</h3>
+                                <p class="text-[11px] text-gray-500 font-bold">نتمنى لكم التوفيق والنجاح!</p>
                             </div>`;
                         return;
                     }
@@ -278,8 +244,8 @@
 
                 if (!isCurrentFetch()) return;
 
-                window.__TODAY_DISPLAY_DATE__ = todayStr;
-                renderTodayDateBadge();
+                const displayDate = new Date(todayStr + 'T12:00:00');
+                dateLabel.innerHTML = `<span class="text-[11px] font-black text-[#2A3475] mb-0.5 drop-shadow-sm">${displayDate.toLocaleDateString('ar-EG', { weekday: 'long' })}</span><span class="text-[10px] font-english font-bold text-[#2A3475]/90 bg-white/30 px-2 py-0.5 rounded shadow-sm">${displayDate.toLocaleDateString('ar-EG', { day: '2-digit', month: 'short' })}</span>`;
 
                 const { data: exams, error } = await supabaseClient
                     .from('exam_schedule')
@@ -311,8 +277,8 @@
                             <div class="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-3 text-gray-300">
                                 <i class="fas fa-calendar-check text-3xl"></i>
                             </div>
-                            <h3 class="text-base font-black text-[#2A3475] mb-1">${todayT().noExams}</h3>
-                            <p class="text-[11px] text-gray-500 font-bold">${todayT().goodLuck}</p>
+                            <h3 class="text-base font-black text-[#2A3475] mb-1">لا توجد لجان اختبارات اليوم</h3>
+                            <p class="text-[11px] text-gray-500 font-bold">نتمنى لكم التوفيق والنجاح!</p>
                         </div>`;
                     return;
                 }
@@ -340,7 +306,7 @@ const [sH, sM] = sampleExam.start_time.split(':').map(Number);
                     // تجهيز النص بالشكل الجديد (فترة 9:00 ص إلى 11:00 ص)
                     const startAr = formatArabicTime(sampleExam.start_time);
                     const endAr = formatArabicTime(sampleExam.end_time);
-                    const customTimeLabel = todayT().period(startAr, endAr);
+                    const customTimeLabel = `فترة ${startAr} إلى ${endAr}`;
                     
                     periodsArray.push({
                         timeLabel: time,
@@ -383,7 +349,7 @@ const [sH, sM] = sampleExam.start_time.split(':').map(Number);
                         const isEnglish = exam.course_language === 'E';
                         const langBar = isEnglish ? 'bg-blue-500' : 'bg-[#F3A628]';
                         const langBadge = isEnglish ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-orange-50 text-orange-700 border-orange-200';
-                        const langText = isEnglish ? todayT().english : todayT().arabic;
+                        const langText = isEnglish ? 'إنجليزي (E)' : 'عربي (A)';
                         
                         const status = getExamStatus(exam.start_time, exam.end_time);
                         const alternatingBg = (index % 2 === 0) ? '' : 'bg-slate-50';
@@ -397,8 +363,8 @@ const [sH, sM] = sampleExam.start_time.split(':').map(Number);
                                     
                                     <div class="flex-1 p-3.5 pt-8 border-l border-dashed border-gray-200 flex flex-col justify-center">
                                         <div class="flex flex-wrap gap-1.5 mb-2">
-                                            <span class="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">${todayT().level} ${todayDigits(exam.academic_level)}</span>
-                                            <span class="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">${todayT().group} ${todayDigits(exam.group_number)}</span>
+                                            <span class="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">فرقة ${exam.academic_level}</span>
+                                            <span class="bg-gray-100 text-gray-700 text-[10px] font-bold px-2 py-0.5 rounded border border-gray-200">مجموعة ${exam.group_number}</span>
                                             <span class="bg-gray-50 text-gray-600 border border-gray-200 text-[10px] font-bold px-2 py-0.5 rounded font-english">${exam.course_code}</span>
                                             <span class="${langBadge} border text-[10px] font-black px-2 py-0.5 rounded">${langText}</span>
                                         </div>
@@ -411,7 +377,7 @@ const [sH, sM] = sampleExam.start_time.split(':').map(Number);
                                     
                                     <div class="w-[85px] flex flex-col items-center justify-center p-2 shrink-0 relative overflow-hidden bg-gray-50/50">
                                         <i class="fas fa-door-open text-gray-200 absolute -right-1 -top-1 text-4xl opacity-50"></i>
-                                        <span class="text-[9px] font-bold text-gray-500 mb-1 relative z-10">${todayT().hall}</span>
+                                        <span class="text-[9px] font-bold text-gray-500 mb-1 relative z-10">قاعة / لجنة</span>
                                         <span class="text-[17px] font-black ${status.type === 'ended' ? 'text-gray-400 line-through' : (status.type === 'now' ? 'text-red-700' : 'text-green-600')} font-english text-center relative z-10 drop-shadow-sm">${exam.room_name}</span>
                                     </div>
                                 </div>
@@ -428,22 +394,6 @@ const [sH, sM] = sampleExam.start_time.split(':').map(Number);
 
         fetchTodayExams();
         setInterval(fetchTodayExams, 60000);
-
-        if (window.CITLExamCountdown && typeof window.CITLExamCountdown.startLangToggle === 'function') {
-            window.CITLExamCountdown.startLangToggle();
-            applyTodayLang();
-            const prevSetLang = window.CITLExamCountdown.setLang;
-            window.CITLExamCountdown.setLang = function (l) {
-                const r = prevSetLang(l);
-                applyTodayLang();
-                if (!window.CITLExamCountdown.isWaiting()) fetchTodayExams();
-                return r;
-            };
-            setInterval(() => {
-                applyTodayLang();
-                if (!window.CITLExamCountdown.isWaiting()) fetchTodayExams();
-            }, 15000);
-        }
 
         let previousWaiting = window.CITLExamCountdown ? window.CITLExamCountdown.isWaiting() : true;
         setInterval(() => {

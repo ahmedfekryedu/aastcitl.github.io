@@ -1356,6 +1356,7 @@ body.tv-display-page .schedule-instructor {
         const EXAMS_PER_PAGE = 7; 
         let isExamMode = false;
         let examSubjectNames = []; // أسماء مواد اليوم فقط قبل 08:30 (القفل الكامل)
+        let examGateOpened = false; // يصبح true بعد أول جلب كامل ناجح (منع وميض الانتقال)
         let tvExamsEnabled = true; // القيمة الافتراضية
         let currentMasterIndex = 0;         // العداد الشامل المشترك (جداول + بوسترات)
         let postersEnabled = true;          // مفتاح تشغيل الإعلانات عامة
@@ -1763,7 +1764,14 @@ async function fetchData() {
         const waitingForOpen = countdownApi ? countdownApi.isWaiting() : true;
         examsQuery = waitingForOpen
             ? supabase.rpc('citl_exam_today_subjects', { p_date: todayStr }).then(r => ({ data: (Array.isArray(r.data) ? r.data : []).map(s => ({ course_name: s.course_name })), error: r.error }))
-            : supabase.rpc('citl_exam_today_full', { p_date: todayStr }).then(r => ({ data: Array.isArray(r.data) ? r.data : [], error: r.error }));
+            : supabase.rpc('citl_exam_today_full', { p_date: todayStr }).then(async r => {
+                let res = r;
+                for (let attempt = 0; attempt < 4 && res.error && String(res.error.message || res.error.code || '').includes('CITL_EXAM_NOT_YET'); attempt++) {
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                    res = await supabase.rpc('citl_exam_today_full', { p_date: todayStr });
+                }
+                return { data: Array.isArray(res.data) ? res.data : [], error: res.error };
+            });
     }
 
     // تحديد كرت ومفتاح الشريط المطلوب جلبه ذكياً قبل الاستعلام
@@ -1793,6 +1801,7 @@ async function fetchData() {
     examSubjectNames = (examsRes.data && examsRes.data.length && examsRes.data[0] && !('room_name' in examsRes.data[0]))
         ? [...new Set(examsRes.data.map(e => (e.course_name || '').trim()).filter(Boolean))]
         : [];
+    if (!examsRes.error && examsRes.data && examsRes.data.length && 'room_name' in examsRes.data[0]) examGateOpened = true;
     if (examsRes.data && examsRes.data.length > 0) {
         isExamMode = true;
         

@@ -198,8 +198,11 @@
                 loader.textContent = 'تعذر تحميل شاشة الاختبارات، يرجى تحديث الصفحة.';
                 return;
             }
-            // Keep an existing countdown visible during refresh; hide old schedules.
-            const keepCountdown = window.CITLExamCountdown.isWaiting() && container.querySelector('.citl-exam-countdown');
+            // Keep an existing countdown visible during refresh AND during the
+            // first post-gate fetch (device clock can cross 08:30 a few seconds
+            // before the server gate opens) — never flash the empty state.
+            const keepCountdown = container.querySelector('.citl-exam-countdown')
+                && (window.CITLExamCountdown.isWaiting() || !container.dataset.citlGateOpened);
             if (!keepCountdown) {
                 clearTodayCountdown(container);
                 container.style.display = 'none';
@@ -264,6 +267,12 @@
                             onReady: () => fetchTodayExams()
                         });
                     } else {
+                        // بوابة الخادم لم تُفتح بعد رغم أن ساعة الجهاز عبرت 08:30:
+                        // أعد المحاولة بهدوء بدل إظهار حالة «لا توجد لجان».
+                        if (container.querySelector('.citl-exam-countdown') && !container.dataset.citlGateOpened) {
+                            setTimeout(fetchTodayExams, 2000);
+                            return;
+                        }
                         clearTodayCountdown(container);
                         container.style.display = 'block';
                         container.innerHTML = `
@@ -278,9 +287,25 @@
                     return;
                 }
 
-                const { data: fullExams, error } = await supabaseClient
-                    .rpc('citl_exam_today_full', { p_date: todayStr });
-                if (error) throw error;
+                let fullExams = null, error = null;
+                for (let attempt = 0; attempt < 4; attempt++) {
+                    const res = await supabaseClient.rpc('citl_exam_today_full', { p_date: todayStr });
+                    fullExams = res.data; error = res.error;
+                    if (!error) break;
+                    const stillClosed = String(error.message || error.code || '').includes('CITL_EXAM_NOT_YET');
+                    if (!stillClosed || !isCurrentFetch()) break;
+                    await new Promise(r => setTimeout(r, 2000));
+                    if (!isCurrentFetch()) return;
+                }
+                if (error) {
+                    const stillClosed = String(error.message || error.code || '').includes('CITL_EXAM_NOT_YET');
+                    if (stillClosed && container.querySelector('.citl-exam-countdown') && !container.dataset.citlGateOpened) {
+                        setTimeout(fetchTodayExams, 2000);
+                        return;
+                    }
+                    throw error;
+                }
+                container.dataset.citlGateOpened = '1';
                 exams = fullExams;
                 if (!isCurrentFetch()) return;
                 loader.style.display = 'none';

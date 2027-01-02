@@ -922,10 +922,10 @@ body.tv-display-page.low-power .status-live {
     animation: none !important;
 }
 
-/* Gentle pulse on the current status badge only, including low-power TV. */
+/* Soft halo keeps the current badge fully visible, even on low-power TV. */
 @keyframes citl-live-badge-pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: .78; }
+    0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+    50% { filter: drop-shadow(0 0 5px var(--citl-live-halo, rgba(220, 38, 38, .65))); }
 }
 body.tv-display-page .exam-live-badge,
 body.tv-display-page .study-row.study-live .study-state,
@@ -935,7 +935,12 @@ body.tv-display-page .study-focus-countdown.live,
 body.tv-display-page .schedule-row.is-current .status-now,
 body.tv-display-page .meta-chip.live,
 body.tv-display-page .pcd-row.is-current .pcd-pill.now {
-    animation: citl-live-badge-pulse 3s ease-in-out infinite;
+    animation: citl-live-badge-pulse 1.6s ease-in-out infinite;
+}
+body.tv-display-page .study-row.study-live .study-state,
+body.tv-display-page .study-focus-pill.live,
+body.tv-display-page .study-focus-countdown.live {
+    --citl-live-halo: rgba(5, 150, 105, .65);
 }
 @media (prefers-reduced-motion: reduce) {
     body.tv-display-page .exam-live-badge,

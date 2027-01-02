@@ -42,8 +42,11 @@
             border-color: #f87171 !important;
         }
         .live-dot { animation: ping 1.5s cubic-bezier(0, 0, 0.2, 1) infinite; }
-        @keyframes citl-live-badge-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .78; } }
-        .exam-live-badge { animation: citl-live-badge-pulse 3s ease-in-out infinite; }
+        @keyframes citl-live-badge-pulse {
+            0%, 100% { filter: drop-shadow(0 0 0 transparent); }
+            50% { filter: drop-shadow(0 0 5px rgba(220, 38, 38, .65)); }
+        }
+        .exam-live-badge { animation: citl-live-badge-pulse 1.6s ease-in-out infinite; }
         @media (prefers-reduced-motion: reduce) {
             .exam-live-badge, .exam-live-badge .live-dot { animation: none !important; }
         }

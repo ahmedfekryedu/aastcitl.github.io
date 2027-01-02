@@ -93,6 +93,7 @@ function toggleTvRoomsSelection(state) {
 window.toggleTvRoomsSelection = toggleTvRoomsSelection;
 
 async function loadTvDisplayConfig() {
+    if (typeof supabase === 'undefined' && window.sb) window.supabase = window.sb;
     tvConfigReady = false;
     try {
         TV_MASTER_ROOMS_LIST = await window.CITLTVRooms.load(supabase);
@@ -153,6 +154,7 @@ async function loadTvDisplayConfig() {
 }
 
 async function saveTvDisplayConfig() {
+    if (typeof supabase === 'undefined' && window.sb) window.supabase = window.sb;
     if (!tvConfigReady) { showNotification('انتظر تحميل إعدادات الشاشة أو أعد فتح التبويب قبل الحفظ', 'error'); return; }
     let dateWindows={},examWindow;
     try {TV_MASTER_ROOMS_LIST.forEach((room,i)=>dateWindows[room]=CITLDisplayDates.read('tv-room-date-'+i));examWindow=CITLDisplayDates.read('tv-exam-date');}
@@ -204,6 +206,7 @@ async function saveTvDisplayConfig() {
     else showNotification('تعذر حفظ إعدادات الشاشة؛ راجع الاتصال والصلاحيات', 'error');
 }
 
+window.loadTvDisplayConfig = loadTvDisplayConfig;
 window.saveTvDisplayConfig = saveTvDisplayConfig;
 
 // معادلة تحويل قيمة الشريط (0-100) إلى ثواني (60s - 5s)
@@ -616,7 +619,7 @@ window.editTvPoster = function(id) {
 const posterForm = document.getElementById('poster-upload-form');
 posterForm?.querySelector('button[type=submit]')?.insertAdjacentHTML('beforebegin',CITLDisplayDates.fields('poster-display','فترة عرض الإعلان'));
 // New videos default to sound enabled; existing explicit choices remain respected.
-document.getElementById('poster-sound-input').defaultChecked=true;
+const _posterSoundInput=document.getElementById('poster-sound-input');if(_posterSoundInput)_posterSoundInput.defaultChecked=true;
 let mediaFormBusy = false;
 // Prepare an existing file through the same verified upload/replacement pipeline.
 // Never mark the database row as rotated without actually rotating its pixels.

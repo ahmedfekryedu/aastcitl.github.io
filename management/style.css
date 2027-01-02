@@ -54,3 +54,30 @@ html.embedded body>[data-citl-page-return]{display:none!important}
   border-color: #e2e8f0 !important;
   box-shadow: 0 2px 10px rgba(30, 41, 59, 0.04) !important;
 }
+
+/* Organized schedule sections + relocated TV settings cards (placement only) */
+.schedule-group{margin:0 0 22px}
+.schedule-group-title{display:flex;align-items:center;gap:9px;font-size:16px;font-weight:900;color:#2A3475;margin:0 0 12px;padding-bottom:9px;border-bottom:2px solid #F3A628}
+.schedule-group-title .fas{color:#F3A628;font-size:17px}
+#schedule-study-tv-host .citl-study-admin,#schedule-exam-tv-host #citl-exam-tv-admin{margin-top:0!important}
+#schedule-study-tv-host .citl-study-admin{border-right:4px solid #2A3475}
+#citl-exam-tv-admin{border-right:4px solid #dc2626!important;border-radius:12px;box-shadow:0 4px 14px rgba(15,23,42,.08);padding:20px;background:#fff}
+#citl-exam-tv-admin input[type=number],#citl-exam-tv-admin input[type=date]{width:100%;min-height:44px;border:1px solid #d1d5db;border-radius:9px;padding:9px 12px;font:800 14px Cairo,sans-serif;text-align:center;background:#fff;color:#1f2937;box-sizing:border-box}
+#citl-exam-tv-admin input[type=number]:focus,#citl-exam-tv-admin input[type=date]:focus{border-color:#dc2626;outline:2px solid rgba(220,38,38,.18)}
+#citl-exam-tv-admin .flex{display:flex;align-items:center;gap:12px}
+#citl-exam-tv-admin .flex-1{flex:1}
+#citl-exam-tv-admin .space-y-6>*+*{margin-top:20px}
+#citl-exam-tv-admin .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:700px){#citl-exam-tv-admin .grid{grid-template-columns:1fr}}
+#citl-exam-tv-admin .bg-gray-50,#citl-exam-tv-admin .bg-white.p-4,#citl-exam-tv-admin .bg-red-50\/50{background:#f8fafc;border:1px solid #e5e7eb;border-radius:12px;padding:14px}
+#citl-exam-tv-admin .bg-red-50\/50{background:#fef2f2;border-color:#fecaca}
+#citl-exam-tv-admin button{cursor:pointer}
+#citl-exam-tv-admin button.w-full{width:100%;min-height:50px;border:0;border-radius:11px;background:#dc2626;color:#fff;font:900 13px Cairo,sans-serif}
+#schedule-study-tv-host .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:700px){#schedule-study-tv-host .grid{grid-template-columns:1fr}}
+#schedule-study-tv-host select{width:100%;min-height:42px;border:1px solid #d1d5db;border-radius:9px;padding:8px 10px;font:700 13px Cairo,sans-serif;background:#fff;color:#1f2937;box-sizing:border-box}
+#schedule-study-tv-host .citl-study-save{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+#schedule-study-tv-host .citl-study-save button{min-height:46px;padding:10px 22px;border:0;border-radius:10px;background:#2A3475;color:#fff;font:900 13px Cairo,sans-serif;cursor:pointer}
+#schedule-study-tv-host .citl-study-save span{font-size:12px;font-weight:700;color:#64748b}
+#schedule-study-tv-host .tv-room-checkbox{position:absolute;opacity:0;width:0;height:0}
+#schedule-study-tv-host .font-english{font-family:Cairo,sans-serif}

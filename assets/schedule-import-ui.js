@@ -294,6 +294,12 @@
   const card=el('div','');card.className='card';card.append(el('span',`${p.reason} • ${p.starts_on} ← ${p.ends_on} • ${p.is_active?'مفعّل':'غير مفعّل'}`));
   const toggle=el('button',p.is_active?'إلغاء الإيقاف':'تفعيل الإيقاف');toggle.className='secondary';toggle.type='button';toggle.onclick=()=>confirmPause({...p,is_active:!p.is_active});card.append(toggle);box.append(card);
  });}
+ function syncTvSettingsCard(){
+  const isExam=kind()==='exam';
+  const studyHost=$('schedule-study-tv-host'),examHost=$('schedule-exam-tv-host');
+  if(studyHost)studyHost.hidden=isExam;
+  if(examHost)examHost.hidden=!isExam;
+ }
  function applyLockedMode(){
   if(!lockedKind)return;
   $('schedule-kind').value=lockedKind;
@@ -318,9 +324,10 @@
    $('schedule-pause-section').hidden=true;
    $('schedule-clear').hidden=false;
   }
+  syncTvSettingsCard();
  }
- function init(sb){client=sb;applyLockedMode();
-  $('schedule-kind').onchange=()=>{if(conversion)conversion.abort();reset();dates();renderLiveRecord();$('schedule-exam-options').hidden=kind()!=='exam';};
+ function init(sb){client=sb;applyLockedMode();syncTvSettingsCard();if(typeof window.loadTvDisplayConfig==='function')window.loadTvDisplayConfig().catch(e=>console.error(e));
+  $('schedule-kind').onchange=()=>{if(conversion)conversion.abort();reset();dates();renderLiveRecord();$('schedule-exam-options').hidden=kind()!=='exam';syncTvSettingsCard();};
   $('schedule-operation').onchange=()=>{reset();if($('schedule-operation').value==='new')$('schedule-term').value='';else $('schedule-term').value=snapshot?.terms.find(t=>t.is_active)?.id||snapshot?.terms[0]?.id||'';dates();};
   $('schedule-term').onchange=()=>{dates();if(rows.length)summary();};
   $('schedule-exam-pause').onchange=()=>{const s=$('schedule-exam-pause-state');if(s)s.textContent=$('schedule-exam-pause').checked?'مفعّل':'مطفأ';if($('schedule-exam-pause').checked)autoFillExamDates();};

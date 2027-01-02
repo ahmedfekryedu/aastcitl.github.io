@@ -17,7 +17,7 @@
   <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="same-origin">
   <title>متابعة الحضور والانصراف | CITL</title>
   <link rel="icon" href="/CITL_Logo-32.png">
-  <link rel="stylesheet" href="/management/style.css?v=20261113-control-return-fix">
+  <link rel="stylesheet" href="/management/style.css?v=20270102-move-tv-cards1">
   <link rel="stylesheet" href="/assets/ui-fixes.css?v=20261028-r7.3.3.8-wa-ui">
 <link rel="stylesheet" href="/assets/interface-controls.css?v=20261028-r7.3.3.8-wa-ui">
 <script src="/assets/loading-placeholders.js?v=20261028-r7.3.3.8-wa-ui"></script>
@@ -53,6 +53,7 @@
 
 
     <section id="tab-schedules" class="panel">
+      <div class="schedule-group"><h2 class="schedule-group-title"><i class="fas fa-cloud-arrow-up" aria-hidden="true"></i> رفع وتحديث الجدول</h2>
       <h1 id="schedule-section-title">إدارة الجداول</h1><p id="schedule-section-desc">اختر ترمًا أو أضف ترمًا جديدًا، وحدد البداية وارفع ملف الجداول. لتحديث نفس الترم اختره وارفع الملف المعدّل.</p>
       <div id="schedule-import-status" class="summary-box" role="status" aria-live="polite">اختر نوع الجدول والملف.</div>
       <p id="schedule-current"></p><p id="schedule-operation-help" class="summary-box"></p>
@@ -75,10 +76,118 @@
        <div id="schedule-preview" class="table-wrap"></div>
        <div class="actions"><button id="schedule-publish" class="primary" disabled>رفع الجدول</button><button id="schedule-clear" type="button" class="danger" disabled>حذف الترم المحدد</button><button id="schedule-reload" type="button" class="secondary">تحديث القائمة</button><button id="schedule-cancel-conversion" class="secondary" type="button" hidden>إلغاء التحويل</button></div>
       </form>
+      </div>
       <details class="schedule-section" id="schedule-pause-section"><summary>إيقاف الدراسة أثناء الامتحانات (اختياري)</summary><p>خلال الفترة تتوقف المحاضرات في الشاشة والحجز والحضور، وتعود تلقائيًا بعدها. الجدول يظل محفوظًا.</p>
       <form id="schedule-pause-form" class="grid"><label>من<input id="schedule-pause-from" type="date" required></label><label>إلى<input id="schedule-pause-to" type="date" required></label><label>السبب<input id="schedule-pause-reason" value="فترة الامتحانات" maxlength="120" required></label><button class="primary">مراجعة إيقاف الدراسة</button></form>
       <div id="schedule-pauses" class="cards"></div></details>
       <section id="schedule-live-record" class="schedule-section" hidden></section>
+      <div class="schedule-group"><h2 class="schedule-group-title"><i class="fas fa-tv" aria-hidden="true"></i> إعدادات شاشة العرض</h2><div id="schedule-study-tv-host" hidden>
+<section id="citl-study-admin" class="premium-card citl-study-admin">
+<div class="citl-study-admin-heading"><div><h3>إعدادات شاشة الجداول الدراسية</h3><p>اختر القاعات وطريقة عرض الجداول والإعلانات.</p></div></div>
+<div class="citl-duration-row"><div><label for="tv-slide-seconds">مدة عرض كل قاعة</label><p>المدة الأساسية قبل الانتقال إلى الصفحة التالية.</p></div><div class="citl-duration-input"><input id="tv-slide-seconds" type="number" min="2" max="120" step="1" value="10"><span>ثانية</span></div></div>
+<section id="study-screen-settings" class="citl-study-options">
+<label class="citl-study-options-toggle" for="study-enhanced-enabled"><span><strong>تفعيل إعدادات العرض المتقدمة</strong><small>عدد المحاضرات في الصفحة · ترتيب الإعلانات · وقت القراءة</small></span><span class="citl-switch-control"><span id="study-enhanced-state">مفعّل</span><span class="citl-switch"><input id="study-enhanced-enabled" type="checkbox" role="switch" aria-controls="study-enhanced-options" checked><span class="citl-switch-track" aria-hidden="true"></span></span></span></label>
+<p id="study-enhanced-hint" class="citl-study-options-hint" aria-live="polite"></p>
+<fieldset id="study-enhanced-options" class="citl-study-options-fields"><legend class="citl-loading-label">تخصيص عرض الجداول الدراسية</legend>
+<div><label for="study-rows-per-page" class="block text-xs font-bold mb-2">أقصى عدد محاضرات في صفحة الشاشة</label><select id="study-rows-per-page" class="w-full p-3 border rounded-xl"><option value="3">٣ محاضرات — خط أوسع</option><option value="4" selected>٤ محاضرات — متوازن</option><option value="5">٥ محاضرات</option></select></div>
+<div><label for="study-rotation-mode" class="block text-xs font-bold mb-2">ترتيب الجداول والإعلانات</label><select id="study-rotation-mode" class="w-full p-3 border rounded-xl"><option value="interleaved">تفعيل الإعلانات بين الجداول</option><option value="grouped">إلغاء التداخل: كل الجداول ثم الإعلانات</option></select></div>
+<div id="study-frequency-field"><label for="study-slides-per-poster" class="block text-xs font-bold mb-2">إعلان بعد كل</label><select id="study-slides-per-poster" class="w-full p-3 border rounded-xl"><option value="1">صفحة جدول</option><option value="2" selected>صفحتين من الجداول</option><option value="3">٣ صفحات</option><option value="4">٤ صفحات</option></select></div>
+<label class="flex items-center gap-3 text-xs font-bold"><input id="study-adaptive-duration" type="checkbox" checked> زيادة وقت القراءة تلقائيًا للصفحات المزدحمة</label>
+<p id="study-rotation-hint" class="text-xs text-gray-500" aria-live="polite"></p><p class="text-xs text-gray-500">عند تفعيل وقت القراءة التلقائي، تكون مدة القاعة المحددة حدًا أدنى. مدة الإعلانات مستقلة، وإعدادات الامتحانات لا تتغير.</p>
+</fieldset></section>
+<section class="citl-room-picker"><div class="citl-room-toolbar"><div><h4>القاعات التي تظهر على الشاشة</h4><p>إلغاء اختيار كل القاعات يوقف الجداول ويُبقي الإعلانات المفعّلة.</p></div><div class="citl-room-actions"><button type="button" onclick="toggleTvRoomsSelection(true)">تحديد الكل</button><button type="button" onclick="toggleTvRoomsSelection(false)">إلغاء الكل</button></div></div>
+<div id="tv-rooms-selection-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3"></div></section>
+<div class="citl-study-save"><button type="button" onclick="saveTvDisplayConfig()">حفظ إعدادات القاعات</button><span>تُطبّق الإعدادات على الشاشة بعد الحفظ.</span></div>
+</section>
+</div><div id="schedule-exam-tv-host" hidden>
+<div id="citl-exam-tv-admin" class="premium-card p-6 md:p-8 border-r-4 border-red-600 bg-white rounded-xl shadow-md mt-6">
+    <div class="flex items-center gap-4 mb-8">
+<div class="w-14 h-14 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center text-2xl shadow-sm border border-red-100">
+            <i class="fas fa-file-signature"></i>
+        </div>
+        <div class="flex-1">
+            <h3 class="font-black text-red-700 text-sm md:text-base">إعدادات شاشة عرض جداول الامتحانات</h3>
+            <p class="text-gray-500 text-xs font-bold">تشغيل امتحانات اليوم وإيقافها وضبط مدة عرض كل صفحة</p>
+        </div>
+        
+        <!-- كبسولة عداد الزيارات الذكية -->
+        <div class="bg-red-50/50 border border-red-100 px-4 py-2 rounded-xl flex flex-col items-center justify-center shadow-sm shrink-0" title="إجمالي زيارات الطلاب للصفحة">
+            <span class="text-[9px] font-black text-red-400 uppercase tracking-widest mb-0.5">زيارات الطلاب</span>
+            <span id="exams-visits-count" class="text-xl font-black text-red-700 leading-none"><i class="fas fa-spinner fa-spin text-sm"></i></span>
+        </div>
+    </div>
+
+    <div class="space-y-6">
+        <label class="flex items-center gap-3 bg-red-50/50 px-4 py-3 rounded-xl border border-red-100 cursor-pointer group shadow-sm hover:shadow transition-all">
+            <input type="checkbox" id="tv-exams-toggle" checked class="w-5 h-5 text-red-600 rounded border-gray-300 focus:ring-red-600 cursor-pointer">
+            <div>
+                <span class="block text-sm font-black text-red-700 group-hover:text-red-800 transition-colors">تفعيل وضع الامتحانات التلقائي بالشاشة</span>
+                <span class="block text-[10px] font-bold text-gray-500">عند تفعيله: سيقوم النظام بإيقاف الجداول أوتوماتيكياً وعرض الامتحانات.</span>
+            </div>
+        </label>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <label class="block text-xs font-black text-gray-600 mb-2 uppercase tracking-widest">
+                    <i class="fas fa-stopwatch text-[#2A3475] ml-1"></i> مدة العرض لكل صفحة (بالثواني)
+                </label>
+                <input id="tv-exam-slide-seconds" type="number" min="5" max="120" step="1" value="15"
+                    class="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-[#2A3475] font-black text-sm bg-white transition-all text-center">
+                <p class="text-[10px] text-gray-400 font-bold mt-2 text-center">
+                    تحتاج وقتاً أطول ليتمكن الطالب من القراءة (الافتراضي 15 ثانية).
+                </p>
+            </div>
+
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <label class="block text-xs font-black text-gray-600 mb-2 uppercase tracking-widest">
+                    <i class="fas fa-stopwatch text-[#2A3475] ml-1"></i> مدة صفحة المنتهي (بالثواني)
+                </label>
+                <input id="tv-exam-ended-seconds" type="number" min="1" max="120" step="1" value="3"
+                    class="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-[#2A3475] font-black text-sm bg-white transition-all text-center">
+                <p class="text-[10px] text-gray-400 font-bold mt-2 text-center">
+                    الصفحة اللي كل لجانها منتهية (الافتراضي 3 ثوانٍ).
+                </p>
+            </div>
+
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <label class="block text-xs font-black text-gray-600 mb-2 uppercase tracking-widest">
+                    <i class="fas fa-stopwatch text-[#2A3475] ml-1"></i> الصفحة المختلطة
+                </label>
+                <label class="flex items-center gap-3 bg-white px-4 py-3 rounded-xl border border-gray-200 cursor-pointer">
+                    <input type="checkbox" id="tv-exam-mixed-half" checked class="w-5 h-5 text-red-600 rounded border-gray-300 focus:ring-red-600 cursor-pointer">
+                    <span class="text-sm font-black text-gray-700">نصف المدة للصفحة المختلطة</span>
+                </label>
+                <p class="text-[10px] text-gray-400 font-bold mt-2 text-center">
+                    الصفحة اللي نصف لجانها على الأقل منتهية تُعرض بنصف المدة العادية.
+                </p>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-red-200">
+                <label class="block text-xs font-black text-red-700 mb-2 uppercase tracking-widest">
+                    <i class="fas fa-vial text-red-600 ml-1"></i> اختبار عرض يوم امتحان محدد (اختياري)
+                </label>
+                <div class="flex gap-2 items-center">
+                    <input id="tv-test-exam-date" type="date"
+                        class="flex-1 border border-gray-200 rounded-lg px-3 py-2.5 outline-none focus:border-red-600 font-black text-sm bg-white transition-all text-center">
+                    <button type="button" onclick="document.getElementById('tv-test-exam-date').value='';"
+                        class="px-3 py-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-black whitespace-nowrap">تاريخ اليوم</button>
+                </div>
+                <p class="text-[10px] text-gray-500 font-bold mt-2 text-center">
+                    اختر أي يوم من ملف SQL ثم اضغط حفظ لمعاينة ذلك اليوم على شاشة TV قبل الموعد. اتركه فارغاً للعرض التلقائي لليوم.
+                </p>
+            </div>
+
+            <div class="bg-red-50/50 p-4 rounded-xl border border-red-100"><p class="text-sm font-black text-red-700">امتحانات اليوم فقط</p><p class="text-xs text-gray-500 font-bold mt-2">تعرض الشاشة وصفحة مسح الامتحانات يوم القاهرة الحالي تلقائيًا.</p></div>
+        </div>
+
+        <button onclick="saveTvDisplayConfig()"
+            class="w-full md:w-auto h-[54px] bg-red-600 text-white px-10 rounded-lg font-black text-xs uppercase tracking-widest hover:bg-red-700 active:scale-95 transition-all shadow-md flex items-center justify-center gap-3">
+            <i class="fas fa-save text-lg"></i>
+            حفظ إعدادات الامتحانات
+        </button>
+    </div>
+</div>
+</div></div>
       <details class="schedule-section" id="schedule-archive-section"><summary id="schedule-archive-title">أرشيف الجداول — تنزيل أو حذف نهائي</summary><p>آخر ٣٠ نسخة: اضغط النسخة لتنزيلها، أو احذفها نهائيًا بعد التأكيد. حذف الأرشيف لا يحذف الجدول الحالي أو الحضور أو رموز QR.</p><div id="schedule-archives" class="actions"></div></details>
     </section>
     <dialog id="schedule-confirm" aria-labelledby="schedule-confirm-title">
@@ -125,5 +234,9 @@
   <script src="/assets/pdf-schedule.js?v=20270102-instructor-ligature1"></script>
   <script src="/assets/study-model.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/schedule-import-model.js?v=20270102-extractorpro1"></script><script src="/assets/schedule-import-ui.js?attendance_r3=20261105&v=20270102-year-trigger1"></script>
   <script src="/presence.js?v=20261028-r7.3.3.8-wa-ui"></script>
+<script src="/assets/study-settings.js?v=20261028-r7.3.3.8-wa-ui"></script>
+<script src="/assets/tv-display-dates.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-room-catalog.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/video-layout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-video-converter.js?v=20261028-r7.3.3.8-wa-ui"></script>
+<script src="/assets/tv-admin.js?v=20270102-move-tv-cards1"></script>
+<script>window.supabase=window.sb||window.supabase;if(typeof window.showNotification!=='function'){window.showNotification=function(message,type){var el=document.getElementById('status');if(el){el.textContent=message;el.className=type==='error'?'show error':'show';setTimeout(function(){el.className='';},4200);}};}</script>
 <script src="/management/management.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </body></html>

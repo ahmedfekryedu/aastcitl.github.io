@@ -162,6 +162,17 @@
                 </p>
             </div>
 
+            <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+                <label for="tv-exam-reveal-time" class="block text-xs font-black text-gray-600 mb-2 uppercase tracking-widest">
+                    <i class="fas fa-clock text-[#2A3475] ml-1"></i> موعد ظهور جدول الامتحانات (العدّ التنازلي)
+                </label>
+                <input id="tv-exam-reveal-time" type="time" value="08:30" step="60"
+                    class="w-full border border-gray-200 rounded-lg px-4 py-3 outline-none focus:border-[#2A3475] font-black text-sm bg-white transition-all text-center" dir="ltr">
+                <p class="text-[10px] text-gray-400 font-bold mt-2 text-center">
+                    الافتراضي ٨:٣٠ صباحًا بتوقيت القاهرة. تعديله يغيّر موعد انتهاء العدّ التنازلي وظهور الجدول في Today وTV.
+                </p>
+            </div>
+
             <div class="bg-white p-4 rounded-xl border border-red-200">
                 <label class="block text-xs font-black text-red-700 mb-2 uppercase tracking-widest">
                     <i class="fas fa-vial text-red-600 ml-1"></i> اختبار عرض يوم امتحان محدد (اختياري)
@@ -236,7 +247,7 @@
   <script src="/presence.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/study-settings.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/tv-display-dates.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-room-catalog.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/video-layout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-video-converter.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/tv-admin.js?v=20270102-move-tv-cards3"></script>
+<script src="/assets/tv-admin.js?v=20270102-reveal-time1"></script>
 <script>if(typeof window.showNotification!=='function'){window.showNotification=function(message,type){var el=document.getElementById('status');if(el){el.textContent=message;el.className=type==='error'?'show error':'show';setTimeout(function(){el.className='';},4200);}};}</script>
 <script src="/management/management.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </body></html>

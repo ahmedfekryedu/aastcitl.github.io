@@ -129,6 +129,8 @@ async function loadTvDisplayConfig() {
             }
             const examMixedInput = document.getElementById('tv-exam-mixed-half');
             if (examMixedInput) examMixedInput.checked = config.examMixedHalfDuration !== false;
+            const examRevealInput = document.getElementById('tv-exam-reveal-time');
+            if (examRevealInput) examRevealInput.value = (typeof config.examRevealTime === 'string' && /^\d{2}:\d{2}$/.test(config.examRevealTime)) ? config.examRevealTime : '08:30';
 
             if (Array.isArray(config.activeRooms)) {
                 tvActiveRooms = window.CITLTVRooms.select(TV_MASTER_ROOMS_LIST, config.activeRooms);
@@ -178,6 +180,8 @@ async function saveTvDisplayConfig() {
     const examEndedSec = examEndedInput ? parseInt(examEndedInput.value, 10) : 3;
     const examEndedClamped = Number.isFinite(examEndedSec) ? Math.min(120, Math.max(1, examEndedSec)) : 3;
     const examMixedHalf = document.getElementById('tv-exam-mixed-half') ? document.getElementById('tv-exam-mixed-half').checked : true;
+    const examRevealRaw = document.getElementById('tv-exam-reveal-time') ? document.getElementById('tv-exam-reveal-time').value : '';
+    const examRevealTime = (typeof examRevealRaw === 'string' && /^\d{2}:\d{2}$/.test(examRevealRaw)) ? examRevealRaw : '08:30';
 
     const {data: latestSetting, error: latestError} = await supabase.from('site_settings').select('setting_value').eq('setting_key', TV_DISPLAY_CONFIG_KEY).maybeSingle();
     if (latestError) { showNotification('تعذر قراءة إعدادات الشاشة؛ لم يتم الحفظ', 'error'); return; }
@@ -193,7 +197,8 @@ async function saveTvDisplayConfig() {
         testExamDate: testExamDate,
         examSlideDurationSeconds: Math.max(5,clampTvSeconds(examSeconds)), // 🔥 إضافة التوقيت المستقل
         examEndedSlideDurationSeconds: Math.min(Math.max(5,clampTvSeconds(examSeconds)), examEndedClamped),
-        examMixedHalfDuration: examMixedHalf
+        examMixedHalfDuration: examMixedHalf,
+        examRevealTime: examRevealTime
     };
     
     const { error } = await supabase

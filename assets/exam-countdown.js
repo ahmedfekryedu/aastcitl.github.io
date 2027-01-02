@@ -1,9 +1,44 @@
-/* Shared exam-schedule countdown. The display time is 08:30 Africa/Cairo.
+/* Shared exam-schedule countdown. The display time defaults to 08:30 Africa/Cairo
+   and can be changed from the panel (site_settings.tv_display_config.examRevealTime).
    Display only: pages keep hiding the schedule while isWaiting() is true. */
 (function () {
   'use strict';
 
-  const openingSeconds = 8 * 3600 + 30 * 60;
+  const DEFAULT_REVEAL = '08:30';
+  const DEFAULT_OPENING_SECONDS = 8 * 3600 + 30 * 60;
+  let configuredReveal = null;
+  function normalizeRevealTime(value) {
+    const m = /^(\d{2}):(\d{2})$/.exec(String(value || '').trim());
+    if (!m) return null;
+    const h = Number(m[1]), mi = Number(m[2]);
+    if (!Number.isFinite(h) || !Number.isFinite(mi) || h < 0 || h > 23 || mi < 0 || mi > 59) return null;
+    return String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0');
+  }
+  function openingSeconds() {
+    const t = normalizeRevealTime(configuredReveal);
+    if (!t) return DEFAULT_OPENING_SECONDS;
+    const parts = t.split(':');
+    return Number(parts[0]) * 3600 + Number(parts[1]) * 60;
+  }
+  function revealTime() {
+    return normalizeRevealTime(configuredReveal) || DEFAULT_REVEAL;
+  }
+  function revealParts() {
+    const parts = revealTime().split(':');
+    return { h: Number(parts[0]), mi: Number(parts[1]) };
+  }
+  function revealLabelAr() {
+    const p = revealParts();
+    const ar = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+    return ar(p.h) + ':' + ar(String(p.mi).padStart(2, '0'));
+  }
+  // تُستدعى من الصفحات بعد قراءة إعدادات الشاشة: تضبط موعد الكشف (08:30 افتراضيًا).
+  function setRevealTime(value) {
+    configuredReveal = normalizeRevealTime(value) || DEFAULT_REVEAL;
+    return configuredReveal;
+  }
+  // حدّ الخادم الثابت 08:30: القفل لا يفتح قبلها أبدًا مهما ضبطت اللوحة أبكر.
+  const SERVER_FLOOR_SECONDS = DEFAULT_OPENING_SECONDS;
   const timerByContainer = new WeakMap();
   const clock = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit',
@@ -17,11 +52,18 @@
     const parts = {};
     clock.formatToParts(date || new Date()).forEach(part => { parts[part.type] = part.value; });
     const current = (Number(parts.hour) % 24) * 3600 + Number(parts.minute) * 60 + Number(parts.second);
-    return Math.max(0, openingSeconds - current);
+    return Math.max(0, openingSeconds() - current);
   }
 
   function isWaiting(date) {
     return secondsRemaining(date) > 0;
+  }
+  // هل ساعة القاهرة الحالية قبل حدّ الخادم 08:30؟ (للضبط الأبكر من 08:30 من اللوحة)
+  function isBeforeServerFloor(date) {
+    const parts = {};
+    clock.formatToParts(date || new Date()).forEach(part => { parts[part.type] = part.value; });
+    const current = (Number(parts.hour) % 24) * 3600 + Number(parts.minute) * 60 + Number(parts.second);
+    return current < SERVER_FLOOR_SECONDS;
   }
 
   // مكوّنات ساعة القاهرة الحائطية (آمنة مع تغيير التوقيت الصيفي).
@@ -37,11 +79,11 @@
     };
   }
 
-  // الثواني المتبقية حتى 08:30 بتوقيت القاهرة في تاريخ الهدف (YYYY-MM-DD).
+  // الثواني المتبقية حتى موعد الكشف المضبوط بتوقيت القاهرة في تاريخ الهدف (YYYY-MM-DD).
   function secondsUntilTarget(date, targetDateStr) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(targetDateStr || ''));
     if (!match) return secondsRemaining(date);
-    // منتصف الليل: لو تاريخ الهدف بقى هو «اليوم» نفسه، الهدف هو 08:30 النهاردة
+    // منتصف الليل: لو تاريخ الهدف بقى هو «اليوم» نفسه، الهدف هو موعد الكشف النهاردة
     // (نفس العدّ الصباحي) — وإلا كان هيتحسب كأنه لبكرة 08:30 فيزيد 24 ساعة.
     const nowDateStr = (() => {
       const p0 = cairoParts(date);
@@ -51,11 +93,12 @@
     if (nowDateStr === String(targetDateStr)) return secondsRemaining(date);
     const p = cairoParts(date);
     const nowMs = Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s);
-    const targetMs = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 8, 30, 0);
+    const rp = revealParts();
+    const targetMs = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), rp.h, rp.mi, 0);
     return Math.max(0, Math.round((targetMs - nowMs) / 1000));
   }
 
-  // تاريخ الهدف الافتراضي: اليوم قبل 08:30، وإلا غدًا (حالة ما بعد آخر امتحان).
+  // تاريخ الهدف الافتراضي: اليوم قبل موعد الكشف، وإلا غدًا (حالة ما بعد آخر امتحان).
   function targetDateString(date) {
     const d = date || new Date();
     const p = cairoParts(d);
@@ -139,7 +182,7 @@
       '<div style="width:min(88%,760px);height:4px;border-radius:99px;background:linear-gradient(90deg,transparent,#F3A628,#ffe08a,#F3A628,transparent)"></div>' +
       digitRow('clamp(64px,7.5vw,132px)', 'clamp(120px,13vw,220px)', 'clamp(16px,1.5vw,26px)', 'clamp(10px,1.4vw,24px)') +
       (subjects && subjects.length ? subjectBlock(true, subjectLabel) : '') +
-      '<p style="margin:0;font-size:clamp(19px,2vw,36px);font-weight:800;color:#fff">سيظهر الجدول الساعة <span style="color:#F3A628">٨:٣٠</span> صباحًا بتوقيت القاهرة</p>' +
+      '<p style="margin:0;font-size:clamp(19px,2vw,36px);font-weight:800;color:#fff">سيظهر الجدول الساعة <span data-countdown-reveal style="color:#F3A628">' + revealLabelAr() + '</span> صباحًا بتوقيت القاهرة</p>' +
       '<p style="margin:0;font-size:clamp(15px,1.5vw,26px);font-weight:600;color:#9fb0d8">سيظهر الجدول تلقائيًا عند حلول الموعد دون الحاجة لتحديث الصفحة</p>' +
       '<div style="display:flex;align-items:center;gap:clamp(14px,1.8vw,30px);margin-top:clamp(4px,1vh,14px)">' +
         '<div style="background:#fff;border-radius:20px;padding:10px;box-shadow:0 14px 36px rgba(0,0,0,.35);line-height:0">' +
@@ -170,7 +213,7 @@
     ].join(';');
     card.innerHTML =
       '<h2 style="margin:0;font-size:25px;line-height:1.4;font-weight:900;color:#fff">جدول لجان الاختبارات</h2>' +
-      '<p style="margin:0;font-size:13.5px;font-weight:600;color:#c6d2f2">سيظهر الجدول الساعة ٨:٣٠ صباحًا بتوقيت القاهرة</p>' +
+      '<p style="margin:0;font-size:13.5px;font-weight:600;color:#c6d2f2">سيظهر الجدول الساعة <span data-countdown-reveal style="color:#F3A628;font-weight:800">' + revealLabelAr() + '</span> صباحًا بتوقيت القاهرة</p>' +
       '<div style="margin:0 auto">' +
         digitRow('clamp(34px,10vw,48px)', 'clamp(72px,21vw,98px)', '12px', '8px') +
       '</div>' +
@@ -268,6 +311,12 @@
           if (labelEl) labelEl.textContent = 'مواد اختبارات اليوم';
         }
       }
+      // تحديث نص موعد الكشف في الكارت لو اتغيّر من اللوحة أثناء العرض
+      const revealEl = card.querySelector('[data-countdown-reveal]');
+      if (revealEl) {
+        const txt = revealLabelAr();
+        if (revealEl.textContent !== txt) revealEl.textContent = txt;
+      }
       const remaining = state.targetDate ? secondsUntilTarget(new Date(), state.targetDate) : secondsRemaining();
       if (remaining <= 0) {
         const callback = state.onReady;
@@ -291,5 +340,5 @@
     if (timerByContainer.get(container) === state) state.timer = setInterval(state.tick, 250);
   }
 
-  window.CITLExamCountdown = { isWaiting: isWaiting, isWaitingFor: isWaitingFor, secondsUntilTarget: secondsUntilTarget, targetDateString: targetDateString, cairoParts: cairoParts, show: show, clear: clear };
+  window.CITLExamCountdown = { isWaiting: isWaiting, isWaitingFor: isWaitingFor, secondsUntilTarget: secondsUntilTarget, targetDateString: targetDateString, cairoParts: cairoParts, show: show, clear: clear, setRevealTime: setRevealTime, revealTime: revealTime, normalizeRevealTime: normalizeRevealTime, isBeforeServerFloor: isBeforeServerFloor };
 })();

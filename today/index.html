@@ -56,7 +56,7 @@
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui">
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/exam-countdown.js?v=20270102-midnight-flip3"></script>
+<script src="/assets/exam-countdown.js?v=20270102-reveal-time1"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="h-[100dvh] flex flex-col overflow-hidden" oncontextmenu="return false;" oncopy="return false;" oncut="return false;" onpaste="return false;" ondragstart="return false;" ondrop="return false;">
@@ -298,6 +298,8 @@
                         todayStr = testDate;
                         console.log('🚨 وضع التجربة مفعل في صفحة Today: يتم عرض اختبارات يوم', todayStr);
                     }
+                    // موعد كشف جدول الامتحانات من اللوحة (افتراضي 08:30 قاهرة لو مش صالح/مش موجود).
+                    try { if (window.CITLExamCountdown && typeof window.CITLExamCountdown.setRevealTime === 'function') window.CITLExamCountdown.setRevealTime(cfg.examRevealTime); } catch (_) {}
                 } catch (_) {}
 
                 if (!isCurrentFetch()) return;
@@ -305,7 +307,7 @@
                 const displayDate = new Date(todayStr + 'T12:00:00');
                 dateLabel.innerHTML = `<span class="text-[11px] font-black text-[#2A3475] mb-0.5 drop-shadow-sm">${displayDate.toLocaleDateString('ar-EG', { weekday: 'long' })}</span><span class="text-[10px] font-english font-bold text-[#2A3475]/90 bg-white/30 px-2 py-0.5 rounded shadow-sm">${displayDate.toLocaleDateString('ar-EG', { day: '2-digit', month: 'short' })}</span>`;
 
-                // القفل الكامل: قبل 08:30 لا نطلب إلا أسماء المواد من الخادم،
+                // القفل الكامل: قبل موعد الكشف لا نطلب إلا أسماء المواد من الخادم،
                 // وبعدها نطلب الجدول الكامل — لا تفاصيل تصل المتصفح قبل الموعد.
                 let exams = null;
                 if (todayEveningTarget && !window.CITLExamCountdown.isWaitingFor(new Date(), todayEveningTarget)) {
@@ -316,7 +318,12 @@
                     await showTodayEveningCountdown(container, todayStr);
                     return;
                 }
-                if (window.CITLExamCountdown.isWaiting()) {
+                // حدّ الخادم 08:30 ثابت: لو اللوحة ضُبطت أبكر، نفضل في حالة الانتظار
+                // (أسماء فقط) حتى يفتح القفل فعليًا — بدون وميض «لا توجد لجان» وبدون سبام.
+                const beforeServerFloor = typeof window.CITLExamCountdown.isBeforeServerFloor === 'function'
+                    ? window.CITLExamCountdown.isBeforeServerFloor()
+                    : false;
+                if (window.CITLExamCountdown.isWaiting() || beforeServerFloor) {
                     const { data: subjects, error: subjectsError } = await supabaseClient
                         .rpc('citl_exam_today_subjects', { p_date: todayStr });
                     if (subjectsError) throw subjectsError;

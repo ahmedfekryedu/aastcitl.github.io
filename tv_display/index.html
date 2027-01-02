@@ -1238,7 +1238,7 @@ body.tv-display-page .schedule-instructor {
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui"></script>
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/exam-countdown.js?v=20270102-midnight-flip3"></script>
+<script src="/assets/exam-countdown.js?v=20270102-reveal-time1"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="tv-display-page low-power tv-rotate-cw flex flex-col h-screen">
@@ -1484,6 +1484,8 @@ function applyTvDisplayConfig(config) {
     // القاعدة دي بتتطبق تلقائياً حتى لو مفتاح اللوحة مش محفوظ في الإعدادات بعد (افتراضي مفعّلة)،
     // ولو اللوحة حفظت false صراحة بنحترمها ونلغي تقصير الصفحة المختلطة.
     window.tvExamMixedHalf = safeConfig.examMixedHalfDuration !== false;
+    // موعد كشف جدول الامتحانات من اللوحة (افتراضي 08:30 قاهرة لو مش صالح/مش موجود).
+    try { if (window.CITLExamCountdown && typeof window.CITLExamCountdown.setRevealTime === 'function') window.CITLExamCountdown.setRevealTime(safeConfig.examRevealTime); } catch (e) {}
     // لو الإعدادات وصلت بعد ما الصفحة الحالية اترسمت، أعد احتساب مدتها فوراً بنفس القواعد
     // (بدون إعادة رسم) عشان العدّاد والشريط الأحمر يعكسوا المدة الصح من أول لحظة.
     try {

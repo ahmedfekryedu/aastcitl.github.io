@@ -425,7 +425,7 @@ body.tv-display-page > footer {
 .progress-bar {
     height: 100%;
     width: 100%;
-    background: linear-gradient(90deg, var(--citl-gold), #ffe08a, var(--citl-gold)) !important;
+    background: linear-gradient(90deg, #dc2626, #f87171, #dc2626) !important;
     transform: scaleX(0);
     transform-origin: left center;
     will-change: transform;
@@ -942,8 +942,9 @@ body.tv-display-page .study-focus-pill.live,
 body.tv-display-page .study-focus-countdown.live {
     --citl-live-halo: rgba(5, 150, 105, .65);
 }
-/* QR spotlight: after a full exam cycle the header QR grows to center stage on the countdown-style blue card. */
-.citl-qr-spotlight{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2.4vh,30px);padding:clamp(16px,3vh,40px) clamp(20px,4vw,72px);text-align:center;font-family:Cairo,sans-serif;color:#fff;background:radial-gradient(1100px 620px at 82% -10%,rgba(243,166,40,.16),transparent 62%),radial-gradient(900px 560px at 8% 112%,rgba(70,110,255,.14),transparent 60%),linear-gradient(160deg,#232c63 0%,#171f47 55%,#101735 100%);opacity:0;transition:opacity .45s ease}
+/* QR spotlight: after a full exam cycle the header QR grows to center stage on the countdown-style blue card.
+   The card fills only the schedule-card area (#content-container); page header and footer stay visible. */
+.citl-qr-spotlight{position:absolute;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2.4vh,30px);padding:clamp(16px,3vh,40px) clamp(20px,4vw,72px);text-align:center;font-family:Cairo,sans-serif;color:#fff;border-radius:20px;overflow:hidden;background:radial-gradient(1100px 620px at 82% -10%,rgba(243,166,40,.16),transparent 62%),radial-gradient(900px 560px at 8% 112%,rgba(70,110,255,.14),transparent 60%),linear-gradient(160deg,#232c63 0%,#171f47 55%,#101735 100%);opacity:0;transition:opacity .45s ease}
 .citl-qr-spotlight.is-open{opacity:1}
 .citl-qr-spotlight .citl-qr-spot-title{font-size:clamp(34px,4vw,72px);font-weight:900;line-height:1.25;text-shadow:0 6px 28px rgba(0,0,0,.35)}
 .citl-qr-spotlight .citl-qr-spot-sub{font-size:clamp(17px,1.8vw,32px);font-weight:700;color:#c6d2f2}
@@ -2329,7 +2330,8 @@ const paginationHtml = pageData.totalPages > 1
 
 let slideshowGeneration=0;
 /* QR spotlight (exam view only): once per full cycle, the header QR grows from its
-   exact on-screen spot onto a full-screen blue card for 10s, then the cycle resumes at page 1. */
+   exact on-screen spot onto a blue card inside the schedule-card area for 15s (page header
+   and footer stay visible), then the cycle resumes at page 1. */
 let qrSpotlightBusy = false;
 function showExamQrSpotlight(done) {
     const finish = () => { qrSpotlightBusy = false; if (typeof done === 'function') done(); };
@@ -2338,7 +2340,7 @@ function showExamQrSpotlight(done) {
     if (!qrBox || !qrImg || qrSpotlightBusy || !isExamMode || isExamCountdownWaiting()) { finish(); return; }
     qrSpotlightBusy = true;
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const MOVE_MS = reduced ? 1 : 850, HOLD_MS = 10000;
+    const MOVE_MS = reduced ? 1 : 850, HOLD_MS = 15000;
     // FLIP: clone the header QR box fixed at its exact spot, then fly it onto the card QR.
     // The TV body is rotated 90deg, so local translate axes do not match viewport axes:
     // measure the clone's own axis mapping with two probe translates and solve for targets.
@@ -2347,13 +2349,12 @@ function showExamQrSpotlight(done) {
     // Build a plain white shell sized exactly like the header QR image instead.
     const clone = document.createElement('div');
     clone.className = 'citl-qr-spot-clone';
-    const pad = (qrBox.offsetWidth - (qrImg.offsetWidth || 68)) / 2 || 8;
     const cloneImgEl = document.createElement('img');
     cloneImgEl.src = qrImg.src;
     cloneImgEl.alt = '';
     cloneImgEl.style.cssText = 'display:block;width:' + (qrImg.offsetWidth || 68) + 'px;height:' + (qrImg.offsetHeight || 68) + 'px;';
     clone.appendChild(cloneImgEl);
-    clone.style.cssText = 'position:fixed;z-index:90;left:0;top:0;margin:0;padding:' + pad + 'px;box-sizing:border-box;background:#fff;border-radius:16px;line-height:0;pointer-events:none;will-change:transform;transform-origin:top left;';
+    clone.style.cssText = 'position:fixed;z-index:90;left:0;top:0;margin:0;background:#fff;line-height:0;pointer-events:none;will-change:transform;transform-origin:top left;';
     document.body.appendChild(clone);
     const cloneImg = cloneImgEl;
     clone.style.transition = 'none';
@@ -2374,25 +2375,54 @@ function showExamQrSpotlight(done) {
         if (!det) return { tx: 0, ty: 0 };
         return { tx: (rx * axisY.y - ry * axisY.x) / det, ty: (axisX.x * ry - axisX.y * rx) / det };
     };
-    const startPos = solveTranslate(qrImg.getBoundingClientRect(), 1);
-    const startTransform = 'translate(' + startPos.tx + 'px,' + startPos.ty + 'px) scale(1)';
-    clone.style.transform = startTransform;
+    const det = axisX.x * axisY.y - axisY.x * axisX.y;
+    // Self-correcting placement: put the clone down, measure where its image actually
+    // landed, and nudge the translate by the exact viewport error (rotated axes included).
+    const correctTranslate = (tx, ty, s, targetRect) => {
+        clone.style.transition = 'none';
+        clone.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + s + ')';
+        void clone.offsetWidth;
+        const r = cloneImg.getBoundingClientRect();
+        const ex = targetRect.left - r.left, ey = targetRect.top - r.top;
+        if (!det) return { tx: tx, ty: ty };
+        return { tx: tx + (ex * axisY.y - ey * axisY.x) / det, ty: ty + (axisX.x * ey - axisX.y * ex) / det };
+    };
     const overlay = document.createElement('section');
     overlay.className = 'citl-qr-spotlight';
     overlay.setAttribute('dir', 'rtl');
     overlay.innerHTML = '<div class="citl-qr-spot-title">امسح الرمز بكاميرا هاتفك</div>' +
         '<div class="citl-qr-spot-bar"></div>' +
         '<div class="citl-qr-spot-qr"><img src="qr.png" alt="امسح الرمز لفتح صفحة جدول لجان الاختبارات على هاتفك"></div>' +
-        '<div class="citl-qr-spot-sub">لعرض جدول لجان الاختبارات على هاتفك فور ظهوره</div>';
-    document.body.appendChild(overlay);
+        '<div class="citl-qr-spot-sub">لعرض جدول لجان الاختبارات على هاتفك</div>';
+    // Card lives inside the schedule-card area only, so the page header/footer remain visible.
+    const spotHost = qrBox.closest('#content-container') || document.body;
+    if (spotHost !== document.body) spotHost.style.position = 'relative';
+    spotHost.appendChild(overlay);
     qrBox.style.visibility = 'hidden';
     const targetImg = overlay.querySelector('.citl-qr-spot-qr img');
+    const targetWrap = overlay.querySelector('.citl-qr-spot-qr');
+    // Exactly one QR on screen at any moment: the flying clone is the only visible QR.
+    // The card's own QR stays hidden (layout preserved) under the landed clone for the whole
+    // effect, so clone and card QR can never appear side by side as a duplicate.
+    targetImg.style.visibility = 'hidden';
+    const srcImgW = qrImg.offsetWidth || 68;
+    const scale = targetImg.offsetWidth && srcImgW ? targetImg.offsetWidth / srcImgW : 1;
+    // Shell padding/radius matched to the card wrap so the landed clone coincides with it.
+    const shellPad = Math.max(0, ((targetWrap.offsetWidth || 368) / scale - srcImgW) / 2);
+    clone.style.padding = shellPad + 'px';
+    clone.style.borderRadius = (24 / scale) + 'px';
+    const startGuess = solveTranslate(qrImg.getBoundingClientRect(), 1);
+    const startPos = correctTranslate(startGuess.tx, startGuess.ty, 1, qrImg.getBoundingClientRect());
+    const startTransform = 'translate(' + startPos.tx + 'px,' + startPos.ty + 'px) scale(1)';
+    clone.style.transform = startTransform;
     requestAnimationFrame(() => {
         overlay.classList.add('is-open');
-        // Grow by the layout-size ratio (centered QR 340px vs header QR 68px = 5x on TV).
-        const srcImgW = qrImg.offsetWidth || 68;
-        const scale = targetImg.offsetWidth && srcImgW ? targetImg.offsetWidth / srcImgW : 1;
-        const endPos = solveTranslate(targetImg.getBoundingClientRect(), scale);
+        const targetRect = targetImg.getBoundingClientRect();
+        const endGuess = solveTranslate(targetRect, scale);
+        const endPos = correctTranslate(endGuess.tx, endGuess.ty, scale, targetRect);
+        clone.style.transition = 'none';
+        clone.style.transform = startTransform;
+        void clone.offsetWidth;
         clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1)';
         clone.style.transform = 'translate(' + endPos.tx + 'px,' + endPos.ty + 'px) scale(' + scale + ')';
     });

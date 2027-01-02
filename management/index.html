@@ -67,7 +67,7 @@
        </div>
        <div id="schedule-exam-options" class="grid" hidden>
         <label>سنة استخراج امتحانات PDF<input id="schedule-exam-year" type="number" min="2000" max="2100" placeholder="السنة المكتوبة في الجدول"></label>
-        <label class="check citl-exam-pause-toggle"><input id="schedule-exam-pause" type="checkbox" role="switch" aria-label="إيقاف الدراسة خلال الامتحانات عند الحفظ"><span class="citl-pause-track" aria-hidden="true"></span><span>إيقاف الدراسة خلال الامتحانات عند الحفظ</span><span id="schedule-exam-pause-state" class="citl-pause-state">مطفأ</span></label>
+        <label class="check citl-exam-pause-toggle"><input id="schedule-exam-pause" type="checkbox" role="switch" aria-label="إيقاف الدراسة خلال الاختبارات عند حفظ الجدول"><span class="citl-pause-track" aria-hidden="true"></span><span>إيقاف الدراسة خلال الاختبارات عند حفظ الجدول<small style="display:block">الخيار يخص الرفع الحالي؛ إطفاؤه لا يلغي إيقافًا محفوظًا سابقًا، ولا تُسترجع حالته بعد تحديث الصفحة.</small></span><span id="schedule-exam-pause-state" class="citl-pause-state">مطفأ</span></label>
         <label>بداية الامتحانات<input id="schedule-exam-from" type="date"></label><label>نهاية الامتحانات<input id="schedule-exam-to" type="date"></label>
        </div>
        <details id="schedule-pdf-review" hidden class="schedule-section"><summary>تفاصيل التحويل (اختياري)</summary><p id="schedule-pdf-result"></p><button id="schedule-download-sql" type="button" class="secondary">تنزيل SQL بنفس ناتج البرنامج</button> <button id="schedule-download-report" type="button" class="secondary">تنزيل تقرير التحويل</button></details>

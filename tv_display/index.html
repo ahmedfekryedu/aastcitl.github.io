@@ -125,7 +125,7 @@ body.tv-display-page > header p {
     font-size: clamp(12px, 1.05vw, 17px) !important;
 }
 body.tv-display-page > header p.citl-college-line {
-    font-size: clamp(14px, 1.3vw, 21px) !important;
+    font-size: clamp(15px, 1.42vw, 23px) !important;
 }
 #current-time {
     color: #fff !important;
@@ -1174,14 +1174,14 @@ body.tv-display-page .schedule-instructor {
 <link rel="stylesheet" href="/assets/tv-study.css?v=20261230-exams-tv-split-v10">
 <script src="/assets/read-timeout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/study-model.js?v=20261202-tv-bookings-v2"></script>
 <script src="/vendor/qrcode-1.5.4.min.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-audio.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/tv-display-dates.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-room-catalog.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/video-layout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-media-player.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-study.js?v=20261202-tv-bookings-v2"></script>
+<script src="/assets/tv-display-dates.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-room-catalog.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/video-layout.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-media-player.js?v=20261028-r7.3.3.8-wa-ui"></script><script src="/assets/tv-study.js?v=20270102-tv-bookings-v3"></script>
 <link rel="preload" href="/assets/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/fonts.css?v=20261028-r7.3.3.8-wa-ui">
 <script src="/assets/news-ticker.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <script defer src="/assets/site-updates.js?v=20261028-r7.3.3.8-wa-ui"></script>
 <link rel="stylesheet" href="/assets/service-availability.css?v=20261028-r7.3.3.8-wa-ui">
 <script src="/assets/service-connection.js?v=20261028-r7.3.3.8-wa-ui"></script>
-<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r6"></script>
+<script src="/assets/exam-countdown.js?v=20270102-exam-countdown-0830-r7"></script>
 <script src="/assets/service-availability.js?v=20261028-r7.3.3.8-wa-ui"></script>
 </head>
 <body class="tv-display-page low-power tv-rotate-cw flex flex-col h-screen">
@@ -1198,9 +1198,9 @@ body.tv-display-page .schedule-instructor {
                 </div>
             </div>
                         <div>
-                <h1 id="main-header-title" class="text-3xl font-black tracking-wide text-white drop-shadow-md transition-all duration-300">شاشة الجداول الدراسية اليومية</h1>
-                <p class="text-white text-base font-bold mt-1" style="color:#fff !important">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</p>
-                <p class="citl-college-line text-white text-xl font-semibold" style="color:#fff !important">كلية النقل الدولي واللوجستيات</p>
+                <p data-tv-academy class="text-white text-base font-bold" style="color:#fff !important">الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</p>
+                <h1 id="main-header-title" class="text-3xl font-black tracking-wide text-white drop-shadow-md transition-all duration-300 my-1">شاشة الجداول الدراسية اليومية</h1>
+                <p data-tv-college class="citl-college-line text-white text-xl font-semibold" style="color:#fff !important">كلية النقل الدولي واللوجستيات</p>
             </div>
         </div>
         <div dir="rtl" class="flex flex-col items-start">
@@ -1597,17 +1597,54 @@ function tvIsLectureStillVisible(item) {
 }
 
         // --- الساعة ---
+        const TV_HEADER_TITLES = {
+            ar: { study: 'شاشة الجداول الدراسية اليومية', exams: 'شاشة جداول الاختبارات اليومية', ads: 'لوحة الإعلانات والفعاليات الأكاديمية' },
+            en: { study: 'Daily Study Schedules Screen', exams: 'Daily Exam Schedules Screen', ads: 'Announcements & Academic Events Board' }
+        };
+        let tvHeaderTitleKey = 'study';
+        function tvLang() { return window.__CITL_UI_LANG__ === 'en' ? 'en' : 'ar'; }
+        function tvTitleText(key) { return (TV_HEADER_TITLES[tvLang()] || TV_HEADER_TITLES.ar)[key] || key; }
         function updateClock() {
             const now = new Date();
-            document.getElementById('current-time').textContent = now.toLocaleTimeString('ar-EG-u-nu-arab', { hour12: true, hour: '2-digit', minute: '2-digit' });
-            document.getElementById('current-date').textContent = now.toLocaleDateString('ar-EG-u-nu-arab', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric'
-        });
+            if (tvLang() === 'en') {
+                document.getElementById('current-time').textContent = now.toLocaleTimeString('en-GB', { hour12: true, hour: '2-digit', minute: '2-digit' });
+                document.getElementById('current-date').textContent = now.toLocaleDateString('en-GB', {
+                    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+                });
+            } else {
+                document.getElementById('current-time').textContent = now.toLocaleTimeString('ar-EG-u-nu-arab', { hour12: true, hour: '2-digit', minute: '2-digit' });
+                document.getElementById('current-date').textContent = now.toLocaleDateString('ar-EG-u-nu-arab', {
+                    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+                });
+            }
+        }
+        function applyTvLang() {
+            const en = tvLang() === 'en';
+            const acad = document.querySelector('[data-tv-academy]');
+            const coll = document.querySelector('[data-tv-college]');
+            if (acad) acad.textContent = en ? 'Arab Academy for Science, Technology & Maritime Transport' : 'الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري';
+            if (coll) coll.textContent = en ? 'College of International Transport & Logistics' : 'كلية النقل الدولي واللوجستيات';
+            const titleEl = document.getElementById('main-header-title');
+            if (titleEl) titleEl.textContent = tvTitleText(tvHeaderTitleKey);
+            document.documentElement.lang = en ? 'en' : 'ar';
+            updateClock();
         }
         setInterval(updateClock, 1000); updateClock();
+        if (window.CITLExamCountdown && typeof window.CITLExamCountdown.startLangToggle === 'function') {
+            window.CITLExamCountdown.startLangToggle();
+            applyTvLang();
+            const prevSetLang = window.CITLExamCountdown.setLang;
+            window.CITLExamCountdown.setLang = function (l) {
+                const r = prevSetLang(l);
+                applyTvLang();
+                try { renderMasterSlide(currentMasterIndex); } catch (_) {}
+                return r;
+            };
+            setInterval(() => {
+                applyTvLang();
+                try { renderMasterSlide(currentMasterIndex); } catch (_) {}
+            }, 15000);
+        }
 
         function loadSettings() {
             const cached = localStorage.getItem('tv_display_config');
@@ -1947,7 +1984,8 @@ function formatPeriodTime(timeStr) {
     if (!timeStr) return '';
     const [h, m] = timeStr.split(':');
     let hours = parseInt(h);
-    const ampm = hours >= 12 ? 'م' : 'ص';
+    const en = typeof tvLang === 'function' && tvLang() === 'en';
+    const ampm = hours >= 12 ? (en ? 'PM' : 'م') : (en ? 'AM' : 'ص');
     hours = hours % 12;
     hours = hours ? hours : 12; 
     return `${hours}:${m} ${ampm}`;
@@ -2028,7 +2066,7 @@ function renderMasterSlide(index, preserveMedia = false) {
         updateHeaderTitle('شاشة جداول الاختبارات اليومية');
         const container = document.getElementById('content-container');
         if (container && !container.querySelector('.exam-empty')) {
-            container.innerHTML = '<section class="room-card study-screen study-empty exam-empty"><h2>لا توجد لجان اختبارات اليوم</h2></section>';
+            container.innerHTML = tvLang() === 'en' ? '<section class="room-card study-screen study-empty exam-empty"><h2>No exam committees today</h2></section>' : '<section class="room-card study-screen study-empty exam-empty"><h2>لا توجد لجان اختبارات اليوم</h2></section>';
         }
         currentSlideDurationMs = window.tvExamDurationMs || 15000;
         window.CITLTVMedia.releasePrevious();
@@ -2049,7 +2087,8 @@ function formatPeriodTime(timeStr) {
     if (!timeStr) return '';
     const [h, m] = timeStr.split(':');
     let hours = parseInt(h);
-    const ampm = hours >= 12 ? 'م' : 'ص';
+    const en = typeof tvLang === 'function' && tvLang() === 'en';
+    const ampm = hours >= 12 ? (en ? 'PM' : 'م') : (en ? 'AM' : 'ص');
     hours = hours % 12;
     hours = hours ? hours : 12; 
     return `${hours}:${m} ${ampm}`;
@@ -2067,12 +2106,13 @@ function showExamPage(pageIndex) {
     const escapeHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     
     // سحب تاريخ اليوم وتجهيزه بشكل بارز جداً
-    const formattedDate = pageData.dateStr ? new Date(pageData.dateStr).toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : 'اليوم';
+    const en = tvLang() === 'en';
+    const formattedDate = pageData.dateStr ? new Date(pageData.dateStr).toLocaleDateString(en ? 'en-GB' : 'ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : (en ? 'Today' : 'اليوم');
 
 const paginationHtml = pageData.totalPages > 1 
         ? `<div class="exam-pro-page">
                <i class="fas fa-layer-group"></i>
-               <span>صفحة ${pageData.currentPage} من ${pageData.totalPages}</span>
+               <span>${en ? 'Page ' + pageData.currentPage + ' of ' + pageData.totalPages : 'صفحة ' + pageData.currentPage + ' من ' + pageData.totalPages}</span>
            </div>`
         : '';
 
@@ -2088,8 +2128,8 @@ const paginationHtml = pageData.totalPages > 1
         
         // 🔥 الخط الفاصل
         if (item.isDivider) {
-            const continuationText = item.isContinuation ? ' <span class="bg-yellow-400/20 text-yellow-300 border border-yellow-400/30 px-2 py-0.5 rounded-md text-xs mr-2 animate-pulse font-bold">(يتبع)</span>' : '';
-            const pTitle = `فترة ${formatPeriodTime(item.startTime)} إلى ${formatPeriodTime(item.endTime)}`;
+            const continuationText = item.isContinuation ? ` <span class="bg-yellow-400/20 text-yellow-300 border border-yellow-400/30 px-2 py-0.5 rounded-md text-xs mr-2 animate-pulse font-bold">(${en ? 'continued' : 'يتبع'})</span>` : '';
+            const pTitle = en ? `Period ${formatPeriodTime(item.startTime)} to ${formatPeriodTime(item.endTime)}` : `فترة ${formatPeriodTime(item.startTime)} إلى ${formatPeriodTime(item.endTime)}`;
             
             rowsHTML += `
                 <div class="stagger-row w-full flex items-center justify-center shrink-0 py-3" style="animation-delay:${delay}ms">
@@ -2126,15 +2166,15 @@ const paginationHtml = pageData.totalPages > 1
 
                 // 🔥 تطبيق خوارزمية الفحص المصححة والكاملة
                 if (currentMins > endMins) {
-                    timeBadge = `<span class="absolute -top-3.5 -right-2 bg-gray-100 text-gray-500 border border-gray-300 text-[10px] px-2 py-0.5 rounded-md font-black flex items-center gap-1 shadow-sm z-10"><i class="fas fa-check-circle"></i>انتهى</span>`;
+                    timeBadge = `<span class="absolute -top-3.5 -right-2 bg-gray-100 text-gray-500 border border-gray-300 text-[10px] px-2 py-0.5 rounded-md font-black flex items-center gap-1 shadow-sm z-10"><i class="fas fa-check-circle"></i>${en ? 'Ended' : 'انتهى'}</span>`;
                 } else if (currentMins >= startMins && currentMins <= endMins) {
-                    timeBadge = `<span class="absolute -top-3.5 -right-2 bg-red-100 text-red-700 border border-red-300 text-[10px] px-2 py-0.5 rounded-md font-black animate-pulse flex items-center gap-1 shadow-sm z-10"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>جاري الآن</span>`;
+                    timeBadge = `<span class="absolute -top-3.5 -right-2 bg-red-100 text-red-700 border border-red-300 text-[10px] px-2 py-0.5 rounded-md font-black animate-pulse flex items-center gap-1 shadow-sm z-10"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>${en ? 'Live Now' : 'جاري الآن'}</span>`;
                     isCurrentExam = true; 
                 } else if (startMins > currentMins && startMins - currentMins <= 30) {
-                    timeBadge = `<span class="absolute -top-3.5 -right-2 bg-yellow-100 text-yellow-700 border border-yellow-300 text-[10px] px-2 py-0.5 rounded-md font-black flex items-center gap-1 shadow-sm z-10"><i class="fas fa-hourglass-half"></i>يبدأ قريباً</span>`;
+                    timeBadge = `<span class="absolute -top-3.5 -right-2 bg-yellow-100 text-yellow-700 border border-yellow-300 text-[10px] px-2 py-0.5 rounded-md font-black flex items-center gap-1 shadow-sm z-10"><i class="fas fa-hourglass-half"></i>${en ? 'Starting Soon' : 'يبدأ قريباً'}</span>`;
                 } else {
                     // وضِع باج (قادم) للجان التي لم تبدأ بعد ولسه بدري عليها
-                    timeBadge = `<span class="absolute -top-3.5 -right-2 bg-blue-100 text-blue-700 border border-blue-300 text-[10px] px-2 py-0.5 rounded-md font-black flex items-center gap-1 shadow-sm z-10"><i class="fas fa-clock"></i>قادم</span>`;
+                    timeBadge = `<span class="absolute -top-3.5 -right-2 bg-blue-100 text-blue-700 border border-blue-300 text-[10px] px-2 py-0.5 rounded-md font-black flex items-center gap-1 shadow-sm z-10"><i class="fas fa-clock"></i>${en ? 'Upcoming' : 'قادم'}</span>`;
                 }
             }
 
@@ -2161,7 +2201,7 @@ const paginationHtml = pageData.totalPages > 1
                 <div class="stagger-row flex-1 w-full ${rowBgClass} ${rowFinishedStyle} border border-gray-200 rounded-2xl shadow-sm px-4 py-2 flex items-center justify-between hover:border-[#2A3475]/30 transition-colors min-h-0 relative" style="animation-delay:${delay}ms">
                     
                     <div class="w-[8%] text-center flex flex-col items-center justify-center">
-                        <div class="text-[10px] text-gray-400 font-bold mb-1">الفرقة</div>
+                        <div class="text-[10px] text-gray-400 font-bold mb-1">${en ? 'Level' : 'الفرقة'}</div>
                         <div class="w-11 h-11 rounded-xl border flex items-center justify-center text-xl font-black shadow-sm ${levelColor}">
                             ${escapeHtml(exam.academic_level)}
                         </div>
@@ -2175,10 +2215,10 @@ const paginationHtml = pageData.totalPages > 1
                                 <i class="fas fa-hashtag text-[10px] text-gray-400"></i> ${escapeHtml(exam.course_code)}
                             </span>
                             <span class="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-black border shadow-sm ${exam.course_language === 'E' ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-orange-50 border-orange-200 text-orange-700'}">
-                                <i class="fas fa-language text-[11px]"></i> لغة: ${escapeHtml(exam.course_language)}
+                                <i class="fas fa-language text-[11px]"></i> ${en ? 'Lang: ' : 'لغة: '}${escapeHtml(exam.course_language)}
                             </span>
                             <span class="flex items-center gap-1 bg-indigo-50 border border-indigo-200 text-indigo-700 px-2 py-0.5 rounded-md text-[11px] font-black shadow-sm">
-                                <i class="fas fa-users text-[10px]"></i> مجموعة: ${escapeHtml(exam.group_number)}
+                                <i class="fas fa-users text-[10px]"></i> ${en ? 'Group: ' : 'مجموعة: '}${escapeHtml(exam.group_number)}
                             </span>
                         </div>
                     </div>
@@ -2213,14 +2253,14 @@ const paginationHtml = pageData.totalPages > 1
                 <div class="flex items-center gap-4">
                     <div class="exam-pro-qr">
                         <img src="qr.png" alt="Exam QR Code">
-                        <span>امسح للجدول</span>
+                        <span>${en ? 'Scan for schedule' : 'امسح للجدول'}</span>
                     </div>
                     <div>
-                        <div class="exam-pro-kicker"><i class="fas fa-clipboard-check"></i> جدول اللجان الرسمي</div>
-                        <h2 class="exam-pro-title">جداول اختبارات اليوم الكاملة</h2>
+                        <div class="exam-pro-kicker"><i class="fas fa-clipboard-check"></i> ${en ? 'Official Committees Schedule' : 'جدول اللجان الرسمي'}</div>
+                        <h2 class="exam-pro-title">${en ? "Today's Full Exam Schedules" : 'جداول اختبارات اليوم الكاملة'}</h2>
                         <div class="exam-pro-date">
                             <i class="fas fa-calendar-day"></i>
-                            <span>يوم ${formattedDate}</span>
+                            <span>${en ? formattedDate : 'يوم ' + formattedDate}</span>
                         </div>
                     </div>
                 </div>
@@ -2231,11 +2271,11 @@ const paginationHtml = pageData.totalPages > 1
             
             <div class="flex-1 flex flex-col overflow-hidden p-5 relative">
                 <div class="exam-pro-table-head shrink-0 flex items-center justify-between text-sm font-black tracking-wide">
-                    <div class="w-[8%] text-center">الفرقة</div>
-                    <div class="w-[34%] text-right px-3"><i class="fas fa-book-open"></i> المقرر الدراسي</div>
-                    <div class="w-[18%] text-center px-3"><i class="far fa-clock"></i> توقيت الاختبار</div>
-                    <div class="w-[22%] text-right px-3"><i class="fas fa-user-tie"></i> أستاذ المادة</div>
-                    <div class="w-[18%] text-center"><i class="fas fa-door-open"></i> لجنة الاختبار</div>
+                    <div class="w-[8%] text-center">${en ? 'Level' : 'الفرقة'}</div>
+                    <div class="w-[34%] text-right px-3"><i class="fas fa-book-open"></i> ${en ? 'Course' : 'المقرر الدراسي'}</div>
+                    <div class="w-[18%] text-center px-3"><i class="far fa-clock"></i> ${en ? 'Exam Time' : 'توقيت الاختبار'}</div>
+                    <div class="w-[22%] text-right px-3"><i class="fas fa-user-tie"></i> ${en ? 'Instructor' : 'أستاذ المادة'}</div>
+                    <div class="w-[18%] text-center"><i class="fas fa-door-open"></i> ${en ? 'Exam Hall' : 'لجنة الاختبار'}</div>
                 </div>
                 
                 <div class="flex-1 flex flex-col gap-2 min-h-0 pb-1">
@@ -2659,9 +2699,12 @@ window.updateHeaderTitle = function(newTitle) {
     const headerTitle = document.getElementById('main-header-title');
     clearTimeout(headerTitleTimer);
     if (!headerTitle) return;
-    if (headerTitle.textContent === newTitle) { headerTitle.style.opacity='1'; headerTitle.style.transform='none'; return; }
-    
-    headerTitle.textContent = newTitle;
+    const keyByArabic = { 'شاشة الجداول الدراسية اليومية': 'study', 'شاشة جداول الاختبارات اليومية': 'exams', 'لوحة الإعلانات والفعاليات الأكاديمية': 'ads' };
+    const key = keyByArabic[newTitle] || newTitle;
+    if (TV_HEADER_TITLES.ar[key] || TV_HEADER_TITLES.en[key]) tvHeaderTitleKey = key;
+    const shown = tvTitleText(key);
+    if (headerTitle.textContent === shown) { headerTitle.style.opacity='1'; headerTitle.style.transform='none'; return; }
+    headerTitle.textContent = shown;
     headerTitle.style.opacity = '1';
     headerTitle.style.transform = 'none';
 };

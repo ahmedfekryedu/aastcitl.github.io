@@ -4,6 +4,8 @@
   let config={},playlist=[],lastGood=null,stale=false,currentKey='',posterOffset=0,posterTotal=0,adsPerCycle=0;
   let lastMarkup='',qrImage=null;
   const storage={get(key){try{return JSON.parse(localStorage.getItem(key)||'null');}catch(_){return null;}},set(key,v){try{localStorage.setItem(key,JSON.stringify(v));}catch(_){}}};
+  const en=()=>root.__CITL_UI_LANG__==='en';
+  const L=(ar,enTxt)=>en()?enTxt:ar;
   const clamp=(v,lo,hi,fallback)=>Number.isFinite(Number(v))?Math.min(hi,Math.max(lo,Number(v))):fallback;
   function configure(value){config={roomWindows:value?.studyRoomWindows||{},enabled:value?.studyEnhancedDisplayEnabled!==false,rows:clamp(value?.studyRowsPerPage,2,5,4),every:clamp(value?.studySlidesPerPoster,1,6,2),mode:value?.studyRotationMode==='grouped'?'grouped':'interleaved',adaptive:value?.studyAdaptiveDuration!==false};}
   function accept(result,date){
@@ -15,15 +17,15 @@
   function status(){
     if(!stale)return '';
     const time=lastGood?new Date(lastGood.at).toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'}):'';
-    return `<div class="study-sync" role="status"><i class="fas fa-wifi" aria-hidden="true"></i> ${(root.navigator.onLine===false?'الجهاز غير متصل بالإنترنت':'تعذر تحديث الجداول مؤقتًا')+(lastGood?' · نعرض آخر تحديث اليوم '+M.escape(time):' · جارٍ إعادة المحاولة')}</div>`;
+    return `<div class="study-sync" role="status"><i class="fas fa-wifi" aria-hidden="true"></i> ${(root.navigator.onLine===false?L('الجهاز غير متصل بالإنترنت','Device is offline'):L('تعذر تحديث الجداول مؤقتًا','Could not update schedules temporarily'))+(lastGood?L(' · نعرض آخر تحديث اليوم ',' · Last update today ')+M.escape(time):L(' · جارٍ إعادة المحاولة',' · Retrying'))}</div>`;
   }
   function formatDurationAr(totalMins){
     const m=Math.max(0,Math.round(totalMins));
-    const minWord=n=>n===1?'دقيقة':n===2?'دقيقتين':(n>=3&&n<=10)?`${n} دقائق`:`${n} دقيقة`;
-    const hrWord=n=>n===1?'ساعة':n===2?'ساعتين':(n>=3&&n<=10)?`${n} ساعات`:`${n} ساعة`;
+    const minWord=n=>en()?(n===1?'minute':`${n} minutes`):(n===1?'دقيقة':n===2?'دقيقتين':(n>=3&&n<=10)?`${n} دقائق`:`${n} دقيقة`);
+    const hrWord=n=>en()?(n===1?'hour':`${n} hours`):(n===1?'ساعة':n===2?'ساعتين':(n>=3&&n<=10)?`${n} ساعات`:`${n} ساعة`);
     if(m<60)return minWord(m);
     const h=Math.floor(m/60),rem=m%60;
-    return rem?`${hrWord(h)} و ${minWord(rem)}`:hrWord(h);
+    return rem?`${hrWord(h)} ${en()?'and':'و'} ${minWord(rem)}`:hrWord(h);
   }
   function isStartingSoon(row,now){
     if(M.state(row,now)!=='next')return false;
@@ -96,7 +98,7 @@
   }
   function nextCycle(){posterOffset+=Math.max(1,adsPerCycle);}
   function focus(row,title,now){
-    const isLive=title==='الآن';
+    const isLive=en()?(title==='Now'):title==='الآن';
     const icon=isLive?'fa-broadcast-tower':'fa-forward';
     let countdownHtml='';
     let soon=false;
@@ -104,24 +106,24 @@
       const t=M.slot(row.time_slot);
       if(isLive&&t.end!==null){
         const rem=t.end-now.minutes;
-        const txt=rem>0?`متبقي ${formatDurationAr(rem)}`:'تنتهي الآن';
+        const txt=rem>0?L(`متبقي ${formatDurationAr(rem)}`,`${formatDurationAr(rem)} remaining`):L('تنتهي الآن','Ends now');
         countdownHtml=`<span class="study-focus-countdown live"><i class="fas fa-hourglass-half" aria-hidden="true"></i> ${txt}</span>`;
       }else if(!isLive&&t.start!==null){
         const diff=t.start-now.minutes;
         soon=diff>0&&diff<=15;
-        const txt=diff>0?`تبدأ بعد ${formatDurationAr(diff)}`:'تبدأ الآن';
+        const txt=diff>0?L(`تبدأ بعد ${formatDurationAr(diff)}`,`Starts in ${formatDurationAr(diff)}`):L('تبدأ الآن','Starts now');
         countdownHtml=`<span class="study-focus-countdown ${soon?'soon':'next'}"><i class="fas fa-hourglass-start" aria-hidden="true"></i> ${txt}</span>`;
       }
     }
     const badge=isLive
-      ?(row?(countdownHtml||'<span class="study-focus-pill live"><i class="fas fa-circle" aria-hidden="true"></i> الآن</span>'):'<span class="study-focus-pill idle">متاحة</span>')
-      :(row?(countdownHtml||'<span class="study-focus-pill next"><i class="fas fa-clock" aria-hidden="true"></i> التالي</span>'):'<span class="study-focus-pill next"><i class="fas fa-clock" aria-hidden="true"></i> التالي</span>');
+      ?(row?(countdownHtml||`<span class="study-focus-pill live"><i class="fas fa-circle" aria-hidden="true"></i> ${L('الآن','Now')}</span>`):`<span class="study-focus-pill idle">${L('متاحة','Available')}</span>`)
+      :(row?(countdownHtml||`<span class="study-focus-pill next"><i class="fas fa-clock" aria-hidden="true"></i> ${L('التالي','Next')}</span>`):`<span class="study-focus-pill next"><i class="fas fa-clock" aria-hidden="true"></i> ${L('التالي','Next')}</span>`);
     const cardClass=isLive?(row?'study-focus-live':'study-focus-idle'):(soon?'study-focus-soon':'study-focus-next');
     const focusBar=(isLive&&row)?`<div class="study-focus-progress" aria-hidden="true"><div class="study-focus-progress-fill" style="width:${liveProgressPct(row,now)}%"></div></div>`:'';
     return `<div class="study-focus ${cardClass}">
       <div class="study-focus-top"><span class="study-focus-label"><i class="fas ${icon}" aria-hidden="true"></i> ${title}</span>${badge}</div>
-      <strong>${row?M.escape(row.course_name):isLive?'القاعة متاحة حاليًا':'لا توجد محاضرات تالية'}</strong>
-      <div class="study-focus-meta">${row?`<small class="study-focus-time" dir="ltr"><i class="far fa-clock" aria-hidden="true"></i> ${M.escape(M.slot(row.time_slot).label)}</small>${row.instructor?`<span class="study-focus-inst"><i class="fas fa-user-tie" aria-hidden="true"></i> ${M.escape(row.instructor)}</span>`:''}`:`<span class="study-focus-inst">${isLive?'جاهزة للاستخدام أو انتظار المحاضرة القادمة':'انتهت باقي الفترات المجدولة'}</span>`}</div>
+      <strong>${row?M.escape(row.course_name):isLive?L('القاعة متاحة حاليًا','The room is available now'):L('لا توجد محاضرات تالية','No upcoming lectures')}</strong>
+      <div class="study-focus-meta">${row?`<small class="study-focus-time" dir="ltr"><i class="far fa-clock" aria-hidden="true"></i> ${M.escape(M.slot(row.time_slot).label)}</small>${row.instructor?`<span class="study-focus-inst"><i class="fas fa-user-tie" aria-hidden="true"></i> ${M.escape(row.instructor)}</span>`:''}`:`<span class="study-focus-inst">${isLive?L('جاهزة للاستخدام أو انتظار المحاضرة القادمة','Ready for use or waiting for the next lecture'):L('انتهت باقي الفترات المجدولة','All remaining scheduled periods have ended')}</span>`}</div>
       ${focusBar}
     </div>`;
   }
@@ -175,50 +177,50 @@
   }
   function actionMetaBadge(act){
     if(!act)return '';
-    if(act.type==='cancel')return '<span class="study-act-chip is-cancel"><i class="fas fa-ban" aria-hidden="true"></i> محاضرة ملغاة</span>';
+    if(act.type==='cancel')return `<span class="study-act-chip is-cancel"><i class="fas fa-ban" aria-hidden="true"></i> ${L('محاضرة ملغاة','Cancelled lecture')}</span>`;
     if(act.type==='move_room'){
       return act.role==='moved_out'
-        ? `<span class="study-act-chip is-move"><i class="fas fa-arrow-left" aria-hidden="true"></i> نُقلت إلى قاعة <bdi dir="auto">${M.escape(act.toRoom)}</bdi></span>`
-        : `<span class="study-act-chip is-move"><i class="fas fa-sign-in-alt" aria-hidden="true"></i> منقولة من قاعة <bdi dir="auto">${M.escape(act.fromRoom)}</bdi></span>`;
+        ? `<span class="study-act-chip is-move"><i class="fas fa-arrow-left" aria-hidden="true"></i> ${L('نُقلت إلى قاعة','Moved to room')} <bdi dir="auto">${M.escape(act.toRoom)}</bdi></span>`
+        : `<span class="study-act-chip is-move"><i class="fas fa-sign-in-alt" aria-hidden="true"></i> ${L('منقولة من قاعة','Moved from room')} <bdi dir="auto">${M.escape(act.fromRoom)}</bdi></span>`;
     }
     if(act.type==='replace'){
-      const prev=act.originalInstructor&&act.originalInstructor!==act.replacementInstructor?` (بدلاً من ${M.escape(act.originalInstructor)})`:'';
-      return `<span class="study-act-chip is-replace"><i class="fas fa-user-check" aria-hidden="true"></i> إحلال محاضر${prev}</span>`;
+      const prev=act.originalInstructor&&act.originalInstructor!==act.replacementInstructor?L(` (بدلاً من ${M.escape(act.originalInstructor)})`,` (instead of ${M.escape(act.originalInstructor)})`):'';
+      return `<span class="study-act-chip is-replace"><i class="fas fa-user-check" aria-hidden="true"></i> ${L('إحلال محاضر','Instructor replacement')}${prev}</span>`;
     }
     if(act.type==='replace_and_move'){
-      const roomTxt=act.role==='moved_out'?`نُقلت لقاعة ${M.escape(act.toRoom)}`:`منقولة من قاعة ${M.escape(act.fromRoom)}`;
-      return `<span class="study-act-chip is-both"><i class="fas fa-exchange-alt" aria-hidden="true"></i> إحلال · ${roomTxt}</span>`;
+      const roomTxt=act.role==='moved_out'?L(`نُقلت لقاعة ${M.escape(act.toRoom)}`,`Moved to room ${M.escape(act.toRoom)}`):L(`منقولة من قاعة ${M.escape(act.fromRoom)}`,`Moved from room ${M.escape(act.fromRoom)}`);
+      return `<span class="study-act-chip is-both"><i class="fas fa-exchange-alt" aria-hidden="true"></i> ${L('إحلال','Replacement')} · ${roomTxt}</span>`;
     }
-    if(act.type==='booking_meeting')return '<span class="study-act-chip is-booking-meeting"><i class="fas fa-users" aria-hidden="true"></i> حجز اجتماع</span>';
-    if(act.type==='booking_lecture')return '<span class="study-act-chip is-booking-lecture"><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i> حجز محاضرة</span>';
-    if(act.type==='booking_other')return '<span class="study-act-chip is-booking-other"><i class="fas fa-calendar-check" aria-hidden="true"></i> حجز قاعة</span>';
+    if(act.type==='booking_meeting')return `<span class="study-act-chip is-booking-meeting"><i class="fas fa-users" aria-hidden="true"></i> ${L('حجز اجتماع','Meeting booking')}</span>`;
+    if(act.type==='booking_lecture')return `<span class="study-act-chip is-booking-lecture"><i class="fas fa-chalkboard-teacher" aria-hidden="true"></i> ${L('حجز محاضرة','Lecture booking')}</span>`;
+    if(act.type==='booking_other')return `<span class="study-act-chip is-booking-other"><i class="fas fa-calendar-check" aria-hidden="true"></i> ${L('حجز قاعة','Room booking')}</span>`;
     return '';
   }
   function renderRoom(page,container){
     ensureActionStyles();
     const now=M.cairo(),all=page.all,live=all.find(r=>M.state(r,now)==='live'),next=all.find(r=>M.state(r,now)==='next');
-    const formattedDate=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());
-    const labels={live:'جارية الآن',next:'قادمة',soon:'تبدأ قريباً',cancelled:'ملغاة',moved_out:'نُقلت لقاعة أخرى',scheduled:'مجدولة',ended:'انتهت'};
+    const formattedDate=new Intl.DateTimeFormat(en()?'en-GB':'ar-EG',{timeZone:'Africa/Cairo',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());
+    const labels=en()?{live:'Live Now',next:'Upcoming',soon:'Starting Soon',cancelled:'Cancelled',moved_out:'Moved to another room',scheduled:'Scheduled',ended:'Ended'}:{live:'جارية الآن',next:'قادمة',soon:'تبدأ قريباً',cancelled:'ملغاة',moved_out:'نُقلت لقاعة أخرى',scheduled:'مجدولة',ended:'انتهت'};
     const icons={live:'fa-circle-play',next:'fa-clock',soon:'fa-hourglass-half',cancelled:'fa-ban',moved_out:'fa-arrow-left',scheduled:'fa-calendar-check',ended:'fa-check'};
     const roomBadge=live
-      ? `<span class="study-room-pill is-live"><span class="study-dot"></span> مشغولة الآن</span>`
-      : `<span class="study-room-pill is-free"><i class="fas fa-check-circle" aria-hidden="true"></i> متاحة الآن</span>`;
+      ? `<span class="study-room-pill is-live"><span class="study-dot"></span> ${L('مشغولة الآن','Busy now')}</span>`
+      : `<span class="study-room-pill is-free"><i class="fas fa-check-circle" aria-hidden="true"></i> ${L('متاحة الآن','Available now')}</span>`;
     const markup=`<section class="room-card study-screen study-pro">
       <header class="study-heading">
         <div class="study-heading-main">
-          <div class="study-qr-box"><canvas id="study-tv-qr" aria-label="امسح لعرض جداول اليوم لكل القاعات على هاتفك"></canvas><span class="study-qr-cap">امسح للجدول</span></div>
+          <div class="study-qr-box"><canvas id="study-tv-qr" aria-label="${L('امسح لعرض جداول اليوم لكل القاعات على هاتفك','Scan to view today schedules for all rooms on your phone')}"></canvas><span class="study-qr-cap">${L('امسح للجدول','Scan for schedule')}</span></div>
           <div class="study-heading-title">
-            <div class="study-kicker-row">${roomBadge}<span class="study-count-chip"><i class="fas fa-list-ul" aria-hidden="true"></i> ${all.length} متبقية اليوم</span></div>
-            <h2><i class="fas fa-door-open study-room-ico" aria-hidden="true"></i> قاعة <bdi dir="auto">${M.escape(page.room)}</bdi></h2>
-            <div class="study-date"><i class="fas fa-calendar-day" aria-hidden="true"></i><span>يوم ${M.escape(formattedDate)}</span></div>
+            <div class="study-kicker-row">${roomBadge}<span class="study-count-chip"><i class="fas fa-list-ul" aria-hidden="true"></i> ${all.length} ${L('متبقية اليوم','remaining today')}</span></div>
+            <h2><i class="fas fa-door-open study-room-ico" aria-hidden="true"></i> ${L('قاعة','Room')} <bdi dir="auto">${M.escape(page.room)}</bdi></h2>
+            <div class="study-date"><i class="fas fa-calendar-day" aria-hidden="true"></i><span>${en()?M.escape(formattedDate):'يوم '+M.escape(formattedDate)}</span></div>
           </div>
         </div>
-        ${page.total>1?`<div class="study-page"><i class="fas fa-layer-group" aria-hidden="true"></i><span>صفحة ${page.page} من ${page.total}</span></div>`:''}
+        ${page.total>1?`<div class="study-page"><i class="fas fa-layer-group" aria-hidden="true"></i><span>${en()?`Page ${page.page} of ${page.total}`:`صفحة ${page.page} من ${page.total}`}</span></div>`:''}
       </header>
-      ${status()}<div class="study-focus-grid">${focus(live,'الآن',now)}${focus(next,'التالي',now)}</div>
-      <div class="study-table-head"><span><i class="far fa-clock" aria-hidden="true"></i> التوقيت</span><span><i class="fas fa-book-open" aria-hidden="true"></i> المقرر والمحاضر</span><span><i class="fas fa-signal" aria-hidden="true"></i> الحالة</span></div>
-      <div class="study-rows" style="--study-count:${page.rows.length}">${page.rows.map((row,idx)=>{const rawState=M.state(row,now);const act=M.actionInfo(row,now.date);const soon=isStartingSoon(row,now);const stateKey=soon?'soon':rawState;const pct=rawState==='live'?liveProgressPct(row,now):0;const liveRemMins=rawState==='live'&&M.slot(row.time_slot).end!==null?(M.slot(row.time_slot).end-now.minutes):0;const liveRemTxt=liveRemMins>0?`متبقي ${formatDurationAr(liveRemMins)}`:'تنتهي الآن';const inlineLiveBar=rawState==='live'?`<div class="study-live-meter" aria-label="${liveRemTxt}"><div class="study-live-meter-track"><div class="study-live-meter-fill" style="width:${pct}%"></div></div><span class="study-live-meter-pct"><i class="fas fa-hourglass-half" aria-hidden="true"></i> ${liveRemTxt}</span></div>`:'';const bottomLiveBar=rawState==='live'?`<div class="study-live-progress" aria-hidden="true"><div class="study-live-progress-fill" style="width:${pct}%"></div></div>`:'';const codeHtml=row.course_code?`<small class="study-code-pill" dir="auto"><i class="fas fa-hashtag" aria-hidden="true"></i> ${M.escape(row.course_code)}</small>`:'';const actBadge=actionMetaBadge(act);const extraCls=(act?.type==='replace'||act?.type==='replace_and_move'?' study-has-replace':'')+(act?.role==='moved_in'?' study-has-moved_in':'')+(act?.role==='booking'?' study-has-booking':'');const stateLabel=rawState==='moved_out'&&act?.toRoom?`نُقلت إلى ${M.escape(act.toRoom)}`:labels[stateKey];return `<article class="study-row study-${rawState}${soon?' study-soon':''}${extraCls}" style="--row-delay:${idx*55}ms"><div class="study-time" dir="ltr">${M.escape(M.slot(row.time_slot).label).replace(' – ','<br><span>إلى</span><br>')}</div><div class="study-subject"><h3>${M.escape(row.course_name||'مقرر غير مسمى')}</h3><div class="study-subject-meta"><p><span class="study-inst-ico"><i class="fas fa-user-tie" aria-hidden="true"></i></span><span>${M.escape(row.instructor||'المحاضر غير محدد')}</span></p>${codeHtml}${actBadge}</div>${inlineLiveBar}</div><span class="study-state"><i class="fas ${icons[stateKey]||'fa-clock'}" aria-hidden="true"></i> ${stateLabel}</span>${bottomLiveBar}</article>`;}).join('')}</div>
-      <div class="study-screen-foot"><span><i class="fas fa-university" aria-hidden="true"></i> جدول القاعة · ${all.length} محاضرات متبقية</span></div>
+      ${status()}<div class="study-focus-grid">${focus(live,en()?'Now':'الآن',now)}${focus(next,en()?'Next':'التالي',now)}</div>
+      <div class="study-table-head"><span><i class="far fa-clock" aria-hidden="true"></i> ${L('التوقيت','Time')}</span><span><i class="fas fa-book-open" aria-hidden="true"></i> ${L('المقرر والمحاضر','Course & Instructor')}</span><span><i class="fas fa-signal" aria-hidden="true"></i> ${L('الحالة','Status')}</span></div>
+      <div class="study-rows" style="--study-count:${page.rows.length}">${page.rows.map((row,idx)=>{const rawState=M.state(row,now);const act=M.actionInfo(row,now.date);const soon=isStartingSoon(row,now);const stateKey=soon?'soon':rawState;const pct=rawState==='live'?liveProgressPct(row,now):0;const liveRemMins=rawState==='live'&&M.slot(row.time_slot).end!==null?(M.slot(row.time_slot).end-now.minutes):0;const liveRemTxt=liveRemMins>0?L(`متبقي ${formatDurationAr(liveRemMins)}`,`${formatDurationAr(liveRemMins)} remaining`):L('تنتهي الآن','Ends now');const inlineLiveBar=rawState==='live'?`<div class="study-live-meter" aria-label="${liveRemTxt}"><div class="study-live-meter-track"><div class="study-live-meter-fill" style="width:${pct}%"></div></div><span class="study-live-meter-pct"><i class="fas fa-hourglass-half" aria-hidden="true"></i> ${liveRemTxt}</span></div>`:'';const bottomLiveBar=rawState==='live'?`<div class="study-live-progress" aria-hidden="true"><div class="study-live-progress-fill" style="width:${pct}%"></div></div>`:'';const codeHtml=row.course_code?`<small class="study-code-pill" dir="auto"><i class="fas fa-hashtag" aria-hidden="true"></i> ${M.escape(row.course_code)}</small>`:'';const actBadge=actionMetaBadge(act);const extraCls=(act?.type==='replace'||act?.type==='replace_and_move'?' study-has-replace':'')+(act?.role==='moved_in'?' study-has-moved_in':'')+(act?.role==='booking'?' study-has-booking':'');const stateLabel=rawState==='moved_out'&&act?.toRoom?L(`نُقلت إلى ${M.escape(act.toRoom)}`,`Moved to ${M.escape(act.toRoom)}`):labels[stateKey];return `<article class="study-row study-${rawState}${soon?' study-soon':''}${extraCls}" style="--row-delay:${idx*55}ms"><div class="study-time" dir="ltr">${M.escape(M.slot(row.time_slot).label).replace(' – ','<br><span>'+L('إلى','to')+'</span><br>')}</div><div class="study-subject"><h3>${M.escape(row.course_name||L('مقرر غير مسمى','Unnamed course'))}</h3><div class="study-subject-meta"><p><span class="study-inst-ico"><i class="fas fa-user-tie" aria-hidden="true"></i></span><span>${M.escape(row.instructor||L('المحاضر غير محدد','Instructor not specified'))}</span></p>${codeHtml}${actBadge}</div>${inlineLiveBar}</div><span class="study-state"><i class="fas ${icons[stateKey]||'fa-clock'}" aria-hidden="true"></i> ${stateLabel}</span>${bottomLiveBar}</article>`;}).join('')}</div>
+      <div class="study-screen-foot"><span><i class="fas fa-university" aria-hidden="true"></i> ${L(`جدول القاعة · ${all.length} محاضرات متبقية`,`Room schedule · ${all.length} remaining lectures`)}</span></div>
     </section>`;
     if(lastMarkup===markup&&container.querySelector('.study-rows')){const card=container.firstElementChild;card.style.opacity='';card.style.transform='';return;}
     lastMarkup=markup;container.innerHTML=markup;
@@ -227,7 +229,15 @@
   function renderModificationsSummary(page,container){
     ensureActionStyles();
     const formattedDate=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());
-    const typeMeta={
+    const typeMeta=en()?{
+      cancel:{label:'Lecture Cancellation',icon:'fa-ban'},
+      move_room:{label:'Room Change',icon:'fa-exchange-alt'},
+      replace:{label:'Instructor Replacement',icon:'fa-user-check'},
+      replace_and_move:{label:'Replacement & Room Change',icon:'fa-random'},
+      booking_meeting:{label:'Meeting Booking',icon:'fa-users'},
+      booking_lecture:{label:'Lecture Booking',icon:'fa-chalkboard-teacher'},
+      booking_other:{label:'Room Booking',icon:'fa-calendar-check'}
+    }:{
       cancel:{label:'إلغاء محاضرة',icon:'fa-ban'},
       move_room:{label:'تغيير قاعة',icon:'fa-exchange-alt'},
       replace:{label:'إحلال محاضر',icon:'fa-user-check'},
@@ -239,30 +249,30 @@
     const markup=`<section class="room-card study-screen study-pro study-mod-screen">
       <header class="study-heading">
         <div class="study-heading-main">
-          <div class="study-qr-box"><canvas id="study-tv-qr" aria-label="امسح لعرض جداول اليوم لكل القاعات على هاتفك"></canvas><span class="study-qr-cap">امسح للجدول</span></div>
+          <div class="study-qr-box"><canvas id="study-tv-qr" aria-label="${L('امسح لعرض جداول اليوم لكل القاعات على هاتفك','Scan to view today schedules for all rooms on your phone')}"></canvas><span class="study-qr-cap">${L('امسح للجدول','Scan for schedule')}</span></div>
           <div class="study-heading-title">
-            <div class="study-kicker-row"><span class="study-mod-pill"><i class="fas fa-bell" aria-hidden="true"></i> تحديثات وحجوزات اليوم</span><span class="study-count-chip"><i class="fas fa-list-ul" aria-hidden="true"></i> ${page.all.length} تحديثات وحجوزات</span></div>
-            <h2><i class="fas fa-clipboard-list" style="color:#2A3475" aria-hidden="true"></i> تنبيهات وتعديلات وحجوزات القاعات اليوم</h2>
-            <div class="study-date"><i class="fas fa-calendar-day" aria-hidden="true"></i><span>يوم ${M.escape(formattedDate)}</span></div>
+            <div class="study-kicker-row"><span class="study-mod-pill"><i class="fas fa-bell" aria-hidden="true"></i> ${L('تحديثات وحجوزات اليوم','Today updates & bookings')}</span><span class="study-count-chip"><i class="fas fa-list-ul" aria-hidden="true"></i> ${page.all.length} ${L('تحديثات وحجوزات','updates & bookings')}</span></div>
+            <h2><i class="fas fa-clipboard-list" style="color:#2A3475" aria-hidden="true"></i> ${L('تنبيهات وتعديلات وحجوزات القاعات اليوم','Today room alerts, changes & bookings')}</h2>
+            <div class="study-date"><i class="fas fa-calendar-day" aria-hidden="true"></i><span>${en()?M.escape(formattedDate):'يوم '+M.escape(formattedDate)}</span></div>
           </div>
         </div>
-        ${page.total>1?`<div class="study-page"><i class="fas fa-layer-group" aria-hidden="true"></i><span>صفحة ${page.page} من ${page.total}</span></div>`:''}
+        ${page.total>1?`<div class="study-page"><i class="fas fa-layer-group" aria-hidden="true"></i><span>${en()?`Page ${page.page} of ${page.total}`:`صفحة ${page.page} من ${page.total}`}</span></div>`:''}
       </header>
       ${status()}
-      <div class="study-table-head"><span><i class="far fa-clock" aria-hidden="true"></i> التوقيت</span><span><i class="fas fa-book-open" aria-hidden="true"></i> المقرر والتفاصيل</span><span><i class="fas fa-info-circle" aria-hidden="true"></i> نوع التعديل</span></div>
+      <div class="study-table-head"><span><i class="far fa-clock" aria-hidden="true"></i> ${L('التوقيت','Time')}</span><span><i class="fas fa-book-open" aria-hidden="true"></i> ${L('المقرر والتفاصيل','Course & Details')}</span><span><i class="fas fa-info-circle" aria-hidden="true"></i> ${L('نوع التعديل','Change Type')}</span></div>
       <div class="study-rows" style="--study-count:${page.rows.length}">${page.rows.map((row,idx)=>{
         const act=row._act||M.actionInfo(row)|| {type:'cancel',fromRoom:row._room||row.room_name||''};
         const meta=typeMeta[act.type]||typeMeta.cancel;
         const codeHtml=row.course_code?`<small class="study-code-pill" dir="auto"><i class="fas fa-hashtag" aria-hidden="true"></i> ${M.escape(row.course_code)}</small>`:'';
         const locHtml=(act.type==='move_room'||act.type==='replace_and_move')&&act.toRoom
-          ? `<span class="study-mod-loc"><i class="fas fa-door-open" aria-hidden="true"></i> من قاعة <bdi dir="auto">${M.escape(act.fromRoom)}</bdi> ← إلى قاعة <bdi dir="auto">${M.escape(act.toRoom)}</bdi></span>`
-          : `<span class="study-mod-loc"><i class="fas fa-door-open" aria-hidden="true"></i> قاعة <bdi dir="auto">${M.escape(act.fromRoom||row._room||'')}</bdi></span>`;
+          ? `<span class="study-mod-loc"><i class="fas fa-door-open" aria-hidden="true"></i> ${en()?`From room <bdi dir="auto">${M.escape(act.fromRoom)}</bdi> → to room <bdi dir="auto">${M.escape(act.toRoom)}</bdi>`:`من قاعة <bdi dir="auto">${M.escape(act.fromRoom)}</bdi> ← إلى قاعة <bdi dir="auto">${M.escape(act.toRoom)}</bdi>`}</span>`
+          : `<span class="study-mod-loc"><i class="fas fa-door-open" aria-hidden="true"></i> ${L('قاعة','Room')} <bdi dir="auto">${M.escape(act.fromRoom||row._room||'')}</bdi></span>`;
         const instText=(act.type==='replace'||act.type==='replace_and_move')&&act.originalInstructor&&act.originalInstructor!==row.instructor
-          ? `${row.instructor} (بدلاً من ${act.originalInstructor})`
-          : (row.instructor||'المحاضر غير محدد');
-        return `<article class="study-row study-mod-row mod-${M.escape(act.type)}" style="--row-delay:${idx*55}ms"><div class="study-time" dir="ltr">${M.escape(M.slot(row.time_slot).label).replace(' – ','<br><span>إلى</span><br>')}</div><div class="study-subject"><h3>${M.escape(row.course_name||'مقرر غير مسمى')}</h3><div class="study-subject-meta"><p><span class="study-inst-ico"><i class="fas fa-user-tie" aria-hidden="true"></i></span><span>${M.escape(instText)}</span></p>${codeHtml}${locHtml}</div></div><span class="study-mod-badge mod-${M.escape(act.type)}"><i class="fas ${meta.icon}" aria-hidden="true"></i> ${meta.label}</span></article>`;
+          ? (en()?`${row.instructor} (instead of ${act.originalInstructor})`:`${row.instructor} (بدلاً من ${act.originalInstructor})`)
+          : (row.instructor||L('المحاضر غير محدد','Instructor not specified'));
+        return `<article class="study-row study-mod-row mod-${M.escape(act.type)}" style="--row-delay:${idx*55}ms"><div class="study-time" dir="ltr">${M.escape(M.slot(row.time_slot).label).replace(' – ','<br><span>'+L('إلى','to')+'</span><br>')}</div><div class="study-subject"><h3>${M.escape(row.course_name||L('مقرر غير مسمى','Unnamed course'))}</h3><div class="study-subject-meta"><p><span class="study-inst-ico"><i class="fas fa-user-tie" aria-hidden="true"></i></span><span>${M.escape(instText)}</span></p>${codeHtml}${locHtml}</div></div><span class="study-mod-badge mod-${M.escape(act.type)}"><i class="fas ${meta.icon}" aria-hidden="true"></i> ${meta.label}</span></article>`;
       }).join('')}</div>
-      <div class="study-screen-foot"><span><i class="fas fa-university" aria-hidden="true"></i> ملخص الإلغاءات ونقل القاعات والإحلال · نهاية دورة القاعات</span></div>
+      <div class="study-screen-foot"><span><i class="fas fa-university" aria-hidden="true"></i> ${L('ملخص الإلغاءات ونقل القاعات والإحلال · نهاية دورة القاعات','Summary of cancellations, room moves & replacements · End of rooms cycle')}</span></div>
     </section>`;
     if(lastMarkup===markup&&container.querySelector('.study-mod-screen')){const card=container.firstElementChild;card.style.opacity='';card.style.transform='';return;}
     lastMarkup=markup;container.innerHTML=markup;
@@ -273,11 +283,11 @@
     const canvas=document.getElementById('study-tv-qr');
     if(!canvas)return;
     if(qrImage){canvas.width=qrImage.width;canvas.height=qrImage.height;canvas.getContext('2d').drawImage(qrImage,0,0);return;}
-    if(root.QRCode)root.QRCode.toCanvas(canvas,url.href,{width:156,margin:4,errorCorrectionLevel:'M',color:{dark:'#101630',light:'#ffffff'}},error=>{if(error){const fallback=document.createElement('span');fallback.className='study-qr-error';fallback.textContent='تعذر تحميل الرمز';canvas.replaceWith(fallback);}else{qrImage=document.createElement('canvas');qrImage.width=canvas.width;qrImage.height=canvas.height;qrImage.getContext('2d').drawImage(canvas,0,0);}});
+    if(root.QRCode)root.QRCode.toCanvas(canvas,url.href,{width:156,margin:4,errorCorrectionLevel:'M',color:{dark:'#101630',light:'#ffffff'}},error=>{if(error){const fallback=document.createElement('span');fallback.className='study-qr-error';fallback.textContent=L('تعذر تحميل الرمز','Could not load the code');canvas.replaceWith(fallback);}else{qrImage=document.createElement('canvas');qrImage.width=canvas.width;qrImage.height=canvas.height;qrImage.getContext('2d').drawImage(canvas,0,0);}});
   }
   function render(index,container,roomMs,posterMs,showPoster){
     const page=playlist[index%Math.max(playlist.length,1)];
-    if(!page){const markup='<section class="room-card study-screen study-empty"><h2>لا توجد محاضرات الآن</h2></section>';if(!container.querySelector('.study-empty'))container.innerHTML=markup;return roomMs;}
+    if(!page){const markup=`<section class="room-card study-screen study-empty"><h2>${L('لا توجد محاضرات الآن','No lectures now')}</h2></section>`;if(!container.querySelector('.study-empty'))container.innerHTML=markup;return roomMs;}
     currentKey=page.key;
     if(page.kind==='poster'){showPoster(page.poster,page.index+1,posterTotal);return page.poster.duration?clamp(page.poster.duration,2,600,20)*1000:posterMs;}
     if(page.kind==='study-modifications'){
@@ -285,8 +295,8 @@
       return config.enabled&&config.adaptive?Math.min(120000,Math.max(roomMs,8000+page.rows.length*2200)):roomMs;
     }
     if(page.kind==='study-end'){
-      const title=stale&&!lastGood?'جدول اليوم غير متاح حاليًا':page.ended?'انتهى اليوم الدراسي':'لا توجد محاضرات اليوم في القاعات المختارة';
-      const markup=`<section class="room-card study-screen study-pro study-end-screen"><header class="study-heading"><div class="study-heading-main"><div class="study-qr-box"><canvas id="study-tv-qr" aria-label="جداول الدراسة على الهاتف"></canvas><span class="study-qr-cap">امسح للجدول</span></div><div class="study-heading-title"><h2>الجداول الدراسية</h2></div></div></header>${status()}<div class="study-end-message"><h2>${title}</h2><p>يمكنك مراجعة الجداول الدراسية على هاتفك عبر رمز QR</p></div></section>`;
+      const title=stale&&!lastGood?L('جدول اليوم غير متاح حاليًا','Today schedule is currently unavailable'):page.ended?L('انتهى اليوم الدراسي','The study day has ended'):L('لا توجد محاضرات اليوم في القاعات المختارة','No lectures today in the selected rooms');
+      const markup=`<section class="room-card study-screen study-pro study-end-screen"><header class="study-heading"><div class="study-heading-main"><div class="study-qr-box"><canvas id="study-tv-qr" aria-label="${L('جداول الدراسة على الهاتف','Study schedules on phone')}"></canvas><span class="study-qr-cap">${L('امسح للجدول','Scan for schedule')}</span></div><div class="study-heading-title"><h2>${L('الجداول الدراسية','Study Schedules')}</h2></div></div></header>${status()}<div class="study-end-message"><h2>${title}</h2><p>${L('يمكنك مراجعة الجداول الدراسية على هاتفك عبر رمز QR','You can view the study schedules on your phone via the QR code')}</p></div></section>`;
       if(lastMarkup!==markup||!container.querySelector('.study-end-screen')){lastMarkup=markup;container.innerHTML=markup;drawStudyQr();}
       container.firstElementChild.style.opacity='';return roomMs;
     }

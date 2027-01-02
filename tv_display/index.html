@@ -2364,12 +2364,16 @@ function showExamQrSpotlight(done) {
     const targetImg = overlay.querySelector('.citl-qr-spot-qr img');
     requestAnimationFrame(() => {
         overlay.classList.add('is-open');
-        const wrap = overlay.querySelector('.citl-qr-spot-qr').getBoundingClientRect();
         const imgRect = targetImg.getBoundingClientRect();
-        const scale = imgRect.width ? first.width / imgRect.width : 1;
+        // The body is rotated 90deg on TV, so viewport rects mix axes: compute the scale
+        // from layout sizes (unrotated) and convert the target point through the clone's own matrix.
+        const srcImgW = qrImg.offsetWidth || 68;
+        const scale = imgRect.width && srcImgW ? imgRect.width / srcImgW : 1;
+        const m = new DOMMatrix(getComputedStyle(clone).transform);
+        const toLocal = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(m.inverse()); return { x: p.x, y: p.y }; };
+        const corner = toLocal(imgRect.left, imgRect.top);
         clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1)';
-        place({ left: wrap.left + (wrap.width - imgRect.width) / 2 - 14 * scale, top: imgRect.top - 14 * scale, width: first.width, height: first.height });
-        clone.style.transform += ' scale(' + scale + ')';
+        clone.style.transform = 'translate(' + corner.x + 'px,' + corner.y + 'px) scale(' + scale + ')';
     });
     setTimeout(() => {
         clone.style.transition = reduced ? 'none' : 'transform ' + MOVE_MS + 'ms cubic-bezier(.22,1,.36,1), opacity .4s ease';

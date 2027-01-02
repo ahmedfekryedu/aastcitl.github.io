@@ -2108,7 +2108,7 @@ function renderMasterSlide(index, preserveMedia = false) {
     if (isExamMode) {
         if (examPages.length === 0) return;
         // استخدام الوقت المستقل (أو 15 ثانية كاحتياطي). صفحة كل لجانها منتهية تُعرض
-        // أقصر بخمس ثوانٍ من المدة العادية حتى لا تأخذ وقتًا، بحد أدنى آمن 3 ثوانٍ.
+        // لمدة 4 ثوانٍ فقط حتى لا تأخذ وقتًا، والصفحات العادية بالمدة الكاملة.
         const examBaseMs = window.tvExamDurationMs || 15000;
         const pageIdx = index % examPages.length;
         const pageItems = examPages[pageIdx]?.items || [];
@@ -2116,7 +2116,7 @@ function renderMasterSlide(index, preserveMedia = false) {
         const examMins = (t) => { const p = String(t || '').split(':'); const v = parseInt(p[0], 10) * 60 + parseInt(p[1], 10); return Number.isFinite(v) ? v : null; };
         const pageExams = pageItems.filter(it => !it.isDivider && it.exam);
         const pageIsFullyEnded = pageExams.length > 0 && pageExams.every(it => { const e = examMins(it.exam.end_time); return e !== null && nowMins > e; });
-        currentSlideDurationMs = pageIsFullyEnded ? Math.max(3000, examBaseMs - 5000) : examBaseMs;
+        currentSlideDurationMs = pageIsFullyEnded ? 4000 : examBaseMs;
         showExamPage(index % examPages.length);
         window.CITLTVMedia.releasePrevious();
         return;

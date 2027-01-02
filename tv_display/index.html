@@ -2365,10 +2365,12 @@ function showExamQrSpotlight(done) {
     requestAnimationFrame(() => {
         overlay.classList.add('is-open');
         const imgRect = targetImg.getBoundingClientRect();
-        // The body is rotated 90deg on TV, so viewport rects mix axes: compute the scale
-        // from layout sizes (unrotated) and convert the target point through the clone's own matrix.
+        // The body is rotated 90deg on TV (viewport 1920x1080 becomes layout 1080x1920):
+        // the centered QR image measures 340px along the viewport height axis, the header
+        // QR image is 68px — so the flying clone must grow ~5x to land exactly on it.
         const srcImgW = qrImg.offsetWidth || 68;
-        const scale = imgRect.width && srcImgW ? imgRect.width / srcImgW : 1;
+        const targetW = imgRect.height || imgRect.width || 0;
+        const scale = targetW && srcImgW ? targetW / srcImgW : 1;
         const m = new DOMMatrix(getComputedStyle(clone).transform);
         const toLocal = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(m.inverse()); return { x: p.x, y: p.y }; };
         const corner = toLocal(imgRect.left, imgRect.top);

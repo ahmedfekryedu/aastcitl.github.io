@@ -1474,7 +1474,11 @@ function applyTvDisplayConfig(config) {
     // 🔥 استقبال توقيت الاختبارات المستقل (15 ثانية افتراضياً لو مش موجود)
     const examSeconds = clampTvSeconds(safeConfig.examSlideDurationSeconds || 15);
     window.tvExamDurationMs = examSeconds * 1000;
-    
+    // توقيتات الاختبارات من اللوحة: صفحة المنتهي (افتراضي 3 ثوانٍ) والصفحة المختلطة (افتراضي نصف المدة).
+    const examEndedSecRaw = parseInt(safeConfig.examEndedSlideDurationSeconds, 10);
+    window.tvExamEndedDurationMs = Number.isFinite(examEndedSecRaw) ? Math.min(120, Math.max(1, examEndedSecRaw)) * 1000 : 3000;
+    window.tvExamMixedHalf = safeConfig.examMixedHalfDuration !== false;
+
     localStorage.setItem('tv_display_config', JSON.stringify({
         ...safeConfig,
         slideDurationSeconds: seconds,
@@ -2108,7 +2112,8 @@ function renderMasterSlide(index, preserveMedia = false) {
     if (isExamMode) {
         if (examPages.length === 0) return;
         // استخدام الوقت المستقل (أو 15 ثانية كاحتياطي). صفحة كل لجانها منتهية تُعرض
-        // لمدة 4 ثوانٍ فقط حتى لا تأخذ وقتًا، والصفحات العادية بالمدة الكاملة.
+        // لمدة المنتهي من اللوحة (افتراضي 3 ثوانٍ)، والصفحة المختلطة (نصف لجانها على
+        // الأقل منتهية) بنصف المدة العادية، والصفحات العادية بالمدة الكاملة.
         const examBaseMs = window.tvExamDurationMs || 15000;
         const pageIdx = index % examPages.length;
         const pageItems = examPages[pageIdx]?.items || [];
@@ -2116,7 +2121,11 @@ function renderMasterSlide(index, preserveMedia = false) {
         const examMins = (t) => { const p = String(t || '').split(':'); const v = parseInt(p[0], 10) * 60 + parseInt(p[1], 10); return Number.isFinite(v) ? v : null; };
         const pageExams = pageItems.filter(it => !it.isDivider && it.exam);
         const pageIsFullyEnded = pageExams.length > 0 && pageExams.every(it => { const e = examMins(it.exam.end_time); return e !== null && nowMins > e; });
-        currentSlideDurationMs = pageIsFullyEnded ? 4000 : examBaseMs;
+        const endedCount = pageExams.filter(it => { const e = examMins(it.exam.end_time); return e !== null && nowMins > e; }).length;
+        const pageIsMixedEnded = !pageIsFullyEnded && pageExams.length > 0 && endedCount * 2 >= pageExams.length;
+        if (pageIsFullyEnded) currentSlideDurationMs = window.tvExamEndedDurationMs || 3000;
+        else if (pageIsMixedEnded && window.tvExamMixedHalf !== false) currentSlideDurationMs = Math.max(1000, Math.round(examBaseMs / 2));
+        else currentSlideDurationMs = examBaseMs;
         showExamPage(index % examPages.length);
         window.CITLTVMedia.releasePrevious();
         return;

@@ -120,7 +120,14 @@ async function loadTvDisplayConfig() {
             if (examSecondsInput) {
                 examSecondsInput.value = clampTvSeconds(config.examSlideDurationSeconds || 15);
             }
-            
+            const examEndedInput = document.getElementById('tv-exam-ended-seconds');
+            if (examEndedInput) {
+                const endedSec = parseInt(config.examEndedSlideDurationSeconds, 10);
+                examEndedInput.value = Number.isFinite(endedSec) ? Math.min(120, Math.max(1, endedSec)) : 3;
+            }
+            const examMixedInput = document.getElementById('tv-exam-mixed-half');
+            if (examMixedInput) examMixedInput.checked = config.examMixedHalfDuration !== false;
+
             if (Array.isArray(config.activeRooms)) {
                 tvActiveRooms = window.CITLTVRooms.select(TV_MASTER_ROOMS_LIST, config.activeRooms);
             } else {
@@ -164,6 +171,10 @@ async function saveTvDisplayConfig() {
     // 🔥 التقاط مدة الامتحانات
     const examSecondsInput = document.getElementById('tv-exam-slide-seconds');
     const examSeconds = examSecondsInput ? parseInt(examSecondsInput.value) || 15 : 15;
+    const examEndedInput = document.getElementById('tv-exam-ended-seconds');
+    const examEndedSec = examEndedInput ? parseInt(examEndedInput.value, 10) : 3;
+    const examEndedClamped = Number.isFinite(examEndedSec) ? Math.min(120, Math.max(1, examEndedSec)) : 3;
+    const examMixedHalf = document.getElementById('tv-exam-mixed-half') ? document.getElementById('tv-exam-mixed-half').checked : true;
 
     const {data: latestSetting, error: latestError} = await supabase.from('site_settings').select('setting_value').eq('setting_key', TV_DISPLAY_CONFIG_KEY).maybeSingle();
     if (latestError) { showNotification('تعذر قراءة إعدادات الشاشة؛ لم يتم الحفظ', 'error'); return; }
@@ -177,7 +188,9 @@ async function saveTvDisplayConfig() {
         studyEnabled: selectedRooms.length > 0, // Compatibility field; selected rooms are the only on/off control.
         examsEnabled: examsEnabled,
         testExamDate: testExamDate,
-        examSlideDurationSeconds: Math.max(5,clampTvSeconds(examSeconds)) // 🔥 إضافة التوقيت المستقل
+        examSlideDurationSeconds: Math.max(5,clampTvSeconds(examSeconds)), // 🔥 إضافة التوقيت المستقل
+        examEndedSlideDurationSeconds: Math.min(Math.max(5,clampTvSeconds(examSeconds)), examEndedClamped),
+        examMixedHalfDuration: examMixedHalf
     };
     
     const { error } = await supabase
